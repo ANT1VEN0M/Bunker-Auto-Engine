@@ -1,7 +1,20 @@
 # Bunker Auto-Engine Community Sources Pool
 https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.9
+https://raw.githubusercontent.com/Maskkost93/kizyak-vpn-4.0/main/kizyaktestru.txt
+https://raw.githubusercontent.com/Maskkost93/kizyak-vpn-4.0/main/kizyakbeta8.txt
+https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-all.txt
+https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS_mobile.txt
+https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS.txt
+https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/Vless-Reality-White-Lists-Rus-Mobile.txt
+https://raw.githubusercontent.com/Hidashimora/free-vpn-anti-rkn/main/configs/5.txt
+https://raw.githubusercontent.com/Hidashimora/free-vpn-anti-rkn/main/configs/3.txt
+https://raw.githubusercontent.com/Hidashimora/free-vpn-anti-rkn/main/configs/2.txt
+https://raw.githubusercontent.com/Hidashimora/free-vpn-anti-rkn/main/configs/1.txt
+https://raw.githubusercontent.com/Hidashimora/free-vpn-anti-rkn/main/configs/vpn.txt
+https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/proxy_collect_only_new_for_mirror.txt
+https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/mermeroo_only_new_for_mirror.txt
+https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/output/vless.txt
 # Auto-verified working sources: 298
-
 https://s3c3.001.gpucloud.ru/wlr/merged.txt
 https://s3c3.001.gpucloud.ru/wlr/wl.txt
 https://translate.yandex.ru/translate?url=https%3A%2F%2Fraw.githack.com%2Fpie-with-jam%2FPulseProxy%2Frefs%2Fheads%2Fmain%2Fgithubmirror%2F30.txt&lang=de-de

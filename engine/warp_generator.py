@@ -895,7 +895,7 @@ VERIFIED_ANTI_CENSORSHIP_NODES = [
     "vless://e32af5af-d93c-4bbc-8890-cf614e30647c@edge.pixelshelf.site:443?security=tls&alpn=http%2F1.1&fp=chrome&type=ws&host=album.photocache.site&path=%2Fapi%2Falbums%2Fstream%2F&sni=album.photocache.site",
     "vless://30ff26a8-fee5-41f9-9307-93a0e36599f0@217.60.178.180:443?flow=xtls-rprx-vision&security=reality&sni=louvre.fr&fp=firefox&pbk=zgojjmb1oQl5_TM9HnX-kjR1qwlS7Gsss48XapyPBQo&sid=7154d68059&type=tcp&headerType=none&spx=%2F3c36eb7cd6faa12",
     "vless://30ff26a8-fee5-41f9-9307-93a0e36599f0@nl1.nanosky.xyz:443?flow=xtls-rprx-vision&security=reality&sni=louvre.fr&fp=firefox&pbk=adOcnW19nqaaqYo4WFEBns1Y5yfLi-OX1pZgHAFGsyU&sid=141b2d3610614884&type=tcp&headerType=none&spx=%2F7bebf6fec478365",
-    "vless://e32af5af-d93c-4bbc-8890-cf614e30647c@cdn.tilegrove.site:443?security=tls&alpn=h2&fp=firefox&type=xhttp&mode=packet-up&path=%2Fapi%2Fv4%2Fmedia%2Fsession%2Fpoll&host=cdn.tilegrove.site&sni=cdn.tilegrove.site",
+    "vless://6247b9f1-ca26-45fa-bdf4-00533e5c2632@176.126.122.236:443?flow=xtls-rprx-vision&security=reality&sni=www.worldoftanks.eu&fp=chrome&pbk=6dc3iKXilOQpA_JFrKlk5-CsFjSmOm_5p0kSQcO9qi4",
     "vless://f9c4b78f-105a-430a-aeb1-7454286f3dde@185.86.145.40:5443?security=tls&fp=qq&type=ws&host=r-nl-1.dokomon.com&path=%2Fws%2F&sni=k2.r-nl-1.dokomon.com",
 ]
 

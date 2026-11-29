@@ -24,9 +24,9 @@ import uuid as uuidlib
 ACCEPTED = {"vless", "vmess", "ss", "trojan", "hy2", "hysteria2"}
 SCHEME_ALIAS = {"hysteria2": "hy2", "hy2": "hy2", "shadowsocks": "ss"}
 
-# Modern Xray-core 26 supported networks (http, h2, quic were removed in Xray 26)
-NETS = {"tcp", "ws", "grpc", "httpupgrade", "xhttp"}
-REMOVED_NETS = {"http", "h2", "h2c", "quic"}
+# Modern Xray-core supported networks for standard mobile & PC clients
+NETS = {"tcp", "ws", "grpc", "httpupgrade"}
+REMOVED_NETS = {"http", "h2", "h2c", "quic", "xhttp", "splithttp"}
 KCP_HT = {"none", "srtp", "utp", "wechat", "dtls", "wireguard"}
 
 # VMess ciphers accepted by Xray-core
@@ -156,6 +156,9 @@ def b64d(s: str) -> bytes | None:
 
 def preprocess(s: str) -> str:
     """Pre-cleans corrupted links: URL-encoded ampersands, unicode escapes, zero-width chars."""
+    s_lower = s.lower()
+    if "type=xhttp" in s_lower or "splithttp" in s_lower or "mode=packet-up" in s_lower or "net=xhttp" in s_lower:
+        raise RejectConfig("xhttp/splithttp/packet-up transport breaks mobile clients (V2rayNG/BunkerVPN)")
     prev = None
     while prev != s:
         prev = s
@@ -434,7 +437,7 @@ def fill_transport(n: Node, q: dict, sec_default: str = "none"):
     if net in ("raw", "none", ""):
         net = "tcp"
     if net in REMOVED_NETS:
-        raise RejectConfig(f"Transport '{net}' removed in Xray 26 (use xhttp)")
+        raise RejectConfig(f"Transport '{net}' unsupported in standard mobile clients")
     if net not in NETS:
         t = trim_enum(net)
         if t in NETS:
@@ -483,8 +486,8 @@ def fill_transport(n: Node, q: dict, sec_default: str = "none"):
         if not pbk:
             n.sec = "tls"
         else:
-            if net not in ("tcp", "xhttp", "grpc"):
-                raise RejectConfig(f"Reality requires tcp, xhttp, or grpc (got {net})")
+            if net not in ("tcp", "grpc"):
+                raise RejectConfig(f"Reality requires tcp or grpc (got {net})")
             if not re.fullmatch(r"[A-Za-z0-9_-]{43}", pbk.rstrip("=")):
                 raise RejectConfig("Reality pbk is not 43-char base64url X25519")
             try:
