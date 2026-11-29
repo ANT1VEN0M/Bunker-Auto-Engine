@@ -1,3 +1,1 @@
-trojan://531d9e93-53be-4f05-a9c1-33490d4da2f3@61.224.126.124:443?security=tls&sni=zephyr-tw2.bpca2026.top&type=ws&host=zephyr-tw2.bpca2026.top&path=%2Fimages#%F0%9F%87%B9%F0%9F%87%BC%20%5BTW%5D%20%D0%91%D1%83%D0%BD%D0%BA%D0%B5%D1%80%20TROJAN%20%2301%20%7C%20%E2%9A%A145ms
-trojan://531d9e93-53be-4f05-a9c1-33490d4da2f3@36.235.128.6:443?security=tls&sni=zhilegelian3.bpca2026.top&type=ws&host=zhilegelian3.bpca2026.top&path=%2Fimages#%F0%9F%87%B9%F0%9F%87%BC%20%5BTW%5D%20%D0%91%D1%83%D0%BD%D0%BA%D0%B5%D1%80%20TROJAN%20%2302%20%7C%20%E2%9A%A145ms
-trojan://sshs8_6481354771@86.38.247.109:2087?security=tls&sni=ul-singapore1.09vpn.com&fp=chrome#%F0%9F%87%B8%F0%9F%87%AC%20%5BSG%5D%20%D0%91%D1%83%D0%BD%D0%BA%D0%B5%D1%80%20TROJAN%20%2303%20%7C%20%E2%9A%A1591ms
+trojan://sshs8_6481354771@86.38.247.109:2087?security=tls&sni=ul-singapore1.09vpn.com&fp=chrome#%F0%9F%87%B8%F0%9F%87%AC%20%5BSG%5D%20%D0%91%D1%83%D0%BD%D0%BA%D0%B5%D1%80%20TROJAN%20%2301%20%7C%20%E2%9A%A1800ms

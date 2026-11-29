@@ -5,6 +5,8 @@ import urllib.request
 import threading
 import maxminddb
 
+socket.setdefaulttimeout(1.5)
+
 COUNTRY_MMDB_URL = "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/Country.mmdb"
 COUNTRY_MMDB_PATH = os.path.join(os.path.dirname(__file__), "Country.mmdb")
 

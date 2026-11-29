@@ -223,8 +223,8 @@ def generate_subscriptions(alive_nodes: list[dict]):
         # Белый список (РФ / Банки): СТРОГО только российские / белорусские IP или подтвержденные хостинги РФ
         # СТРОГИЙ ЗАПРЕТ xHTTP: xhttp ломает клиенты на ПК (v2rayN/Nekoray) и мобилках
         is_xhttp = ("type=xhttp" in raw_l or node.get("net") == "xhttp" or "mode=packet-up" in raw_l)
-        is_ru_ip = (c in ["RU", "BY"]) or is_wl_host or is_ru_ver
-        if not is_xhttp and is_ru_ip and proto in ["vless", "trojan", "vmess", "hy2"] and (port in [443, 80, 53, 8443, 2053, 5443] or is_ru_ver):
+        is_ru_ip = (c in ["RU", "BY"]) or is_wl_host
+        if not is_xhttp and is_ru_ip and proto in ["vless", "trojan", "vmess", "hy2"] and (port in [443, 80, 53, 8443, 2053, 5443] or is_wl_host):
             bs_nodes.append(node)
             if port in [443, 53, 5443] or is_wl_host:
                 factory_nodes.append(node)
@@ -233,20 +233,18 @@ def generate_subscriptions(alive_nodes: list[dict]):
             mix_nodes.append(node)
             
         # Telegram SOS (closest to Telegram DCs in Europe: NL, DE, FI, SE, GB, PL, or RU/BY on 443/53)
-        if (is_ru_ver or is_wl_host or (c in ["NL", "DE", "FI", "SE", "GB", "PL", "RU", "BY"] and (is_reality or is_wl_host))) and (port in [443, 80, 53] or is_ru_ver):
+        if (is_wl_host or (c in ["NL", "DE", "FI", "SE", "GB", "PL", "RU", "BY"] and (is_reality or is_wl_host))) and port in [443, 80, 53]:
             tg_nodes.append(node)
 
         # Discord Voice & Gaming (Full-Cone UDP, Hysteria 2, Low Latency Reality on 443/UDP)
-        if is_ru_ver or (proto == "hy2") or (proto in ["vless", "trojan"] and port in [443, 8443, 2053, 2083, 2087, 2096] and (is_reality or is_wl_host)):
+        if (proto == "hy2") or (proto in ["vless", "trojan"] and port in [443, 8443, 2053, 2083, 2087, 2096] and (is_reality or is_wl_host)):
             discord_nodes.append(node)
 
         if proto in proto_nodes:
             proto_nodes[proto].append(node)
 
-    # Sort BS nodes: Russian-verified nodes first (-1), Russian WL hostings on 443/53, then Reality on 443, then by ping
+    # Sort BS nodes: Russian WL hostings on 443/53, then Reality on 443, then by ping
     def bs_sort_key(node):
-        if node.get("is_ru_verified"):
-            return (-1, node.get("ping_ms", 9999))
         is_wl = node.get("is_wl_hosting", False)
         p = node.get("port", 0)
         raw_l = node.get("raw", "").lower()

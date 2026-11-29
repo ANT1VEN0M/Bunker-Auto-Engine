@@ -156,28 +156,6 @@ def run_pipeline():
         logging.warning("No nodes passed deep HTTP 204 check, falling back to top TCP/UDP alive.")
         real_working = alive[:150]
 
-    # Guarantee all 100% verified Russian-tested nodes are included at the very top
-    ru_verified = [n for n in unique if n.get("is_ru_verified")]
-    from .geo import get_country_code, is_russian_wl_hosting
-    for n in ru_verified:
-        host = n.get("host", "")
-        n["country"] = get_country_code(host)
-        wl, name = is_russian_wl_hosting(host)
-        n["is_wl_hosting"] = wl
-        n["wl_hosting"] = name
-        n["deep_verified"] = True
-
-    seen_eps = {f"{n.get('host')}:{n.get('port')}" for n in real_working}
-    for n in reversed(ru_verified):
-        ep = f"{n.get('host')}:{n.get('port')}"
-        if ep not in seen_eps:
-            seen_eps.add(ep)
-            real_working.insert(0, n)
-        else:
-            # Move to front
-            real_working = [x for x in real_working if f"{x.get('host')}:{x.get('port')}" != ep]
-            real_working.insert(0, n)
-
     # 8. Generate subscriptions and dashboard
     logging.info(f"Generating subscription files from {len(real_working)} GUARANTEED WORKING NODES...")
     generate_subscriptions(real_working)
