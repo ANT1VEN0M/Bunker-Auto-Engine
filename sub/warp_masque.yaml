@@ -49,10 +49,10 @@ tun:
 # ==============================================================================
 shared_masque: &masque_base
   type: masque
-  private-key: "MHcCAQEEIDEMY/dxWzZEYc27llv8nYl4TJzn3Z9R+02ccNh+JmEooAoGCCqGSM49AwEHoUQDQgAEO+M0BIuK6QIgzKPwL/h4YUGhf8iqEs5khBx5/aIV7/bRO6Gun64D1U93M9bhhfZ8nunr8acPSEY6Qz1Z3vKBFA=="
+  private-key: "MHcCAQEEILgnVrA/snCraDmSMrLkXXiq5BrzxDrRbbTckInnxtSSoAoGCCqGSM49AwEHoUQDQgAE3mhqBicxNHD0Z8xlEwow/+IXfSCQtVxes4mqLMANeSh+npidnCeydB9BvVuNTH8ryPMdfaeZVRx8rkAe2mFu+g=="
   public-key: "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w=="
   ip: 172.16.0.2/32
-  ipv6: 2606:4700:110:83aa:415c:4fec:dfcd:285f/128
+  ipv6: 2606:4700:110:87c9:149b:2d82:a8ae:193b/128
   mtu: 1280
   udp: true
   skip-cert-verify: true
