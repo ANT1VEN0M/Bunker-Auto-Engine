@@ -80,7 +80,6 @@ def parse_config(uri: str) -> dict | None:
             ep = f"{cleaned.get('host')}:{cleaned.get('port')}"
             if base in _VERIFIED_RU_SET or ep in _VERIFIED_RU_SET:
                 cleaned["is_ru_verified"] = True
-                cleaned["deep_verified"] = True
             return cleaned
 
     except Exception:
