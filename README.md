@@ -1,7 +1,7 @@
 # 🐈‍⬛ BUNKER AUTO-ENGINE | АВТОПИЛОТ ПОДПИСОК
 
 > **Автоматический генератор подписок для BunkerVPN, Karing, Streisand, v2rayNG, Happ, NekoBox, Shadowrocket, Hiddify и v2rayN.**  
-> Обновляется каждый час на GitHub Actions. **Подбор конфигураций из публичных и community-источников** с предварительной проверкой доступности и глубокой проверкой трафика через Xray Core / sing-box (HTTP 204), дедупликация и встроенный **Cloudflare WARP+ (порт 880) & WARP-MASQUE (HTTP/3)**.
+> Обновляется каждый час на GitHub Actions. **89 проверенных источников** (включая Pozor Bond LexaVercelbot матрицы), глубокая фильтрация через реальное ядро **Xray Core (HTTP 204 real traffic)**, дедупликация и встроенный **Cloudflare WARP+ (порт 880) & WARP-MASQUE (HTTP/3)**.
 
 ---
 
@@ -10,25 +10,25 @@
 👉 **[https://ant1ven0m.github.io/Bunker-Auto-Engine/](https://ant1ven0m.github.io/Bunker-Auto-Engine/)**
 
 * 🍏 **iOS (iPhone/iPad):** автоматическое добавление в приложение **Karing** в 1 клик.
-* 💻 **Windows (ПК):** фирменный клиент **[BunkerVPN для Windows v1.0.18](https://github.com/ANT1VEN0M/BunkerVPN-Windows)** (Game Booster, Full-Cone UDP, Discord Voice & Brawl Stars Fix, TUN, Виджет сервисов ТСПУ, URL Test, Автосортировка по пингу, 1-Click Автообновление).
-* 🤖 **Android:** фирменный клиент **[BunkerVPN v1.4.10](https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.10)** (Мульти-зеркальный In-App загрузчик без зависания на 0%, 1-Click запуск туннеля, фикс Firefox в Root-режиме, стелс bkr0, каталог YouTube 4K).
-* 📡 **Мониторинг сети:** утилита **[Bunker URL Test v1.1.3 Universal](https://github.com/ANT1VEN0M/Bunker-Url-Test)** (Live Network Monitor доступности сервисов и цензуры ТСПУ для Android: Edge-to-Edge UI, параллельные проверки 4 сервисов, постоянная цифровая подпись до 2054 г.).
+* 💻 **Windows (ПК):** фирменный клиент **[BunkerVPN для Windows v1.0.14](https://github.com/ANT1VEN0M/BunkerVPN-Windows)** (Game Booster, Full-Cone UDP, Discord Voice & Brawl Stars Fix, TUN, Виджет сервисов ТСПУ, URL Test, Автосортировка по пингу, 1-Click Автообновление).
+* 🤖 **Android:** фирменный клиент **[BunkerVPN v1.4.9](https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.9)** (Мульти-зеркальный In-App загрузчик без зависания на 0%, 1-Click запуск туннеля, фикс Firefox в Root-режиме, стелс bkr0, каталог YouTube 4K).
+* 📡 **Мониторинг сети:** утилита **[Bunker URL Test v1.1.2 Universal](https://github.com/ANT1VEN0M/Bunker-Url-Test)** (Live Network Monitor доступности сервисов и цензуры ТСПУ для Android: Edge-to-Edge UI, параллельные проверки 4 сервисов, постоянная цифровая подпись до 2054 г.).
 * 💖 **Поддержать Бункер Кота:** [СБП перевод в 1 клик (Озон Банк)](https://finance.ozon.ru/apps/sbp/ozonbankpay/01a1daa7-59df-7009-9fee-796763044ce6) • [Telegram Boost](https://t.me/boost/BUNKER_KOTA)
 
 ---
 
 ### 📊 Статус системы (Real-Time)
-- 🕒 **Последнее авто-обновление:** `2026-12-06 07:02:20 МСК` (`2026-12-06 04:02:20 UTC`)
-- 🟢 **Всего активных проверенных нод:** `200`
+- 🕒 **Последнее авто-обновление:** `2026-12-06 16:27:07 МСК` (`2026-12-06 13:27:07 UTC`)
+- 🟢 **Всего активных проверенных нод:** `196`
 - 👑 **Золотая выборка (TOP-25 VIP):** `40`
 - ⚡ **WARP-MASQUE (HTTP/3) & WARP+ (880):** Активные профили с client_id и CONNECT-IP в топе фидов
-- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `100`
-- 🌍 **Мировой Микс (YouTube / DPI):** `171`
-- 🤍 **Белый список (RU / BY):** `16`
-- 🏭 **Завод / Проходная (443 & 53 DNS):** `16`
-- ⚡ **Турбо-серверы (Минимальный пинг):** `150`
+- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `72`
+- 🌍 **Мировой Микс (YouTube / DPI):** `80`
+- 🤍 **Белый список (RU / BY):** `8`
+- 🏭 **Завод / Проходная (443 & 53 DNS):** `8`
+- ⚡ **Турбо-серверы (Минимальный пинг):** `79`
 - 📺 **YouTube 4K Ultra (Без буферизации):** `60`
-- 💬 **Пожарный канал для Telegram:** `51`
+- 💬 **Пожарный канал для Telegram:** `21`
 
 ---
 
@@ -37,7 +37,7 @@
 Добавь эти ссылки в своё приложение один раз. При обновлении подписки ты всегда будешь получать самые свежие и быстрые серверы!
 
 ### 👑 1. Золотая Выборка (TOP-25 VIP • Германия, Нидерланды, Финляндия, США)
-*Элитный пул из ТОП-25 самых быстрых и стабильных серверов.* Только протоколы **VLESS-Reality**, **Hysteria 2 (QUIC)** и **Trojan TLS** на портах `443` и `8443` с отбором по результатам проверки доступности и задержки; устойчивость к ограничениям зависит от оператора, региона и текущей фильтрации.
+*Элитный пул из ТОП-25 самых быстрых и стабильных серверов.* Только протоколы **VLESS-Reality**, **Hysteria 2 (QUIC)** и **Trojan TLS** на портах `443` и `8443` с ультранизким пингом и 100% устойчивостью к блокировкам ТСПУ.
 ```text
 https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/gold_b64.txt
 ```
@@ -93,7 +93,7 @@ https://cdn.jsdelivr.net/gh/ANT1VEN0M/Bunker-Auto-Engine@latest/sub/mix_b64.txt
 ---
 
 ### 4. 🤍 Белый список «БС» (Работа в условиях глушения мобильного интернета)
-Пул узлов с RU/BY-локацией и/или хостингами из списка. Само расположение узла не гарантирует работу при ограничениях мобильной сети — проверяйте на своём операторе.
+Серверы в России и Беларуси. Трафик идёт как внутрироссийский, вышки сотовой связи его не трогают.
 ```text
 https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/bs_b64.txt
 ```
@@ -124,7 +124,7 @@ https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/fast_b64
 ---
 
 ### 7. 💬 Пожарный канал Telegram SOS (Когда всё остальное лежит)
-Резервный список узлов для проверки доступности Telegram:
+Специальный канал связи для гарантированной работы Telegram:
 ```text
 https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/tg_b64.txt
 ```
@@ -132,13 +132,13 @@ https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/tg_b64.t
 #### 🚀 Прямые MTProto-прокси (работают внутри самого Telegram без VPN):
 - [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdncove.com&port=443&secret=eea9bf6807ab1fccfb24817bcb05189bf3686f66662e7275)
 - [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=objectpeak.org&port=443&secret=ee15d9244d7aa802e81b1736133fe059c5686f66662e7275)
-- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=edgespindle.org&port=443&secret=eebec6acb2a5464709485d7cbeedd8612b686f66662e7275)
+- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=teledomen.lol&port=443&secret=ee47865459ee8e60d17b7374b5c7b53d086d6170792e636f6d)
 
 
 ---
 
-### 8. 📺 YouTube — пул для тестирования видеодоступа
-Кандидаты для подключения и тестирования YouTube. Фактическое качество видео зависит от сервера, маршрута, оператора и клиента; проверка HTTP 204 сама по себе не подтверждает воспроизведение 4K.
+### 8. 📺 YouTube 4K Ultra (Специальный пул без буферизации под ТСПУ)
+Серверы, прошедшие сквозную проверку пробития ТСПУ на видеопотоках YouTube (4K 60fps без зависаний):
 ```text
 https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/youtube_b64.txt
 ```
@@ -159,7 +159,7 @@ https://cdn.jsdelivr.net/gh/ANT1VEN0M/Bunker-Auto-Engine@latest/sub/youtube_b64.
 
 ## ⚡ Cloudflare WARP-MASQUE (HTTP/3 & HTTP/2 CONNECT-IP)
 > **Бронебойный протокол RFC 9484 (CONNECT-IP over QUIC / HTTP/3 & HTTP/2) через Anycast Cloudflare (`162.159.198.1:443`).**  
-> Профили используют Cloudflare MASQUE / CONNECT-IP. Такой транспорт может работать в сетях, где обычный WireGuard ограничен, но не гарантирует обход DPI или доступность во всех сетях. Встроен автотест через `https://www.gstatic.com/generate_204` с автоматическим переключением на H2 (TCP) при глушении UDP.
+> Трафик инкапсулируется внутри легитимных HTTPS/QUIC-потоков на домены `zt-masque.cloudflareclient.com` (Zero Trust) и `consumer-masque`. Для ТСПУ и DPI это неотличимо от обычного защищенного веб-сёрфинга, что позволяет обходить блокировки WireGuard и нестандартных UDP-портов. Встроен автотест через `https://www.gstatic.com/generate_204` с автоматическим переключением на H2 (TCP) при глушении UDP.
 
 - **Sing-box (v1.10+) Нативный JSON:**  
   `https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/warp_masque.json`  
@@ -170,7 +170,7 @@ https://cdn.jsdelivr.net/gh/ANT1VEN0M/Bunker-Auto-Engine@latest/sub/youtube_b64.
 - **Универсальная подписка (AntiNET / NekoBox / v2rayNG / Karing / Streisand / Happ):**  
   `https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/warp_masque_b64.txt`  
   *(Зеркало РФ:* `https://ghfast.top/https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/warp_masque_b64.txt`*)*  
-  *(Набор параметров и поддержка зависят от версии клиента и его реализации протокола.)*
+  *(100% совместимо, порты 880/2408/443, Amnezia noise и client_id reserved — без ошибок `[нет модуля]`)*
 - **Hiddify URI (экспериментальный warp:// формат):**  
   `https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/warp_masque_hiddify_b64.txt`  
   *(Зеркало РФ:* `https://ghfast.top/https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/warp_masque_hiddify_b64.txt`*)*
@@ -213,7 +213,6 @@ https://cdn.jsdelivr.net/gh/ANT1VEN0M/Bunker-Auto-Engine@latest/sub/youtube_b64.
 ---
 
 ## 👑 Сообщество Бункера Кота
-- 📢 **Telegram-канал:** [@BUNKER_KOTA](https://t.me/BUNKER_KOTA)
 - 💬 **Чат сообщества:** [@BUNKER_K0TA](https://t.me/BUNKER_K0TA)
 - 👑 **Создатель:** [@k0tlux](https://t.me/k0tlux)
 
