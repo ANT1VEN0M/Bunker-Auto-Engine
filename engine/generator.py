@@ -165,9 +165,10 @@ def is_russia_safe(node: dict) -> bool:
         if any(kw in sni or kw in host for kw in safe_sni_keywords):
             return True
 
-        # Any valid domain SNI
-        if "." in sni and not sni.replace(".", "").isdigit():
-            return True
+        # A syntactically valid domain is NOT evidence that a Reality
+        # endpoint works through Russian networks. Unknown SNIs must fail
+        # closed until the endpoint is explicitly verified or matches a
+        # separately maintained, evidence-backed allowlist.
         return False
 
     # 8. Clean TLS (VLESS-TLS, Trojan-TLS, VMess-TLS)
