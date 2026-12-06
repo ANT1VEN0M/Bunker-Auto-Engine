@@ -988,7 +988,7 @@ def clean_and_parse_uri(uri: str) -> dict | None:
             return None
 
         canon_uri = build_canonical_uri(node, remark)
-        fp = node_fingerprint(node, "nekobox")
+        fp = node_fingerprint(node, "full")
         return {
             "proto": proto,
             "host": node.host,
