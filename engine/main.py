@@ -2,6 +2,7 @@ import os
 import sys
 import logging
 import collections
+import time
 from .scraper import scrape_all_sources
 from .parser_utils import parse_config, deduplicate_configs
 from .checker import check_all_nodes
@@ -73,26 +74,31 @@ def select_balanced_nodes(unique_configs: list[dict], max_total: int = 3500) -> 
     return selected[:max_total]
 
 def run_pipeline():
+    pipeline_started = time.perf_counter()
     logging.info("=== STARTING BUNKER AUTO-ENGINE PIPELINE ===")
-    
+
     # 1. Scrape
+    stage_started = time.perf_counter()
     raw_configs = scrape_all_sources()
+    logging.info(f"Stage timing: scrape completed in {time.perf_counter() - stage_started:.2f}s ({len(raw_configs)} raw configs).")
     if not raw_configs:
         logging.error("No configs scraped! Aborting pipeline.")
         return
 
     # 2. Parse
+    stage_started = time.perf_counter()
     logging.info(f"Parsing {len(raw_configs)} raw configs...")
     parsed = []
     for r in raw_configs:
         cfg = parse_config(r)
         if cfg:
             parsed.append(cfg)
-    logging.info(f"Successfully parsed {len(parsed)} valid configs.")
+    logging.info(f"Successfully parsed {len(parsed)} valid configs in {time.perf_counter() - stage_started:.2f}s.")
 
     # 3. Deduplicate
+    stage_started = time.perf_counter()
     unique = deduplicate_configs(parsed)
-    logging.info(f"Deduplicated down to {len(unique)} unique host:port servers.")
+    logging.info(f"Deduplicated down to {len(unique)} unique host:port servers in {time.perf_counter() - stage_started:.2f}s.")
 
     # 4. Initialize GeoIP database
     init_geo()
@@ -102,7 +108,9 @@ def run_pipeline():
     logging.info(f"Selected {len(nodes_to_check)} balanced nodes for health check.")
 
     # 6. Pre-Filter Health & Ping (TCP / UDP level)
+    stage_started = time.perf_counter()
     alive = check_all_nodes(nodes_to_check, max_workers=160, timeout=2.0)
+    logging.info(f"Stage timing: precheck completed in {time.perf_counter() - stage_started:.2f}s.")
 
     if not alive:
         logging.warning("No alive nodes detected during ping check!")
@@ -158,7 +166,9 @@ def run_pipeline():
 
     # 7. DEEP XRAY & SING-BOX CORE VERIFICATION (Real HTTP 204 Traffic Test)
     # Tests candidates through actual Xray Core & sing-box and records only successful HTTP 204 probes.
+    stage_started = time.perf_counter()
     real_working = deep_check_nodes(alive, batch_size=40, max_verified=350)
+    logging.info(f"Stage timing: deep verification completed in {time.perf_counter() - stage_started:.2f}s.")
 
     if not real_working:
         logging.error("No nodes passed deep proxy verification. Refusing to publish unverified nodes.")
@@ -166,8 +176,10 @@ def run_pipeline():
 
     # 8. Generate subscriptions and dashboard
     logging.info(f"Generating subscription files from {len(real_working)} deeply verified nodes...")
+    stage_started = time.perf_counter()
     generate_subscriptions(real_working)
-    logging.info("=== PIPELINE FINISHED SUCCESSFULLY ===")
+    logging.info(f"Stage timing: subscription generation completed in {time.perf_counter() - stage_started:.2f}s.")
+    logging.info(f"=== PIPELINE FINISHED SUCCESSFULLY in {time.perf_counter() - pipeline_started:.2f}s ===")
 
 if __name__ == "__main__":
     run_pipeline()
