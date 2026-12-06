@@ -8,3 +8,4 @@ engine/GeoLite2-ASN.mmdb
 .venv/
 venv/
 .DS_Store
+# TitanAIplus publication smoke test
