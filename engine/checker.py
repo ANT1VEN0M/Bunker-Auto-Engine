@@ -19,12 +19,22 @@ def check_single_node(cfg: dict, timeout: float = 2.0) -> dict | None:
     proto = cfg.get("proto", "").lower()
     try:
         if proto in ("hy2", "hysteria2", "tuic", "wireguard"):
-            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            sock.settimeout(timeout)
-            # Send lightweight probe packet to test UDP socket reachability
-            sock.connect((ip, port))
-            sock.send(b"\x00" * 16)
-            sock.close()
+            # UDP has no handshake: connect()/send() cannot confirm that a
+            # remote VPN service is listening. Keep it as a deep-check
+            # candidate, but never report this as a successful ping.
+            result = dict(cfg)
+            result["ip"] = ip
+            result["ping_ms"] = 9999
+            result["precheck"] = "udp_unconfirmed"
+            country = get_country_code(ip)
+            asn, org = get_asn_info(ip)
+            is_wl, wl_name = is_russian_wl_hosting(ip, asn=asn)
+            result["country"] = country
+            result["asn"] = asn
+            result["org"] = org
+            result["is_wl_hosting"] = is_wl
+            result["wl_hosting"] = wl_name
+            return result
         else:
             sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             sock.settimeout(timeout)
@@ -63,6 +73,12 @@ def check_all_nodes(configs: list[dict], max_workers: int = 120, timeout: float 
             except Exception:
                 continue
     
+    udp_candidates = sum(1 for n in alive_nodes if n.get("precheck") == "udp_unconfirmed")
+    tcp_confirmed = len(alive_nodes) - udp_candidates
     wl_count = sum(1 for n in alive_nodes if n.get("is_wl_hosting"))
-    logging.info(f"Health check completed: {len(alive_nodes)} / {len(configs)} nodes alive! (Russian WL Hostings: {wl_count})")
+    logging.info(
+        f"Precheck completed: {tcp_confirmed} TCP endpoints reachable; "
+        f"{udp_candidates} UDP candidates queued for deep verification "
+        f"(not counted as alive); Russian WL Hostings: {wl_count}."
+    )
     return alive_nodes
