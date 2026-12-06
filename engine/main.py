@@ -153,11 +153,11 @@ def run_pipeline():
     real_working = deep_check_nodes(alive, batch_size=40, max_verified=350)
 
     if not real_working:
-        logging.warning("No nodes passed deep HTTP 204 check, falling back to top TCP/UDP alive.")
-        real_working = alive[:150]
+        logging.error("No nodes passed deep proxy verification. Refusing to publish unverified nodes.")
+        return
 
     # 8. Generate subscriptions and dashboard
-    logging.info(f"Generating subscription files from {len(real_working)} GUARANTEED WORKING NODES...")
+    logging.info(f"Generating subscription files from {len(real_working)} deeply verified nodes...")
     generate_subscriptions(real_working)
     logging.info("=== PIPELINE FINISHED SUCCESSFULLY ===")
 
