@@ -502,12 +502,11 @@ def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
                 t0 = time.perf_counter()
                 req = urllib.request.Request(test_url, headers={"User-Agent": "curl/7.88.1"})
                 resp = opener.open(req, timeout=1.8)
-                if resp.status in [200, 204]:
+                if resp.status == 204:
                     real_ping = max(1, int((time.perf_counter() - t0) * 1000))
                     verified = dict(c)
                     verified["ping_ms"] = real_ping
                     verified["deep_verified"] = True
-                    verified["youtube_ok"] = True
                     return verified
             except Exception:
                 continue
