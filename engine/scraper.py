@@ -738,11 +738,22 @@ def scrape_telegram_public_channels() -> list[str]:
 def scrape_all_sources() -> list[str]:
     all_configs = []
     logging.info(f"Starting scraping from {len(SOURCES)} sources in parallel...")
-    with concurrent.futures.ThreadPoolExecutor(max_workers=28) as executor:
+    source_failures = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(28, max(1, len(SOURCES)))) as executor:
         future_to_url = {executor.submit(fetch_single_source, url): url for url in SOURCES}
         for future in concurrent.futures.as_completed(future_to_url):
-            configs = future.result()
-            all_configs.extend(configs)
+            url = future_to_url[future]
+            try:
+                configs = future.result()
+            except Exception as e:
+                source_failures += 1
+                logging.warning(f"Source failed; continuing with remaining feeds ({url[:70]}): {e}")
+                continue
+            if configs:
+                all_configs.extend(configs)
+
+    if source_failures:
+        logging.warning(f"Scraping completed with {source_failures} source-level failures; successful feeds were retained.")
     
     # Also scrape curated Telegram channels
     try:
