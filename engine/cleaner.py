@@ -913,10 +913,11 @@ def node_fingerprint(n: Node, scope: str = "nekobox") -> str:
         core = (n.proto, n.host, n.port, n.uuid or n.password, n.net, n.sec, n.mode)
     elif scope == "incy":
         core = (n.proto, n.host, n.port, n.uuid or n.password, n.net, n.sec, n.sni, n.sid)
-    else:  # full
-        core = (
-            n.proto, n.host, n.port, n.uuid, n.password, n.method, n.scy,
-            n.net, n.sec, n.flow, n.sni, n.path, n.service, n.pbk, n.sid
+    else:  # full connection identity; omit only display metadata
+        core = tuple(
+            (field, getattr(n, field))
+            for field in Node.__slots__
+            if field not in ("remark", "notes")
         )
     return hashlib.blake2b(repr(core).encode("utf-8", "replace"), digest_size=16).hexdigest()
 
