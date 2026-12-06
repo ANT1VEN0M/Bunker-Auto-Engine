@@ -392,12 +392,11 @@ def test_xray_batch(batch: list[dict], base_port: int = 11000) -> list[dict]:
                 t0 = time.perf_counter()
                 req = urllib.request.Request(test_url, headers={"User-Agent": "curl/7.88.1"})
                 resp = opener.open(req, timeout=1.8)
-                if resp.status in [200, 204]:
+                if resp.status == 204:
                     real_ping = max(1, int((time.perf_counter() - t0) * 1000))
                     verified = dict(c)
                     verified["ping_ms"] = real_ping
                     verified["deep_verified"] = True
-                    verified["youtube_ok"] = True
                     return verified
             except Exception:
                 continue
@@ -421,26 +420,8 @@ def test_xray_batch(batch: list[dict], base_port: int = 11000) -> list[dict]:
 
 def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
     if not ensure_singbox():
-        # Fallback: lightweight UDP reachability check
-        verified = []
-        for c in batch:
-            h = c.get("host")
-            p = c.get("port")
-            if h and p:
-                try:
-                    import socket
-                    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-                    s.settimeout(1.2)
-                    s.connect((h, p))
-                    s.send(b"\x00" * 16)
-                    s.close()
-                    v = dict(c)
-                    v["deep_verified"] = True
-                    v["ping_ms"] = c.get("ping_ms", 180)
-                    verified.append(v)
-                except Exception:
-                    pass
-        return verified
+        logging.error("sing-box is unavailable; skipping Hysteria 2 deep verification (UDP reachability is not proof of a working proxy).")
+        return []
 
     inbounds = []
     outbounds = []
@@ -549,8 +530,8 @@ def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
     return verified_nodes
 
 def deep_check_nodes(candidate_nodes: list[dict], batch_size: int = 40, max_verified: int = 350) -> list[dict]:
-    ensure_xray()
-    ensure_singbox()
+    xray_ready = ensure_xray()
+    singbox_ready = ensure_singbox()
 
     hy2_candidates = [n for n in candidate_nodes if n.get("proto") in ("hy2", "hysteria2")]
     other_candidates = [n for n in candidate_nodes if n.get("proto") not in ("hy2", "hysteria2")]
@@ -559,7 +540,7 @@ def deep_check_nodes(candidate_nodes: list[dict], batch_size: int = 40, max_veri
     verified = []
     
     # 1. Check Hysteria 2 with sing-box
-    if hy2_candidates:
+    if hy2_candidates and singbox_ready:
         logging.info(f"Testing {len(hy2_candidates)} Hysteria 2 nodes with sing-box...")
         for start_idx in range(0, len(hy2_candidates), batch_size):
             batch = hy2_candidates[start_idx : start_idx + batch_size]
@@ -569,9 +550,11 @@ def deep_check_nodes(candidate_nodes: list[dict], batch_size: int = 40, max_veri
             if len([n for n in verified if n.get("proto") in ("hy2", "hysteria2")]) >= 60:
                 break
         logging.info(f"Hysteria 2 verification complete: {len([n for n in verified if n.get('proto') in ('hy2', 'hysteria2')])} active nodes!")
+    elif hy2_candidates:
+        logging.warning("sing-box unavailable; Hysteria 2 nodes are skipped rather than marked alive by UDP probes.")
 
     # 2. Check VLESS / Trojan / VMess / SS with Xray
-    if other_candidates:
+    if other_candidates and xray_ready:
         logging.info(f"Testing {len(other_candidates)} VLESS/Trojan/VMess nodes with Xray-core...")
         for start_idx in range(0, len(other_candidates), batch_size):
             if len(verified) >= max_verified:
@@ -583,6 +566,8 @@ def deep_check_nodes(candidate_nodes: list[dict], batch_size: int = 40, max_veri
             v = test_xray_batch(batch, base_port=base_port)
             verified.extend(v)
             logging.info(f"Deep check progress: verified {len(verified)} working nodes so far (checked {start_idx + len(batch)} / {len(other_candidates)})...")
+    elif other_candidates:
+        logging.warning("Xray-core unavailable; non-Hysteria nodes are skipped rather than published unverified.")
 
-    logging.info(f"DEEP VERIFICATION COMPLETE: Found {len(verified)} 100% WORKING NODES passing real HTTP traffic!")
+    logging.info(f"DEEP VERIFICATION COMPLETE: {len(verified)} nodes passed the configured HTTP 204 proxy test.")
     return verified

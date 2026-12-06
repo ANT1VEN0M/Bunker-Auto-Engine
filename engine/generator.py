@@ -178,14 +178,15 @@ def is_russia_safe(node: dict) -> bool:
     return False
 
 def generate_subscriptions(alive_nodes: list[dict]):
-    # Enforce strict verification invariant: only deeply verified nodes (passing real Xray HTTP 204 traffic)
-    # or validated WireGuard WARP+ nodes are allowed into production subscriptions.
-    verified_nodes = [n for n in alive_nodes if n.get("deep_verified") or n.get("proto") == "wireguard"]
+    # Fail closed: only nodes that passed a real proxy-through-core HTTP 204 test
+    # may enter subscription feeds. WARP profiles are generated separately below.
+    verified_nodes = [n for n in alive_nodes if n.get("deep_verified") is True]
     if verified_nodes:
         logging.info(f"Subscription Generator: filtered {len(alive_nodes)} -> {len(verified_nodes)} deeply verified nodes.")
         alive_nodes = verified_nodes
     else:
-        logging.warning("No deep_verified nodes found in generator! Using input list as fallback.")
+        logging.warning("No deeply verified nodes found. Proxy subscription feeds will be empty; unverified nodes are never published.")
+        alive_nodes = []
 
     # Filter out nodes that cannot bypass Russian TSPU
     safe_nodes = [n for n in alive_nodes if is_russia_safe(n)]

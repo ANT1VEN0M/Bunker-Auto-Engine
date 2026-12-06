@@ -38,27 +38,35 @@ def select_balanced_nodes(unique_configs: list[dict], max_total: int = 3500) -> 
             by_proto["other"].append(c)
 
     selected = []
-    # Anti-censorship: prioritize 100% Russian-verified seed nodes
-    verified_ru = [c for c in unique_configs if c.get("is_ru_verified")]
-    selected.extend(verified_ru)
+    seen = set()
 
-    # Anti-censorship balanced quotas
-    selected.extend(by_proto["hy2"][:600])
-    selected.extend(by_proto["vless_reality"][:1500])
-    selected.extend(by_proto["trojan"][:600])
-    selected.extend(by_proto["vless_tls"][:500])
-    selected.extend(by_proto["vmess"][:300])
-    selected.extend(by_proto["ss"][:150])
+    def add_unique(nodes):
+        for node in nodes:
+            key = node.get("fingerprint") or node.get("raw") or (
+                f"{node.get('proto', '')}:{node.get('host', '')}:{node.get('port', '')}"
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            selected.append(node)
+            if len(selected) >= max_total:
+                return
+
+    # Prioritize RU seed candidates, but they still require a live deep check.
+    verified_ru = [c for c in unique_configs if c.get("is_ru_verified")]
+    add_unique(verified_ru)
+
+    # Balanced protocol quotas; each node is selected only once.
+    add_unique(by_proto["hy2"][:600])
+    add_unique(by_proto["vless_reality"][:1500])
+    add_unique(by_proto["trojan"][:600])
+    add_unique(by_proto["vless_tls"][:500])
+    add_unique(by_proto["vmess"][:300])
+    add_unique(by_proto["ss"][:150])
 
     if len(selected) < max_total:
-        seen = set(id(x) for x in selected)
-        for cat, nodes in by_proto.items():
-            for n in nodes:
-                if id(n) not in seen:
-                    selected.append(n)
-                    seen.add(id(n))
-                    if len(selected) >= max_total:
-                        break
+        for nodes in by_proto.values():
+            add_unique(nodes)
             if len(selected) >= max_total:
                 break
 
@@ -149,15 +157,15 @@ def run_pipeline():
     logging.info(f"Sorted {len(alive)} alive nodes by Russian bypass priority for deep verification.")
 
     # 7. DEEP XRAY & SING-BOX CORE VERIFICATION (Real HTTP 204 Traffic Test)
-    # Tests candidates through actual Xray Core & Sing-box to guarantee 100% working proxies
+    # Tests candidates through actual Xray Core & sing-box and records only successful HTTP 204 probes.
     real_working = deep_check_nodes(alive, batch_size=40, max_verified=350)
 
     if not real_working:
-        logging.warning("No nodes passed deep HTTP 204 check, falling back to top TCP/UDP alive.")
-        real_working = alive[:150]
+        logging.error("No nodes passed deep proxy verification. Refusing to publish unverified nodes.")
+        return
 
     # 8. Generate subscriptions and dashboard
-    logging.info(f"Generating subscription files from {len(real_working)} GUARANTEED WORKING NODES...")
+    logging.info(f"Generating subscription files from {len(real_working)} deeply verified nodes...")
     generate_subscriptions(real_working)
     logging.info("=== PIPELINE FINISHED SUCCESSFULLY ===")
 
