@@ -190,9 +190,15 @@ def generate_subscriptions(alive_nodes: list[dict]):
 
     # Filter out nodes that cannot bypass Russian TSPU
     safe_nodes = [n for n in alive_nodes if is_russia_safe(n)]
-    if safe_nodes:
-        logging.info(f"Subscription Generator: filtered {len(alive_nodes)} -> {len(safe_nodes)} Russia-Safe nodes.")
-        alive_nodes = safe_nodes
+    rejected_count = len(alive_nodes) - len(safe_nodes)
+    logging.info(
+        f"Subscription Generator: Russia-Safe filter kept {len(safe_nodes)} "
+        f"and rejected {rejected_count} nodes."
+    )
+    # Fail closed: never fall back to the unfiltered list when no node passes.
+    alive_nodes = safe_nodes
+    if not alive_nodes:
+        logging.warning("No nodes passed the Russia-Safe filter. VPN subscription feeds will remain empty.");
 
     # Partition
     bs_nodes = []
