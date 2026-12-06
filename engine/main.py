@@ -73,7 +73,7 @@ def select_balanced_nodes(unique_configs: list[dict], max_total: int = 3500) -> 
 
     return selected[:max_total]
 
-def run_pipeline():
+def run_pipeline() -> bool:
     pipeline_started = time.perf_counter()
     logging.info("=== STARTING BUNKER AUTO-ENGINE PIPELINE ===")
 
@@ -83,7 +83,7 @@ def run_pipeline():
     logging.info(f"Stage timing: scrape completed in {time.perf_counter() - stage_started:.2f}s ({len(raw_configs)} raw configs).")
     if not raw_configs:
         logging.error("No configs scraped! Aborting pipeline.")
-        return
+        return False
 
     # 2. Parse
     stage_started = time.perf_counter()
@@ -114,7 +114,7 @@ def run_pipeline():
 
     if not alive:
         logging.warning("No alive nodes detected during ping check!")
-        return
+        return False
 
     # Sort alive nodes so that high-potential anti-censorship nodes are tested first
     def deep_candidate_priority(cfg):
@@ -172,7 +172,7 @@ def run_pipeline():
 
     if not real_working:
         logging.error("No nodes passed deep proxy verification. Refusing to publish unverified nodes.")
-        return
+        return False
 
     # 8. Generate subscriptions and dashboard
     logging.info(f"Generating subscription files from {len(real_working)} deeply verified nodes...")
@@ -180,6 +180,8 @@ def run_pipeline():
     generate_subscriptions(real_working)
     logging.info(f"Stage timing: subscription generation completed in {time.perf_counter() - stage_started:.2f}s.")
     logging.info(f"=== PIPELINE FINISHED SUCCESSFULLY in {time.perf_counter() - pipeline_started:.2f}s ===")
+    return True
 
 if __name__ == "__main__":
-    run_pipeline()
+    if not run_pipeline():
+        sys.exit(1)
