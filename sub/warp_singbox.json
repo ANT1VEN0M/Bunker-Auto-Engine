@@ -66,9 +66,9 @@
       "server_port": 880,
       "local_address": [
         "172.16.0.2/32",
-        "2606:4700:110:836d:e075:afae:be1a:a518/128"
+        "2606:4700:110:8b67:cc1d:af38:9e46:fbfb/128"
       ],
-      "private_key": "MHcCAQEEIIR5S0+JmuhiKBoYYFHNQpBSriawH1TNJj6X9mGDoj7BoAoGCCqGSM49AwEHoUQDQgAEWWkN/XRVAEAY9AIlBRSG3phECcFJzukWn+9ZIw7ctvZcQtYChq19AreZiU/9DeLgFSrS14L4fCCMqNR7jT+XVw==",
+      "private_key": "MHcCAQEEIMyZoxxdVYPo2Pkyxl22JWxPusucEvpEhDZfkeqj3k4MoAoGCCqGSM49AwEHoUQDQgAEOvQmiYsjSekbe3zMIic5/nbU1YWWmx2hX/Le1rU/Z9JWWA+mn5q5JxY0lUbQVvYyG5LoEM60NgofrtKyxR//sg==",
       "peer_public_key": "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=",
       "reserved": [
         0,
@@ -84,9 +84,9 @@
       "server_port": 2408,
       "local_address": [
         "172.16.0.2/32",
-        "2606:4700:110:836d:e075:afae:be1a:a518/128"
+        "2606:4700:110:8b67:cc1d:af38:9e46:fbfb/128"
       ],
-      "private_key": "MHcCAQEEIIR5S0+JmuhiKBoYYFHNQpBSriawH1TNJj6X9mGDoj7BoAoGCCqGSM49AwEHoUQDQgAEWWkN/XRVAEAY9AIlBRSG3phECcFJzukWn+9ZIw7ctvZcQtYChq19AreZiU/9DeLgFSrS14L4fCCMqNR7jT+XVw==",
+      "private_key": "MHcCAQEEIMyZoxxdVYPo2Pkyxl22JWxPusucEvpEhDZfkeqj3k4MoAoGCCqGSM49AwEHoUQDQgAEOvQmiYsjSekbe3zMIic5/nbU1YWWmx2hX/Le1rU/Z9JWWA+mn5q5JxY0lUbQVvYyG5LoEM60NgofrtKyxR//sg==",
       "peer_public_key": "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=",
       "reserved": [
         0,
@@ -102,9 +102,9 @@
       "server_port": 443,
       "local_address": [
         "172.16.0.2/32",
-        "2606:4700:110:836d:e075:afae:be1a:a518/128"
+        "2606:4700:110:8b67:cc1d:af38:9e46:fbfb/128"
       ],
-      "private_key": "MHcCAQEEIIR5S0+JmuhiKBoYYFHNQpBSriawH1TNJj6X9mGDoj7BoAoGCCqGSM49AwEHoUQDQgAEWWkN/XRVAEAY9AIlBRSG3phECcFJzukWn+9ZIw7ctvZcQtYChq19AreZiU/9DeLgFSrS14L4fCCMqNR7jT+XVw==",
+      "private_key": "MHcCAQEEIMyZoxxdVYPo2Pkyxl22JWxPusucEvpEhDZfkeqj3k4MoAoGCCqGSM49AwEHoUQDQgAEOvQmiYsjSekbe3zMIic5/nbU1YWWmx2hX/Le1rU/Z9JWWA+mn5q5JxY0lUbQVvYyG5LoEM60NgofrtKyxR//sg==",
       "peer_public_key": "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=",
       "reserved": [
         0,
@@ -120,9 +120,9 @@
       "server_port": 880,
       "local_address": [
         "172.16.0.2/32",
-        "2606:4700:110:836d:e075:afae:be1a:a518/128"
+        "2606:4700:110:8b67:cc1d:af38:9e46:fbfb/128"
       ],
-      "private_key": "MHcCAQEEIIR5S0+JmuhiKBoYYFHNQpBSriawH1TNJj6X9mGDoj7BoAoGCCqGSM49AwEHoUQDQgAEWWkN/XRVAEAY9AIlBRSG3phECcFJzukWn+9ZIw7ctvZcQtYChq19AreZiU/9DeLgFSrS14L4fCCMqNR7jT+XVw==",
+      "private_key": "MHcCAQEEIMyZoxxdVYPo2Pkyxl22JWxPusucEvpEhDZfkeqj3k4MoAoGCCqGSM49AwEHoUQDQgAEOvQmiYsjSekbe3zMIic5/nbU1YWWmx2hX/Le1rU/Z9JWWA+mn5q5JxY0lUbQVvYyG5LoEM60NgofrtKyxR//sg==",
       "peer_public_key": "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=",
       "reserved": [
         0,
