@@ -1,1 +1,1 @@
-
+trojan://hspGc8dw1kxtGanSPVoKUJG_JVh5cp@185.229.9.95:443?security=tls&sni=node252.overgroup.cloud&alpn=h2%2Chttp%2F1.1&fp=firefox#%F0%9F%87%B7%F0%9F%87%BA%20%5BRU%5D%20%D0%91%D1%83%D0%BD%D0%BA%D0%B5%D1%80%20TROJAN%20%2301%20%7C%20%E2%9A%A11425ms
