@@ -10,9 +10,9 @@
 👉 **[https://ant1ven0m.github.io/Bunker-Auto-Engine/](https://ant1ven0m.github.io/Bunker-Auto-Engine/)**
 
 * 🍏 **iOS (iPhone/iPad):** автоматическое добавление в приложение **Karing** в 1 клик.
-* 💻 **Windows (ПК):** фирменный клиент **[BunkerVPN для Windows v1.0.14](https://github.com/ANT1VEN0M/BunkerVPN-Windows)** (Game Booster, Full-Cone UDP, Discord Voice & Brawl Stars Fix, TUN, Виджет сервисов ТСПУ, URL Test, Автосортировка по пингу, 1-Click Автообновление).
-* 🤖 **Android:** фирменный клиент **[BunkerVPN v1.4.9](https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.9)** (Мульти-зеркальный In-App загрузчик без зависания на 0%, 1-Click запуск туннеля, фикс Firefox в Root-режиме, стелс bkr0, каталог YouTube 4K).
-* 📡 **Мониторинг сети:** утилита **[Bunker URL Test v1.1.2 Universal](https://github.com/ANT1VEN0M/Bunker-Url-Test)** (Live Network Monitor доступности сервисов и цензуры ТСПУ для Android: Edge-to-Edge UI, параллельные проверки 4 сервисов, постоянная цифровая подпись до 2054 г.).
+* 💻 **Windows (ПК):** фирменный клиент **[BunkerVPN для Windows v1.0.18](https://github.com/ANT1VEN0M/BunkerVPN-Windows)** (Game Booster, Full-Cone UDP, Discord Voice & Brawl Stars Fix, TUN, Виджет сервисов ТСПУ, URL Test, Автосортировка по пингу, 1-Click Автообновление).
+* 🤖 **Android:** фирменный клиент **[BunkerVPN v1.4.10](https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.10)** (Мульти-зеркальный In-App загрузчик без зависания на 0%, 1-Click запуск туннеля, фикс Firefox в Root-режиме, стелс bkr0, каталог YouTube 4K).
+* 📡 **Мониторинг сети:** утилита **[Bunker URL Test v1.1.4 Universal](https://github.com/ANT1VEN0M/Bunker-Url-Test)** (Live Network Monitor доступности сервисов и цензуры ТСПУ для Android: Edge-to-Edge UI, параллельные проверки 4 сервисов, постоянная цифровая подпись до 2054 г.).
 * 💖 **Поддержать Бункер Кота:** [СБП перевод в 1 клик (Озон Банк)](https://finance.ozon.ru/apps/sbp/ozonbankpay/01a1daa7-59df-7009-9fee-796763044ce6) • [Telegram Boost](https://t.me/boost/BUNKER_KOTA)
 
 ---
