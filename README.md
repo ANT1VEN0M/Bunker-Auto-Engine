@@ -10,25 +10,25 @@
 👉 **[https://ant1ven0m.github.io/Bunker-Auto-Engine/](https://ant1ven0m.github.io/Bunker-Auto-Engine/)**
 
 * 🍏 **iOS (iPhone/iPad):** автоматическое добавление в приложение **Karing** в 1 клик.
-* 💻 **Windows (ПК):** фирменный клиент **[BunkerVPN для Windows v1.0.18](https://github.com/ANT1VEN0M/BunkerVPN-Windows)** (Game Booster, Full-Cone UDP, Discord Voice & Brawl Stars Fix, TUN, Виджет сервисов ТСПУ, URL Test, Автосортировка по пингу, 1-Click Автообновление).
-* 🤖 **Android:** фирменный клиент **[BunkerVPN v1.4.10](https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.10)** (Мульти-зеркальный In-App загрузчик без зависания на 0%, 1-Click запуск туннеля, фикс Firefox в Root-режиме, стелс bkr0, каталог YouTube 4K).
-* 📡 **Мониторинг сети:** утилита **[Bunker URL Test v1.1.4 Universal](https://github.com/ANT1VEN0M/Bunker-Url-Test)** (Live Network Monitor доступности сервисов и цензуры ТСПУ для Android: Edge-to-Edge UI, параллельные проверки 4 сервисов, постоянная цифровая подпись до 2054 г.).
+* 💻 **Windows (ПК):** фирменный клиент **[BunkerVPN для Windows v1.0.14](https://github.com/ANT1VEN0M/BunkerVPN-Windows)** (Game Booster, Full-Cone UDP, Discord Voice & Brawl Stars Fix, TUN, Виджет сервисов ТСПУ, URL Test, Автосортировка по пингу, 1-Click Автообновление).
+* 🤖 **Android:** фирменный клиент **[BunkerVPN v1.4.9](https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.9)** (Мульти-зеркальный In-App загрузчик без зависания на 0%, 1-Click запуск туннеля, фикс Firefox в Root-режиме, стелс bkr0, каталог YouTube 4K).
+* 📡 **Мониторинг сети:** утилита **[Bunker URL Test v1.1.2 Universal](https://github.com/ANT1VEN0M/Bunker-Url-Test)** (Live Network Monitor доступности сервисов и цензуры ТСПУ для Android: Edge-to-Edge UI, параллельные проверки 4 сервисов, постоянная цифровая подпись до 2054 г.).
 * 💖 **Поддержать Бункер Кота:** [СБП перевод в 1 клик (Озон Банк)](https://finance.ozon.ru/apps/sbp/ozonbankpay/01a1daa7-59df-7009-9fee-796763044ce6) • [Telegram Boost](https://t.me/boost/BUNKER_KOTA)
 
 ---
 
 ### 📊 Статус системы (Real-Time)
-- 🕒 **Последнее авто-обновление:** `2026-12-09 19:36:33 МСК` (`2026-12-09 16:36:33 UTC`)
-- 🟢 **Всего активных проверенных нод:** `163`
+- 🕒 **Последнее авто-обновление:** `2026-12-10 09:54:37 МСК` (`2026-12-10 06:54:37 UTC`)
+- 🟢 **Всего активных проверенных нод:** `218`
 - 👑 **Золотая выборка (TOP-25 VIP):** `40`
 - ⚡ **WARP-MASQUE (HTTP/3) & WARP+ (880):** Активные профили с client_id и CONNECT-IP в топе фидов
-- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `92`
-- 🌍 **Мировой Микс (YouTube / DPI):** `100`
-- 🤍 **Белый список (RU / BY):** `11`
-- 🏭 **Завод / Проходная (443 & 53 DNS):** `11`
-- ⚡ **Турбо-серверы (Минимальный пинг):** `99`
+- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `95`
+- 🌍 **Мировой Микс (YouTube / DPI):** `98`
+- 🤍 **Белый список (RU / BY):** `10`
+- 🏭 **Завод / Проходная (443 & 53 DNS):** `10`
+- ⚡ **Турбо-серверы (Минимальный пинг):** `97`
 - 📺 **YouTube 4K Ultra (Без буферизации):** `60`
-- 💬 **Пожарный канал для Telegram:** `36`
+- 💬 **Пожарный канал для Telegram:** `35`
 
 ---
 
@@ -130,9 +130,9 @@ https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/tg_b64.t
 ```
 
 #### 🚀 Прямые MTProto-прокси (работают внутри самого Telegram без VPN):
-- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=Hel-hi.co.uk&port=443&secret=eef0eeb0bd9adc4fd4a93994ee3b2a216b63646e2e79656b74616e65742e636f6d)
-- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=mtproxygram.lol&port=443&secret=ee608f40eb7d1aad1fbc6405c5ed266961636f7665722e6772616d7061792e696f)
-- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=gram.blog&port=443&secret=ee695c0e4188358e4ebb6d7a489185f6a9636f7665722e73616665686973746f72792e636c6f7564)
+- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=Speed-speed.co.uk&port=443&secret=eef0eeb0bd9adc4fd4a93994ee3b2a216b63646e2e79656b74616e65742e636f6d)
+- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=Rudmoain.co.uk&port=443&secret=eef0eeb0bd9adc4fd4a93994ee3b2a216b63646e2e79656b74616e65742e636f6d)
+- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=matrixxx.vip&port=443&secret=eed0c83b444210a4302be4b1fe17714d4e6d617472697878782e766970)
 
 
 ---
