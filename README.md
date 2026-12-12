@@ -18,15 +18,15 @@
 ---
 
 ### 📊 Статус системы (Real-Time)
-- 🕒 **Последнее авто-обновление:** `2026-12-11 18:05:43 МСК` (`2026-12-11 15:05:43 UTC`)
-- 🟢 **Всего активных проверенных нод:** `164`
-- 👑 **Золотая выборка (TOP-25 VIP):** `32`
+- 🕒 **Последнее авто-обновление:** `2026-12-12 10:49:45 МСК` (`2026-12-12 07:49:45 UTC`)
+- 🟢 **Всего активных проверенных нод:** `142`
+- 👑 **Золотая выборка (TOP-25 VIP):** `33`
 - ⚡ **WARP-MASQUE (HTTP/3) & WARP+ (880):** Активные профили с client_id и CONNECT-IP в топе фидов
-- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `68`
-- 🌍 **Мировой Микс (YouTube / DPI):** `96`
+- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `61`
+- 🌍 **Мировой Микс (YouTube / DPI):** `70`
 - 🤍 **Белый список (RU / BY):** `6`
-- 🏭 **Завод / Проходная (443 & 53 DNS):** `6`
-- ⚡ **Турбо-серверы (Минимальный пинг):** `95`
+- 🏭 **Завод / Проходная (443 & 53 DNS):** `5`
+- ⚡ **Турбо-серверы (Минимальный пинг):** `69`
 - 📺 **YouTube 4K Ultra (Без буферизации):** `60`
 - 💬 **Пожарный канал для Telegram:** `13`
 
@@ -131,8 +131,8 @@ https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/tg_b64.t
 
 #### 🚀 Прямые MTProto-прокси (работают внутри самого Telegram без VPN):
 - [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=lastochka.love&port=443&secret=eecb0a02b1b5ce0e27138307ccf416856e686f66662e7275)
-- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=lastochka.cloud&port=443&secret=eedc90f69e2749ebd0d019a5c8e6dfec2b686f66662e7275)
-- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=freeconnect.lol&port=443&secret=eeec15a78c3842e866c302c8526175a68c7975672d6c696e6b2e7275)
+- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=matrixxx.vip&port=443&secret=eed0c83b444210a4302be4b1fe17714d4e6d617472697878782e766970)
+- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=rain.sorrelbay.xyz&port=443&secret=eeabbf933a938f8daa01aa18c13178fef97261696e2e736f7272656c6261792e78797a)
 
 
 ---
