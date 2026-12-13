@@ -767,7 +767,7 @@ def scrape_telegram_public_channels(health_records: list[dict] | None = None) ->
             )
             with urllib.request.urlopen(req, timeout=8) as resp:
                 page_html = resp.read().decode("utf-8", errors="ignore")
-                uris = re.findall(r'(vless://[^\\s\"<>]+|trojan://[^\\s\"<>]+|ss://[^\\s\"<>]+|hy2://[^\\s\"<>]+|hysteria2://[^\\s\"<>]+|happ://[^\\s\"<>]+|v2raytun://[^\\s\"<>]+|incy://[^\\s\"<>]+)', page_html)
+                uris = re.findall(r'(vless://[^\s\"<>]+|trojan://[^\s\"<>]+|ss://[^\s\"<>]+|hy2://[^\s\"<>]+|hysteria2://[^\s\"<>]+|happ://[^\s\"<>]+|v2raytun://[^\s\"<>]+|incy://[^\s\"<>]+)', page_html)
                 for uri in uris:
                     custom = extract_all_custom_protocols(uri)
                     if custom:
@@ -783,7 +783,7 @@ def scrape_telegram_public_channels(health_records: list[dict] | None = None) ->
         record = build_source_record(
             url,
             "error" if error is not None else ("ok" if found or discovered_urls else "empty"),
-            len(found) + len(discovered_urls),
+            len(found),
             error,
         )
         return found, discovered_urls, record
