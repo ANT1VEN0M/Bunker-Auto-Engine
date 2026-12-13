@@ -2,8 +2,11 @@ import concurrent.futures
 import threading
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
+import sys
 
+# The DNS resolver tests do not need the optional GeoIP database reader.
+sys.modules.setdefault("maxminddb", MagicMock())
 from engine import geo
 
 
