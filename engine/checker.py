@@ -5,14 +5,17 @@ import concurrent.futures
 from .geo import resolve_host_to_ip, get_country_code, get_asn_info, is_russian_wl_hosting
 from .socket_utils import tcp_connect
 
-def check_single_node(cfg: dict, timeout: float = 2.0) -> dict | None:
+def check_single_node(cfg: dict, timeout: float = 2.0, metrics=None) -> dict | None:
     host = cfg.get("host", "")
     port = cfg.get("port", 0)
     
     if not (1 <= port <= 65535):
         return None
     
+    dns_started = time.perf_counter()
     ip = resolve_host_to_ip(host)
+    if metrics is not None:
+        metrics.observe('dns_resolution', time.perf_counter() - dns_started, failed=not bool(ip))
     if not ip:
         return None
     
@@ -37,7 +40,14 @@ def check_single_node(cfg: dict, timeout: float = 2.0) -> dict | None:
             result["wl_hosting"] = wl_name
             return result
         else:
-            tcp_connect(ip, port, timeout)
+            tcp_started = time.perf_counter()
+            try:
+                tcp_connect(ip, port, timeout)
+            except Exception:
+                if metrics is not None: metrics.observe('tcp_connect', time.perf_counter() - tcp_started, failed=True)
+                raise
+            else:
+                if metrics is not None: metrics.observe('tcp_connect', time.perf_counter() - tcp_started)
         elapsed = time.perf_counter() - start_t
         ping_ms = max(1, int(elapsed * 1000))
         
@@ -57,12 +67,12 @@ def check_single_node(cfg: dict, timeout: float = 2.0) -> dict | None:
     except (socket.timeout, socket.error, OSError, OverflowError, ValueError):
         return None
 
-def check_all_nodes(configs: list[dict], max_workers: int = 120, timeout: float = 2.0) -> list[dict]:
+def check_all_nodes(configs: list[dict], max_workers: int = 120, timeout: float = 2.0, metrics=None) -> list[dict]:
     logging.info(f"Starting health & ping check for {len(configs)} nodes (workers={max_workers}, timeout={timeout}s)...")
     alive_nodes = []
     
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
-        future_to_cfg = {executor.submit(check_single_node, cfg, timeout): cfg for cfg in configs}
+        future_to_cfg = {executor.submit(check_single_node, cfg, timeout, metrics): cfg for cfg in configs}
         for future in concurrent.futures.as_completed(future_to_cfg):
             try:
                 res = future.result()

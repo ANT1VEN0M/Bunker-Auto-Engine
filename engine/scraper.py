@@ -14,6 +14,7 @@ import urllib.parse
 import json
 import base64
 import logging
+import time
 import concurrent.futures
 from .source_monitor import build_source_record, build_source_report
 from .fetch_utils import fetch_unique_http_urls, source_fetch_order
@@ -820,19 +821,20 @@ def scrape_all_sources() -> list[str]:
         for url in SOURCES:
             attempts = []
             future = executor.submit(fetch_single_source, url, attempts)
-            future_to_source[future] = (url, attempts)
+            future_to_source[future] = (url, attempts, time.perf_counter())
 
         for future in concurrent.futures.as_completed(future_to_source):
-            url, attempts = future_to_source[future]
+            url, attempts, source_started = future_to_source[future]
+            source_elapsed = time.perf_counter() - source_started
             try:
                 configs = future.result()
             except Exception as e:
                 source_failures += 1
-                source_health.append(build_source_record(url, "error", 0, e, attempts))
+                source_health.append(build_source_record(url, "error", 0, e, attempts, elapsed_seconds=source_elapsed))
                 logging.warning(f"Source failed; continuing with remaining feeds ({url[:70]}): {e}")
                 continue
             source_health.append(
-                build_source_record(url, "ok" if configs else "empty", len(configs), attempts=attempts)
+                build_source_record(url, "ok" if configs else "empty", len(configs), attempts=attempts, elapsed_seconds=source_elapsed)
             )
             if configs:
                 all_configs.extend(configs)

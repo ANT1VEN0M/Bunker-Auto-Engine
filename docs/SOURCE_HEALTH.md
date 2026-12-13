@@ -21,3 +21,10 @@ Public static feeds hosted on GitHub Raw, Gist Raw, and jsDelivr now try the sta
 An `empty` result means no usable configs were returned. Attempt-level diagnostics distinguish Happ and standard-client request failures from successful requests that returned no usable configs. Telegram channels are tracked individually. Telegram posts can contain nested subscription URLs. Those URLs are now collected during channel scraping, deduplicated across channels, and fetched concurrently (up to eight at a time) after channel pages finish. A failed nested feed is isolated and does not discard other results. Nested URL details are not written to the health report.
 
 This is observational only. It does not disable sources, change their priority, gate publication, or affect subscription generation. Streaks count pipeline runs in which the source was included.
+
+
+## Pipeline timing report
+
+Each pipeline run writes `sub/pipeline_timings.json` with wall durations for source fetching, GeoIP initialization, precheck, deep verification, and subscription generation. DNS resolution and TCP connection work are aggregated separately, including failure counts. Because checks run concurrently, their summed worker time can exceed the wall-clock precheck duration.
+
+Per-source fetch durations are stored as `elapsed_seconds` in `sub/source_health.json`. Timing reports contain no source URLs, hostnames, node addresses, credentials, or subscription tokens. This is diagnostic only and does not change candidate ordering, verification criteria, or publication decisions.

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 
-def build_source_record(url: str, status: str, config_count: int = 0, error=None, attempts=None) -> dict:
+def build_source_record(url: str, status: str, config_count: int = 0, error=None, attempts=None, elapsed_seconds: float | None = None) -> dict:
     # Never persist source paths, query strings, credentials, or subscription tokens.
     normalized = (url or "").strip()
     host = ""
@@ -20,6 +20,7 @@ def build_source_record(url: str, status: str, config_count: int = 0, error=None
         "host": host[:253],
         "status": status if status in {"ok", "empty", "error"} else "error",
         "configs": max(0, int(config_count or 0)),
+        "elapsed_seconds": round(max(0.0, float(elapsed_seconds or 0.0)), 4),
         "error_type": type(error).__name__ if error is not None else None,
         "attempts": [
             {
