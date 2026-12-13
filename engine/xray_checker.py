@@ -566,11 +566,12 @@ def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
     return verified_nodes
 
 def deep_check_nodes(candidate_nodes: list[dict], batch_size: int = 40, max_verified: int = 350) -> list[dict]:
-    xray_ready = ensure_xray()
-    singbox_ready = ensure_singbox()
-
     hy2_candidates = [n for n in candidate_nodes if n.get("proto") in ("hy2", "hysteria2")]
     other_candidates = [n for n in candidate_nodes if n.get("proto") not in ("hy2", "hysteria2")]
+
+    # Avoid downloading or initializing a core when this run has no candidates for it.
+    xray_ready = ensure_xray() if other_candidates else False
+    singbox_ready = ensure_singbox() if hy2_candidates else False
 
     logging.info(f"Starting DEEP verification on {len(candidate_nodes)} nodes (Hy2: {len(hy2_candidates)}, Other: {len(other_candidates)})...")
     verified = []
