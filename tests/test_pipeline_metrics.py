@@ -26,8 +26,9 @@ class PipelineMetricsTests(unittest.TestCase):
         self.assertEqual(report["stages"]["dns_resolution"]["count"], 2)
         self.assertEqual(report["stages"]["dns_resolution"]["failures"], 1)
         self.assertAlmostEqual(report["stages"]["dns_resolution"]["total_seconds"], 0.1)
-        self.assertNotIn("url", str(report).lower())
-        self.assertNotIn("token", str(report).lower())
+        self.assertNotIn("feed.example", str(report))
+        self.assertNotIn("SECRET", str(report))
+        self.assertNotIn("TOPSECRET", str(report))
 
 
 class SourceTimingTests(unittest.TestCase):
