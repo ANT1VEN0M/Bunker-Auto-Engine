@@ -19,6 +19,7 @@ WL_HOSTINGS_URL = "https://raw.githubusercontent.com/RKPchannel/RKP_bypass_confi
 _country_reader = None
 _asn_reader = None
 _dns_cache = {}
+_dns_inflight = {}
 _wl_hostings_cache = None
 _lock = threading.Lock()
 
@@ -85,39 +86,46 @@ def resolve_host_to_ip(host: str) -> str | None:
     host = host.strip("[]").strip()
     if not host:
         return None
-    
+
+    # Collapse simultaneous lookups for the same hostname into one DNS request.
+    # This matters when many subscription entries share a CDN or server domain.
     with _lock:
         if host in _dns_cache:
             return _dns_cache[host]
-    
-    # Check if host is already an IPv4
+        pending = _dns_inflight.get(host)
+        if pending is None:
+            pending = threading.Event()
+            _dns_inflight[host] = pending
+            is_resolver = True
+        else:
+            is_resolver = False
+
+    if not is_resolver:
+        pending.wait()
+        with _lock:
+            return _dns_cache.get(host)
+
+    resolved = None
     try:
-        socket.inet_aton(host)
+        try:
+            socket.inet_aton(host)
+            resolved = host
+        except OSError:
+            try:
+                socket.inet_pton(socket.AF_INET6, host)
+                resolved = host
+            except (OSError, AttributeError):
+                try:
+                    resolved = socket.gethostbyname(host)
+                except Exception:
+                    resolved = None
+    finally:
         with _lock:
-            _dns_cache[host] = host
-        return host
-    except socket.error:
-        pass
-    
-    # IPv6 check
-    try:
-        socket.inet_pton(socket.AF_INET6, host)
-        with _lock:
-            _dns_cache[host] = host
-        return host
-    except (socket.error, AttributeError):
-        pass
-    
-    # Resolve domain via DNS
-    try:
-        ip = socket.gethostbyname(host)
-        with _lock:
-            _dns_cache[host] = ip
-        return ip
-    except Exception:
-        with _lock:
-            _dns_cache[host] = None
-        return None
+            _dns_cache[host] = resolved
+            _dns_inflight.pop(host, None)
+            pending.set()
+
+    return resolved
 
 def get_country_code(ip_or_host: str) -> str:
     ip = resolve_host_to_ip(ip_or_host)
