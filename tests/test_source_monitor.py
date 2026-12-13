@@ -22,7 +22,46 @@ class SourceMonitorTests(unittest.TestCase):
             {"source_id": "b", "host": "b.example", "status": "empty", "configs": 0},
             {"source_id": "c", "host": "c.example", "status": "error", "configs": 0},
         ])
-        self.assertEqual(report["summary"], {"total": 3, "ok": 1, "empty": 1, "error": 1})
+        self.assertEqual(report["summary"]["total"], 3)
+        self.assertEqual(report["summary"]["ok"], 1)
+        self.assertEqual(report["summary"]["empty"], 1)
+        self.assertEqual(report["summary"]["error"], 1)
+
+    def test_empty_streak_and_last_success_survive_runs(self):
+        previous = build_source_report([
+            {"source_id": "feed-a", "host": "a.example", "status": "ok", "configs": 17},
+        ])
+        second = build_source_report([
+            {"source_id": "feed-a", "host": "a.example", "status": "empty", "configs": 0},
+        ], previous)
+        item = second["sources"][0]
+        self.assertEqual(item["consecutive_empty_runs"], 1)
+        self.assertEqual(item["last_success_configs"], 17)
+        third = build_source_report([
+            {"source_id": "feed-a", "host": "a.example", "status": "empty", "configs": 0},
+        ], second)
+        item = third["sources"][0]
+        self.assertEqual(item["consecutive_empty_runs"], 2)
+        self.assertEqual(third["summary"]["repeated_empty"], 1)
+        self.assertEqual(item["last_success_configs"], 17)
+
+    def test_success_resets_failure_streak(self):
+        previous = {
+            "generated_at": "2026-01-01T00:00:00+00:00",
+            "sources": [{
+                "source_id": "feed-a", "status": "error",
+                "consecutive_error_runs": 3, "runs_seen": 4,
+                "last_success_configs": 8, "last_success_at": "2025-12-30T00:00:00+00:00",
+            }],
+        }
+        report = build_source_report([
+            {"source_id": "feed-a", "host": "a.example", "status": "ok", "configs": 11},
+        ], previous)
+        item = report["sources"][0]
+        self.assertEqual(item["consecutive_error_runs"], 0)
+        self.assertEqual(item["consecutive_empty_runs"], 0)
+        self.assertEqual(item["last_success_configs"], 11)
+        self.assertEqual(item["runs_seen"], 5)
 
 
 if __name__ == "__main__":

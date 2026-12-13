@@ -2,14 +2,20 @@
 
 Every scraping run writes `sub/source_health.json`.
 
-The report records one row per top-level configured source:
+Each configured source has a privacy-safe record containing:
 
-- a short one-way source identifier;
-- hostname only;
-- status: `ok`, `empty`, or `error`;
-- number of usable configs returned;
-- exception class only when an exception escapes the scraper worker.
+- a short one-way source identifier and hostname only;
+- current status: `ok`, `empty`, or `error`;
+- current usable config count and exception class, when applicable;
+- consecutive empty/error run counters;
+- total observed pipeline runs;
+- last successful config count and timestamp;
+- previous run status.
 
-It intentionally does **not** store source URL paths, query strings, credentials, or subscription tokens. `empty` means the source returned no usable configs; because some internal request and parsing failures are handled by existing fallback logic, those may also be counted as empty rather than hard errors.
+The report carries forward history from the previous committed `sub/source_health.json`. A successful run resets failure streaks. The summary also counts sources with at least two consecutive empty results or errors, making recurring failures easy to spot.
 
-This is observational only. It does not disable sources, change their priority, or affect subscription generation.
+It intentionally does **not** store source URL paths, query strings, credentials, or subscription tokens. Source identifiers are one-way hashes of configured URLs; changing a source URL creates a new history entry.
+
+An `empty` result means no usable configs were returned. Some internal request and parsing failures are handled by existing fallback logic and may also appear as empty.
+
+This is observational only. It does not disable sources, change their priority, gate publication, or affect subscription generation. Streaks count pipeline runs in which the source was included.
