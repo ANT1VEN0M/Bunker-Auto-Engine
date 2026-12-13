@@ -99,12 +99,16 @@ def run_pipeline() -> bool:
         cfg = parse_config(r)
         if cfg:
             parsed.append(cfg)
-    logging.info(f"Successfully parsed {len(parsed)} valid configs in {time.perf_counter() - stage_started:.2f}s.")
+    parse_elapsed = time.perf_counter() - stage_started
+    metrics.stage("parsing", parse_elapsed, len(raw_configs))
+    logging.info(f"Successfully parsed {len(parsed)} valid configs in {parse_elapsed:.2f}s.")
 
     # 3. Deduplicate
     stage_started = time.perf_counter()
     unique = deduplicate_configs(parsed)
-    logging.info(f"Deduplicated down to {len(unique)} unique host:port servers in {time.perf_counter() - stage_started:.2f}s.")
+    dedupe_elapsed = time.perf_counter() - stage_started
+    metrics.stage("deduplication", dedupe_elapsed, len(parsed))
+    logging.info(f"Deduplicated down to {len(unique)} unique host:port servers in {dedupe_elapsed:.2f}s.")
 
     # 4. Initialize GeoIP database
     stage_started = time.perf_counter()
@@ -112,7 +116,9 @@ def run_pipeline() -> bool:
     metrics.stage("geo_database_init", time.perf_counter() - stage_started)
 
     # 5. Balanced node selection (balancing Hy2, VLESS-Reality, Trojan, VLESS-TLS, VMess, SS)
+    selection_started = time.perf_counter()
     nodes_to_check = select_balanced_nodes(unique, max_total=3500)
+    metrics.stage("candidate_selection", time.perf_counter() - selection_started, len(unique))
     logging.info(f"Selected {len(nodes_to_check)} balanced nodes for health check.")
 
     # 6. Pre-Filter Health & Ping (TCP / UDP level)
