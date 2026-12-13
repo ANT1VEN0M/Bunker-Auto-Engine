@@ -28,8 +28,13 @@ def wait_for_local_listeners(ports, process, timeout: float = 2.0,
 
         all_ready = True
         for port in ports:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
             try:
-                with socket.create_connection(("127.0.0.1", port), timeout=0.1):
+                with socket.create_connection(
+                    ("127.0.0.1", port), timeout=min(0.1, remaining)
+                ):
                     pass
             except OSError:
                 all_ready = False
