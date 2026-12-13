@@ -714,8 +714,30 @@ def fetch_single_source(url: str, diagnostics: list[dict] | None = None) -> list
 
     return []
 
+def fetch_nested_subscriptions(urls: list[str], max_workers: int = 8) -> list[str]:
+    """Fetch embedded subscription URLs once each and in parallel."""
+    unique_urls = list(dict.fromkeys(
+        clean_source_url(url) for url in urls
+        if isinstance(url, str) and clean_source_url(url).startswith(("http://", "https://"))
+    ))
+    if not unique_urls:
+        return []
+
+    def fetch(url: str) -> list[str]:
+        try:
+            return fetch_single_source(url)
+        except Exception as e:
+            logging.warning("Nested Telegram subscription failed; continuing: %s", type(e).__name__)
+            return []
+
+    workers = min(max(1, int(max_workers)), len(unique_urls))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
+        batches = executor.map(fetch, unique_urls)
+        return [config for batch in batches for config in batch]
+
+
 def scrape_telegram_public_channels(health_records: list[dict] | None = None) -> list[str]:
-    """Scrapes top active Telegram channels via public web view (t.me/s/) without API keys."""
+    """Scrapes public Telegram channels, then fetches embedded subscriptions concurrently."""
     tg_file = Path(__file__).resolve().parent / "tg.txt"
     if not tg_file.exists():
         return []
@@ -731,9 +753,11 @@ def scrape_telegram_public_channels(health_records: list[dict] | None = None) ->
     selected = channels[:45]
     logging.info(f"Telegram Public Scraper: Scraping {len(selected)} channels in parallel...")
     collected = []
+    nested_urls = []
 
     def fetch_channel(ch: str):
         found = []
+        discovered_urls = []
         url = f"https://t.me/s/{ch}"
         error = None
         try:
@@ -742,40 +766,45 @@ def scrape_telegram_public_channels(health_records: list[dict] | None = None) ->
                 headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
             )
             with urllib.request.urlopen(req, timeout=8) as resp:
-                html = resp.read().decode("utf-8", errors="ignore")
-                uris = re.findall(r'(vless://[^\s\"<>]+|trojan://[^\s\"<>]+|ss://[^\s\"<>]+|hy2://[^\s\"<>]+|hysteria2://[^\s\"<>]+|happ://[^\s\"<>]+|v2raytun://[^\s\"<>]+|incy://[^\s\"<>]+)', html)
-                for u in uris:
-                    custom = extract_all_custom_protocols(u)
+                page_html = resp.read().decode("utf-8", errors="ignore")
+                uris = re.findall(r'(vless://[^\\s\"<>]+|trojan://[^\\s\"<>]+|ss://[^\\s\"<>]+|hy2://[^\\s\"<>]+|hysteria2://[^\\s\"<>]+|happ://[^\\s\"<>]+|v2raytun://[^\\s\"<>]+|incy://[^\\s\"<>]+)', page_html)
+                for uri in uris:
+                    custom = extract_all_custom_protocols(uri)
                     if custom:
                         for item in custom:
                             if item.startswith(("http://", "https://")):
-                                try:
-                                    sub_confs = fetch_single_source(item)
-                                    found.extend(sub_confs)
-                                except Exception:
-                                    pass
+                                discovered_urls.append(item)
                             else:
                                 found.append(item)
                     else:
-                        found.append(u)
+                        found.append(uri)
         except Exception as e:
             error = e
         record = build_source_record(
             url,
-            "error" if error is not None else ("ok" if found else "empty"),
-            len(found),
+            "error" if error is not None else ("ok" if found or discovered_urls else "empty"),
+            len(found) + len(discovered_urls),
             error,
         )
-        return found, record
+        return found, discovered_urls, record
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
-        for found, record in ex.map(fetch_channel, selected):
+        for found, discovered_urls, record in ex.map(fetch_channel, selected):
             if health_records is not None:
                 health_records.append(record)
-            if found:
-                collected.extend(found)
+            collected.extend(found)
+            nested_urls.extend(discovered_urls)
 
-    logging.info(f"Telegram Public Scraper yielded {len(collected)} configs from channels.")
+    # Previously each channel worker fetched embedded subscriptions serially.
+    # Shared links were fetched repeatedly when posted in multiple channels.
+    # Fetch each distinct nested URL once, concurrently, after channel scraping.
+    nested_configs = fetch_nested_subscriptions(nested_urls, max_workers=8)
+    collected.extend(nested_configs)
+
+    logging.info(
+        "Telegram Public Scraper yielded %s configs from channels and %s unique nested feeds.",
+        len(collected), len(set(nested_urls))
+    )
     return collected
 
 def scrape_all_sources() -> list[str]:
