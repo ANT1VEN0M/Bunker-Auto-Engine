@@ -1,4 +1,4 @@
-"""Privacy-conscious per-source scraping health summaries."""
+"""Privacy-conscious per-source scraping health summaries with run history."""
 from __future__ import annotations
 
 import hashlib
@@ -24,20 +24,62 @@ def build_source_record(url: str, status: str, config_count: int = 0, error=None
     }
 
 
-def build_source_report(records: list[dict]) -> dict:
-    sources = sorted(records, key=lambda item: (item.get("host", ""), item.get("source_id", "")))
+def build_source_report(records: list[dict], previous_report: dict | None = None) -> dict:
+    generated_at = datetime.now(timezone.utc).isoformat()
+    previous_sources = {
+        item.get("source_id"): item
+        for item in (previous_report or {}).get("sources", [])
+        if isinstance(item, dict) and item.get("source_id")
+    }
+    previous_generated_at = (previous_report or {}).get("generated_at")
+    sources = []
+
+    for original in records:
+        item = dict(original)
+        previous = previous_sources.get(item.get("source_id"), {})
+        status = item.get("status")
+        previous_status = previous.get("status")
+
+        item["runs_seen"] = max(0, int(previous.get("runs_seen", 0) or 0)) + 1
+        item["previous_status"] = previous_status
+        item["consecutive_empty_runs"] = (
+            max(0, int(previous.get("consecutive_empty_runs", 0) or 0)) + 1
+            if status == "empty" and previous_status == "empty"
+            else (1 if status == "empty" else 0)
+        )
+        item["consecutive_error_runs"] = (
+            max(0, int(previous.get("consecutive_error_runs", 0) or 0)) + 1
+            if status == "error" and previous_status == "error"
+            else (1 if status == "error" else 0)
+        )
+
+        if status == "ok":
+            item["last_success_configs"] = item.get("configs", 0)
+            item["last_success_at"] = generated_at
+        else:
+            item["last_success_configs"] = previous.get("last_success_configs")
+            item["last_success_at"] = previous.get("last_success_at")
+            if previous_status == "ok" and not item["last_success_at"]:
+                item["last_success_at"] = previous_generated_at
+
+        sources.append(item)
+
+    sources.sort(key=lambda item: (item.get("host", ""), item.get("source_id", "")))
     return {
-        "schema_version": 1,
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "schema_version": 2,
+        "generated_at": generated_at,
         "summary": {
             "total": len(sources),
             "ok": sum(1 for item in sources if item.get("status") == "ok"),
             "empty": sum(1 for item in sources if item.get("status") == "empty"),
             "error": sum(1 for item in sources if item.get("status") == "error"),
+            "repeated_empty": sum(1 for item in sources if item.get("consecutive_empty_runs", 0) >= 2),
+            "repeated_errors": sum(1 for item in sources if item.get("consecutive_error_runs", 0) >= 2),
         },
         "sources": sources,
         "notes": [
             "Only source host and a one-way source identifier are stored; URL paths, query strings, credentials, and tokens are omitted.",
             "An empty result means no usable configs were returned. Some internal fetch/parse failures are handled by scraper fallbacks and may also appear as empty.",
+            "Streaks count consecutive pipeline runs in which the source was included. This is diagnostic only and never disables or deprioritizes a source.",
         ],
     }
