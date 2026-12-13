@@ -3,6 +3,7 @@ import time
 import logging
 import concurrent.futures
 from .geo import resolve_host_to_ip, get_country_code, get_asn_info, is_russian_wl_hosting
+from .socket_utils import tcp_connect
 
 def check_single_node(cfg: dict, timeout: float = 2.0) -> dict | None:
     host = cfg.get("host", "")
@@ -36,10 +37,7 @@ def check_single_node(cfg: dict, timeout: float = 2.0) -> dict | None:
             result["wl_hosting"] = wl_name
             return result
         else:
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(timeout)
-            sock.connect((ip, port))
-            sock.close()
+            tcp_connect(ip, port, timeout)
         elapsed = time.perf_counter() - start_t
         ping_ms = max(1, int(elapsed * 1000))
         
