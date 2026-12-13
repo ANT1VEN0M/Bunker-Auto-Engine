@@ -16,7 +16,7 @@ import base64
 import logging
 import concurrent.futures
 from .source_monitor import build_source_record, build_source_report
-from .fetch_utils import fetch_unique_http_urls
+from .fetch_utils import fetch_unique_http_urls, source_fetch_order
 import re
 import random
 import yaml
@@ -677,42 +677,53 @@ def fetch_single_source(url: str, diagnostics: list[dict] | None = None) -> list
             record_attempt("aggregator", "error", error=e)
             raise
 
-    # Pass 1: Happ client device emulation (X-HWID, X-Device-Model, X-Ver-OS, UA Happ, ?hwid=...)
-    # This unlocks private panels and Happ subscriptions that reject generic crawlers.
-    happ_headers, hwid = generate_happ_device_headers()
-    happ_url = url
-    if "hwid=" not in url:
-        sep = "&" if "?" in url else "?"
-        happ_url = f"{url}{sep}hwid={hwid}"
-
-    try:
-        content = fetch_url_content(happ_url, headers=happ_headers, timeout=10)
-        configs = extract_configs_from_content(content)
-        if configs:
-            record_attempt("happ", "ok", len(configs))
-            logging.info(f"[Happ-Pass] Fetched {len(configs)} configs from {url[:50]}...")
-            return configs
-        record_attempt("happ", "empty")
-    except Exception as e:
-        record_attempt("happ", "error", error=e)
-
-    # Pass 2: Fallback to standard v2rayNG client
     standard_headers = {
         "User-Agent": "v2rayNG/1.8.5 (Linux; Android 14)",
         "Accept": "*/*"
     }
-    try:
-        content = fetch_url_content(url, headers=standard_headers, timeout=10)
-        configs = extract_configs_from_content(content)
-        if configs:
-            record_attempt("standard", "ok", len(configs))
-            logging.info(f"[Standard-Pass] Fetched {len(configs)} configs from {url[:50]}...")
-            return configs
-        record_attempt("standard", "empty")
-    except Exception as e:
-        record_attempt("standard", "error", error=e)
-        logging.warning(f"Failed fetching {url[:50]}: {e}")
 
+    def try_standard() -> list[str]:
+        try:
+            content = fetch_url_content(url, headers=standard_headers, timeout=10)
+            configs = extract_configs_from_content(content)
+            if configs:
+                record_attempt("standard", "ok", len(configs))
+                logging.info(f"[Standard-Pass] Fetched {len(configs)} configs from {url[:50]}...")
+                return configs
+            record_attempt("standard", "empty")
+        except Exception as e:
+            record_attempt("standard", "error", error=e)
+            logging.warning(f"Failed fetching {url[:50]}: {e}")
+        return []
+
+    def try_happ() -> list[str]:
+        # Happ emulation is retained for gated panels and as a fallback for
+        # public feeds that do not return configs to the standard client.
+        happ_headers, hwid = generate_happ_device_headers()
+        happ_url = url
+        if "hwid=" not in url:
+            sep = "&" if "?" in url else "?"
+            happ_url = f"{url}{sep}hwid={hwid}"
+        try:
+            content = fetch_url_content(happ_url, headers=happ_headers, timeout=10)
+            configs = extract_configs_from_content(content)
+            if configs:
+                record_attempt("happ", "ok", len(configs))
+                logging.info(f"[Happ-Pass] Fetched {len(configs)} configs from {url[:50]}...")
+                return configs
+            record_attempt("happ", "empty")
+        except Exception as e:
+            record_attempt("happ", "error", error=e)
+        return []
+
+    fetchers = {
+        "standard": try_standard,
+        "happ": try_happ,
+    }
+    for stage in source_fetch_order(url):
+        configs = fetchers[stage]()
+        if configs:
+            return configs
     return []
 
 def fetch_nested_subscriptions(urls: list[str], max_workers: int = 8) -> list[str]:
