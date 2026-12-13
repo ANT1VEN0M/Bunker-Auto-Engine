@@ -16,6 +16,7 @@ import base64
 import logging
 import concurrent.futures
 from .source_monitor import build_source_record, build_source_report
+from .fetch_utils import fetch_unique_http_urls
 import re
 import random
 import yaml
@@ -716,24 +717,7 @@ def fetch_single_source(url: str, diagnostics: list[dict] | None = None) -> list
 
 def fetch_nested_subscriptions(urls: list[str], max_workers: int = 8) -> list[str]:
     """Fetch embedded subscription URLs once each and in parallel."""
-    unique_urls = list(dict.fromkeys(
-        clean_source_url(url) for url in urls
-        if isinstance(url, str) and clean_source_url(url).startswith(("http://", "https://"))
-    ))
-    if not unique_urls:
-        return []
-
-    def fetch(url: str) -> list[str]:
-        try:
-            return fetch_single_source(url)
-        except Exception as e:
-            logging.warning("Nested Telegram subscription failed; continuing: %s", type(e).__name__)
-            return []
-
-    workers = min(max(1, int(max_workers)), len(unique_urls))
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
-        batches = executor.map(fetch, unique_urls)
-        return [config for batch in batches for config in batch]
+    return fetch_unique_http_urls(urls, fetch_single_source, max_workers=max_workers)
 
 
 def scrape_telegram_public_channels(health_records: list[dict] | None = None) -> list[str]:
