@@ -754,6 +754,13 @@ def scrape_all_sources() -> list[str]:
     logging.info(f"Starting scraping from {len(SOURCES)} sources in parallel...")
     source_failures = 0
     source_health = []
+    report_dir = Path(__file__).resolve().parent.parent / "sub"
+    previous_report = None
+    try:
+        with open(report_dir / "source_health.json", "r", encoding="utf-8") as f:
+            previous_report = json.load(f)
+    except (OSError, ValueError, TypeError):
+        previous_report = None
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(28, max(1, len(SOURCES)))) as executor:
         future_to_url = {executor.submit(fetch_single_source, url): url for url in SOURCES}
         for future in concurrent.futures.as_completed(future_to_url):
@@ -771,8 +778,7 @@ def scrape_all_sources() -> list[str]:
 
     # Publish a token-free diagnostic snapshot; source health never gates publication.
     try:
-        report = build_source_report(source_health)
-        report_dir = Path(__file__).resolve().parent.parent / "sub"
+        report = build_source_report(source_health, previous_report=previous_report)
         report_dir.mkdir(parents=True, exist_ok=True)
         with open(report_dir / "source_health.json", "w", encoding="utf-8") as f:
             json.dump(report, f, indent=2, ensure_ascii=False)
