@@ -1,6 +1,6 @@
 import unittest
 
-from engine.xray_checker import retain_valid_xray_groups
+from engine.xray_batch_utils import retain_valid_xray_groups
 
 
 class XrayBatchSalvageTests(unittest.TestCase):
