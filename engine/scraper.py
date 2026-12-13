@@ -14,6 +14,7 @@ import urllib.parse
 import json
 import base64
 import logging
+import time
 import concurrent.futures
 from .source_monitor import build_source_record, build_source_report
 from .fetch_utils import fetch_unique_http_urls, source_fetch_order
