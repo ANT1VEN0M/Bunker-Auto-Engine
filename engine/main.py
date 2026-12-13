@@ -9,6 +9,7 @@ from .checker import check_all_nodes
 from .xray_checker import deep_check_nodes
 from .generator import generate_subscriptions
 from .geo import init_geo
+from .pipeline_metrics import PipelineMetrics
 
 logging.basicConfig(
     level=logging.INFO,
@@ -76,13 +77,18 @@ def select_balanced_nodes(unique_configs: list[dict], max_total: int = 3500) -> 
 def run_pipeline() -> bool:
     pipeline_started = time.perf_counter()
     logging.info("=== STARTING BUNKER AUTO-ENGINE PIPELINE ===")
+    metrics = PipelineMetrics()
+    report_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "sub", "pipeline_timings.json"))
 
     # 1. Scrape
     stage_started = time.perf_counter()
     raw_configs = scrape_all_sources()
-    logging.info(f"Stage timing: scrape completed in {time.perf_counter() - stage_started:.2f}s ({len(raw_configs)} raw configs).")
+    scrape_elapsed = time.perf_counter() - stage_started
+    metrics.stage("source_fetch_total", scrape_elapsed, len(raw_configs))
+    logging.info(f"Stage timing: scrape completed in {scrape_elapsed:.2f}s ({len(raw_configs)} raw configs).")
     if not raw_configs:
         logging.error("No configs scraped! Aborting pipeline.")
+        metrics.write(report_path, "failed", time.perf_counter() - pipeline_started)
         return False
 
     # 2. Parse
@@ -101,7 +107,9 @@ def run_pipeline() -> bool:
     logging.info(f"Deduplicated down to {len(unique)} unique host:port servers in {time.perf_counter() - stage_started:.2f}s.")
 
     # 4. Initialize GeoIP database
+    stage_started = time.perf_counter()
     init_geo()
+    metrics.stage("geo_database_init", time.perf_counter() - stage_started)
 
     # 5. Balanced node selection (balancing Hy2, VLESS-Reality, Trojan, VLESS-TLS, VMess, SS)
     nodes_to_check = select_balanced_nodes(unique, max_total=3500)
@@ -109,11 +117,14 @@ def run_pipeline() -> bool:
 
     # 6. Pre-Filter Health & Ping (TCP / UDP level)
     stage_started = time.perf_counter()
-    alive = check_all_nodes(nodes_to_check, max_workers=160, timeout=2.0)
-    logging.info(f"Stage timing: precheck completed in {time.perf_counter() - stage_started:.2f}s.")
+    alive = check_all_nodes(nodes_to_check, max_workers=160, timeout=2.0, metrics=metrics)
+    precheck_elapsed = time.perf_counter() - stage_started
+    metrics.stage("precheck_wall", precheck_elapsed, len(nodes_to_check))
+    logging.info(f"Stage timing: precheck completed in {precheck_elapsed:.2f}s.")
 
     if not alive:
         logging.warning("No alive nodes detected during ping check!")
+        metrics.write(report_path, "failed", time.perf_counter() - pipeline_started)
         return False
 
     # Sort alive nodes so that high-potential anti-censorship nodes are tested first
@@ -168,18 +179,25 @@ def run_pipeline() -> bool:
     # Tests candidates through actual Xray Core & sing-box and records only successful HTTP 204 probes.
     stage_started = time.perf_counter()
     real_working = deep_check_nodes(alive, batch_size=40, max_verified=350)
-    logging.info(f"Stage timing: deep verification completed in {time.perf_counter() - stage_started:.2f}s.")
+    deep_elapsed = time.perf_counter() - stage_started
+    metrics.stage("deep_check_wall", deep_elapsed, len(alive))
+    logging.info(f"Stage timing: deep verification completed in {deep_elapsed:.2f}s.")
 
     if not real_working:
         logging.error("No nodes passed deep proxy verification. Refusing to publish unverified nodes.")
+        metrics.write(report_path, "failed", time.perf_counter() - pipeline_started)
         return False
 
     # 8. Generate subscriptions and dashboard
     logging.info(f"Generating subscription files from {len(real_working)} deeply verified nodes...")
     stage_started = time.perf_counter()
     generate_subscriptions(real_working)
+    metrics.stage("subscription_generation", time.perf_counter() - stage_started, len(real_working))
+    total_elapsed = time.perf_counter() - pipeline_started
+    metrics.write(report_path, "success", total_elapsed)
+    logging.info(f"Pipeline timing report written: {report_path}")
     logging.info(f"Stage timing: subscription generation completed in {time.perf_counter() - stage_started:.2f}s.")
-    logging.info(f"=== PIPELINE FINISHED SUCCESSFULLY in {time.perf_counter() - pipeline_started:.2f}s ===")
+    logging.info(f"=== PIPELINE FINISHED SUCCESSFULLY in {total_elapsed:.2f}s ===")
     return True
 
 if __name__ == "__main__":
