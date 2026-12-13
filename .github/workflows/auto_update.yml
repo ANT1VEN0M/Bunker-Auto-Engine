@@ -9,6 +9,11 @@ on:
 permissions:
   contents: write
 
+# Never let scheduled and manual runs race while publishing subscription files.
+concurrency:
+  group: bunker-auto-engine-subscriptions
+  cancel-in-progress: false
+
 jobs:
   update-subscriptions:
     runs-on: ubuntu-latest
@@ -29,9 +34,17 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Snapshot last known-good subscription counts
+        run: python -m engine.publication_guard snapshot --baseline /tmp/bunker-feed-baseline.json
+
       - name: Run Bunker Auto-Engine Pipeline
+        env:
+          GOOGLE_DRIVE_API_KEY: ${{ secrets.GOOGLE_DRIVE_API_KEY }}
         run: |
           python -m engine.main
+
+      - name: Block unsafe subscription publication
+        run: python -m engine.publication_guard validate --baseline /tmp/bunker-feed-baseline.json
 
       - name: Commit and Push Changes
         env:

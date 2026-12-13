@@ -9,6 +9,7 @@ architecture, commit-hash auto-fixer logic, and curated Russian hosting lists.
 """
 
 import urllib.request
+import os
 import urllib.parse
 import json
 import base64
@@ -27,6 +28,18 @@ from engine.npv_parser import (
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+
+# Google Drive API credentials must never be committed to this public repository.
+# Configure GOOGLE_DRIVE_API_KEY as a GitHub Actions repository secret.
+_GOOGLE_DRIVE_API_KEY = os.environ.get("GOOGLE_DRIVE_API_KEY", "").strip()
+
+
+def _google_drive_media_url(file_id: str) -> str:
+    url = f"https://www.googleapis.com/drive/v3/files/{file_id}?alt=media"
+    if _GOOGLE_DRIVE_API_KEY:
+        url += "&key=" + urllib.parse.quote(_GOOGLE_DRIVE_API_KEY, safe="")
+    return url
+
 
 _ZERO_WIDTH = "\u200b\u200c\u200d\u2060\ufeff"
 
@@ -133,9 +146,9 @@ SOURCES = [
     # 49. Doroguuuuu / Happ Decrypted TM Auto Matrix (138 nodes)
     "https://doroguuuuu.ru/exec?url=http%3A%2F%2F144.31.5.17%3A5051%2Fecnnqn%2Fsub%2FdG1tLDE3OTUyMzE3MTkfpFzdQ7T0u/auto",
     # 50. TowshanVpn Richman Google Drive Relay
-    "https://www.googleapis.com/drive/v3/files/1wzOHyEeyXAuyf62xCzcfpwOuAUAees2e?alt=media&key=AIzaSyABWhGqO0OH1RvKe-wzyZE1fNvT1kOreGA",
+    _google_drive_media_url("1wzOHyEeyXAuyf62xCzcfpwOuAUAees2e"),
     # 51. TowshanVpn Infinite Google Drive Relay
-    "https://www.googleapis.com/drive/v3/files/1JyH-hwc-ZT6t4DOMMvwv2Gr5IpuRDl4K?alt=media&key=AIzaSyCGymbPGMVcK_byQOhvOjAE4Dsk9nb54_E",
+    _google_drive_media_url("1JyH-hwc-ZT6t4DOMMvwv2Gr5IpuRDl4K"),
     # 52. Diman331 Gist VLESS Reality & XHTTP Matrix (96 nodes)
     "https://gist.githubusercontent.com/Diman331/8c868070c0b5a5ec0c7d94507717b67b/raw/subscription.txt",
     # 53. FLAT447 V2Ray Russian Whitelist Full (100 nodes)
@@ -161,9 +174,9 @@ SOURCES = [
     # 63. PiroShokVPN Resub Cloudflare Matrix (56 nodes)
     "https://resub.pirzok6.workers.dev/98165ed40f5fd1c0520402391450d52a",
     # 64. TowshanVpn Decrypted Happ Crypt5 Drive Matrix #1 (107 nodes)
-    "https://www.googleapis.com/drive/v3/files/1TYZIGG90fSR9nMKdX8Z0izYZXLMJzGhL?alt=media&key=AIzaSyABWhGqO0OH1RvKe-wzyZE1fNvT1kOreGA",
+    _google_drive_media_url("1TYZIGG90fSR9nMKdX8Z0izYZXLMJzGhL"),
     # 65. TowshanVpn Decrypted Happ Crypt5 Drive Matrix #2 (64 nodes)
-    "https://www.googleapis.com/drive/v3/files/1OeynnrSC3qu1D55QTCMQtkrHSTAy0mHY?alt=media&key=AIzaSyABWhGqO0OH1RvKe-wzyZE1fNvT1kOreGA",
+    _google_drive_media_url("1OeynnrSC3qu1D55QTCMQtkrHSTAy0mHY"),
     # 64. ToshibuVPN Bot Sub Matrix (10 nodes)
     "https://tshbotpopup.ru/subscriptions/04920673-035c-410d-94e4-5b1469d3fb6f.txt",
     # 65. Buffetbarko Universal Whitelist VPN (155 nodes)
@@ -171,7 +184,7 @@ SOURCES = [
     # 66. Tesla Safepass VLESS Subscription (23 nodes)
     "https://tesla.safepass.click/api/subscription/vless/5140e6d3-737c-49ec-8089-a774bc0b962f",
     # 67. Zonex VPNs Google Drive Media API (37 nodes)
-    "https://www.googleapis.com/drive/v3/files/11hSkJep7b3NefeGzhGxuX4N-JhUpypw0?alt=media&key=AIzaSyCPzRhkWhsG0cj9B1wz0lOCnAeipNtPDlw",
+    _google_drive_media_url("11hSkJep7b3NefeGzhGxuX4N-JhUpypw0"),
     # 68. Freeinternet by Mygalaru Premium Reality Matrix (200 nodes)
     "https://raw.githubusercontent.com/btsk161/Freeinternet_byMygalaru.github.io/refs/heads/main/premium.txt",
     # 69. Buffetbarko Universal Blacklist VPN - Wi-Fi bypass (353 nodes)
