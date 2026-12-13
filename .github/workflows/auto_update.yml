@@ -2,8 +2,8 @@ name: Bunker Auto-Engine Subscriptions
 
 on:
   schedule:
-    # Runs every hour at minute 15 (avoiding top-of-hour congestion on GitHub Actions)
-    - cron: '15 * * * *'
+    # Run twice per hour, away from the top of the hour; GitHub may delay scheduled events.
+    - cron: '15,45 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -17,6 +17,7 @@ concurrency:
 jobs:
   update-subscriptions:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -42,6 +43,17 @@ jobs:
           GOOGLE_DRIVE_API_KEY: ${{ secrets.GOOGLE_DRIVE_API_KEY }}
         run: |
           python -m engine.main
+
+      - name: Save privacy-safe diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bunker-engine-diagnostics-${{ github.run_id }}
+          path: |
+            sub/pipeline_timings.json
+            sub/source_health.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Block unsafe subscription publication
         run: python -m engine.publication_guard validate --baseline /tmp/bunker-feed-baseline.json
