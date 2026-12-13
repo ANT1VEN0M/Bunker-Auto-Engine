@@ -36,10 +36,10 @@ def check_single_node(cfg: dict, timeout: float = 2.0) -> dict | None:
             result["wl_hosting"] = wl_name
             return result
         else:
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(timeout)
-            sock.connect((ip, port))
-            sock.close()
+            # Always release the descriptor, including timeout/refused connections.
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                sock.settimeout(timeout)
+                sock.connect((ip, port))
         elapsed = time.perf_counter() - start_t
         ping_ms = max(1, int(elapsed * 1000))
         
