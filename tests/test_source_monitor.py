@@ -16,6 +16,22 @@ class SourceMonitorTests(unittest.TestCase):
         self.assertNotIn("TOPSECRET", str(record))
         self.assertEqual(len(record["source_id"]), 12)
 
+    def test_attempt_diagnostics_are_safe_and_bounded(self):
+        record = build_source_record(
+            "https://feed.example/private/TOKEN?key=SECRET",
+            "ok",
+            5,
+            attempts=[
+                {"stage": "happ", "status": "error", "error_type": "TimeoutError"},
+                {"stage": "standard", "status": "ok", "configs": 5},
+            ],
+        )
+        self.assertEqual(record["attempts"][0]["stage"], "happ")
+        self.assertEqual(record["attempts"][0]["error_type"], "TimeoutError")
+        self.assertEqual(record["attempts"][1]["configs"], 5)
+        self.assertNotIn("TOKEN", str(record))
+        self.assertNotIn("SECRET", str(record))
+
     def test_report_counts_statuses(self):
         report = build_source_report([
             {"source_id": "a", "host": "a.example", "status": "ok", "configs": 4},

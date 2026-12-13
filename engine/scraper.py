@@ -654,12 +654,27 @@ def fetch_mehdirzfx_aggregator() -> list[str]:
         logging.warning(f"Failed aggregating mehdirzfx: {e}")
     return configs
 
-def fetch_single_source(url: str) -> list[str]:
+def fetch_single_source(url: str, diagnostics: list[dict] | None = None) -> list[str]:
+    def record_attempt(stage: str, status: str, configs: int = 0, error=None):
+        if diagnostics is not None:
+            diagnostics.append({
+                "stage": stage,
+                "status": status,
+                "configs": max(0, int(configs or 0)),
+                "error_type": type(error).__name__ if error is not None else None,
+            })
+
     url = clean_source_url(url)
     url = fix_github_raw_url(url)
 
     if "mehdirzfx" in url:
-        return fetch_mehdirzfx_aggregator()
+        try:
+            configs = fetch_mehdirzfx_aggregator()
+            record_attempt("aggregator", "ok" if configs else "empty", len(configs))
+            return configs
+        except Exception as e:
+            record_attempt("aggregator", "error", error=e)
+            raise
 
     # Pass 1: Happ client device emulation (X-HWID, X-Device-Model, X-Ver-OS, UA Happ, ?hwid=...)
     # This unlocks private panels and Happ subscriptions that reject generic crawlers.
@@ -673,10 +688,12 @@ def fetch_single_source(url: str) -> list[str]:
         content = fetch_url_content(happ_url, headers=happ_headers, timeout=10)
         configs = extract_configs_from_content(content)
         if configs:
+            record_attempt("happ", "ok", len(configs))
             logging.info(f"[Happ-Pass] Fetched {len(configs)} configs from {url[:50]}...")
             return configs
-    except Exception:
-        pass
+        record_attempt("happ", "empty")
+    except Exception as e:
+        record_attempt("happ", "error", error=e)
 
     # Pass 2: Fallback to standard v2rayNG client
     standard_headers = {
@@ -687,14 +704,17 @@ def fetch_single_source(url: str) -> list[str]:
         content = fetch_url_content(url, headers=standard_headers, timeout=10)
         configs = extract_configs_from_content(content)
         if configs:
+            record_attempt("standard", "ok", len(configs))
             logging.info(f"[Standard-Pass] Fetched {len(configs)} configs from {url[:50]}...")
             return configs
+        record_attempt("standard", "empty")
     except Exception as e:
+        record_attempt("standard", "error", error=e)
         logging.warning(f"Failed fetching {url[:50]}: {e}")
 
     return []
 
-def scrape_telegram_public_channels() -> list[str]:
+def scrape_telegram_public_channels(health_records: list[dict] | None = None) -> list[str]:
     """Scrapes top active Telegram channels via public web view (t.me/s/) without API keys."""
     tg_file = Path(__file__).resolve().parent / "tg.txt"
     if not tg_file.exists():
@@ -712,9 +732,10 @@ def scrape_telegram_public_channels() -> list[str]:
     logging.info(f"Telegram Public Scraper: Scraping {len(selected)} channels in parallel...")
     collected = []
 
-    def fetch_channel(ch: str) -> list[str]:
+    def fetch_channel(ch: str):
         found = []
         url = f"https://t.me/s/{ch}"
+        error = None
         try:
             req = urllib.request.Request(
                 url,
@@ -737,14 +758,22 @@ def scrape_telegram_public_channels() -> list[str]:
                                 found.append(item)
                     else:
                         found.append(u)
-        except Exception:
-            pass
-        return found
+        except Exception as e:
+            error = e
+        record = build_source_record(
+            url,
+            "error" if error is not None else ("ok" if found else "empty"),
+            len(found),
+            error,
+        )
+        return found, record
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
-        for res in ex.map(fetch_channel, selected):
-            if res:
-                collected.extend(res)
+        for found, record in ex.map(fetch_channel, selected):
+            if health_records is not None:
+                health_records.append(record)
+            if found:
+                collected.extend(found)
 
     logging.info(f"Telegram Public Scraper yielded {len(collected)} configs from channels.")
     return collected
@@ -761,22 +790,43 @@ def scrape_all_sources() -> list[str]:
             previous_report = json.load(f)
     except (OSError, ValueError, TypeError):
         previous_report = None
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(28, max(1, len(SOURCES)))) as executor:
-        future_to_url = {executor.submit(fetch_single_source, url): url for url in SOURCES}
-        for future in concurrent.futures.as_completed(future_to_url):
-            url = future_to_url[future]
+        future_to_source = {}
+        for url in SOURCES:
+            attempts = []
+            future = executor.submit(fetch_single_source, url, attempts)
+            future_to_source[future] = (url, attempts)
+
+        for future in concurrent.futures.as_completed(future_to_source):
+            url, attempts = future_to_source[future]
             try:
                 configs = future.result()
             except Exception as e:
                 source_failures += 1
-                source_health.append(build_source_record(url, "error", 0, e))
+                source_health.append(build_source_record(url, "error", 0, e, attempts))
                 logging.warning(f"Source failed; continuing with remaining feeds ({url[:70]}): {e}")
                 continue
-            source_health.append(build_source_record(url, "ok" if configs else "empty", len(configs)))
+            source_health.append(
+                build_source_record(url, "ok" if configs else "empty", len(configs), attempts=attempts)
+            )
             if configs:
                 all_configs.extend(configs)
 
-    # Publish a token-free diagnostic snapshot; source health never gates publication.
+    if source_failures:
+        logging.warning(f"Scraping completed with {source_failures} source-level failures; successful feeds were retained.")
+
+    # Also scrape curated Telegram channels and include each channel in health history.
+    try:
+        telegram_health = []
+        tg_configs = scrape_telegram_public_channels(health_records=telegram_health)
+        source_health.extend(telegram_health)
+        if tg_configs:
+            all_configs.extend(tg_configs)
+    except Exception as e:
+        logging.warning(f"Telegram channel scraper warning: {e}")
+
+    # Publish token-free diagnostics after both source lists have been checked.
     try:
         report = build_source_report(source_health, previous_report=previous_report)
         report_dir.mkdir(parents=True, exist_ok=True)
@@ -786,21 +836,12 @@ def scrape_all_sources() -> list[str]:
             "Source health: "
             f"{report['summary']['ok']} with configs, "
             f"{report['summary']['empty']} empty, "
-            f"{report['summary']['error']} errors."
+            f"{report['summary']['error']} errors; "
+            f"{report['summary']['repeated_empty']} repeated empty, "
+            f"{report['summary']['repeated_errors']} repeated errors."
         )
     except Exception as e:
         logging.warning(f"Could not write source health report: {e}")
-
-    if source_failures:
-        logging.warning(f"Scraping completed with {source_failures} source-level failures; successful feeds were retained.")
-    
-    # Also scrape curated Telegram channels
-    try:
-        tg_configs = scrape_telegram_public_channels()
-        if tg_configs:
-            all_configs.extend(tg_configs)
-    except Exception as e:
-        logging.warning(f"Telegram channel scraper warning: {e}")
 
     # Load user-contributed configs (.npvt, .npvs, etc.)
     user_contrib_path = Path(__file__).resolve().parent / "user_contrib.txt"
