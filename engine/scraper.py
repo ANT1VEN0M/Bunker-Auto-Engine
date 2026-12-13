@@ -15,6 +15,7 @@ import json
 import base64
 import logging
 import concurrent.futures
+from .source_monitor import build_source_record, build_source_report
 import re
 import random
 import yaml
@@ -752,6 +753,7 @@ def scrape_all_sources() -> list[str]:
     all_configs = []
     logging.info(f"Starting scraping from {len(SOURCES)} sources in parallel...")
     source_failures = 0
+    source_health = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(28, max(1, len(SOURCES)))) as executor:
         future_to_url = {executor.submit(fetch_single_source, url): url for url in SOURCES}
         for future in concurrent.futures.as_completed(future_to_url):
@@ -760,10 +762,28 @@ def scrape_all_sources() -> list[str]:
                 configs = future.result()
             except Exception as e:
                 source_failures += 1
+                source_health.append(build_source_record(url, "error", 0, e))
                 logging.warning(f"Source failed; continuing with remaining feeds ({url[:70]}): {e}")
                 continue
+            source_health.append(build_source_record(url, "ok" if configs else "empty", len(configs)))
             if configs:
                 all_configs.extend(configs)
+
+    # Publish a token-free diagnostic snapshot; source health never gates publication.
+    try:
+        report = build_source_report(source_health)
+        report_dir = Path(__file__).resolve().parent.parent / "sub"
+        report_dir.mkdir(parents=True, exist_ok=True)
+        with open(report_dir / "source_health.json", "w", encoding="utf-8") as f:
+            json.dump(report, f, indent=2, ensure_ascii=False)
+        logging.info(
+            "Source health: "
+            f"{report['summary']['ok']} with configs, "
+            f"{report['summary']['empty']} empty, "
+            f"{report['summary']['error']} errors."
+        )
+    except Exception as e:
+        logging.warning(f"Could not write source health report: {e}")
 
     if source_failures:
         logging.warning(f"Scraping completed with {source_failures} source-level failures; successful feeds were retained.")
