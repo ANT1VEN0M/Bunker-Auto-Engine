@@ -12,6 +12,7 @@ import concurrent.futures
 from urllib.parse import parse_qs, unquote
 from .geo import get_country_code
 from .xray_batch_utils import retain_valid_xray_groups
+from .probe_utils import is_http_204
 
 XRAY_URL = "https://github.com/XTLS/Xray-core/releases/download/v24.11.5/Xray-linux-64.zip"
 XRAY_BIN = "/tmp/xray"
@@ -411,8 +412,7 @@ def test_xray_batch(batch: list[dict], base_port: int = 11000) -> list[dict]:
             try:
                 t0 = time.perf_counter()
                 req = urllib.request.Request(test_url, headers={"User-Agent": "curl/7.88.1"})
-                resp = opener.open(req, timeout=1.8)
-                if resp.status == 204:
+                if is_http_204(opener, req, timeout=1.8):
                     real_ping = max(1, int((time.perf_counter() - t0) * 1000))
                     verified = dict(c)
                     verified["ping_ms"] = real_ping
@@ -521,8 +521,7 @@ def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
             try:
                 t0 = time.perf_counter()
                 req = urllib.request.Request(test_url, headers={"User-Agent": "curl/7.88.1"})
-                resp = opener.open(req, timeout=1.8)
-                if resp.status == 204:
+                if is_http_204(opener, req, timeout=1.8):
                     real_ping = max(1, int((time.perf_counter() - t0) * 1000))
                     verified = dict(c)
                     verified["ping_ms"] = real_ping
