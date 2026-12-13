@@ -11,3 +11,14 @@ The deep checker validates a complete Xray batch before launching the proxy proc
 This reduces repeated Xray subprocess validation when a batch contains only a small number of malformed entries. For example, a 40-node batch with one invalid node requires five group checks and eight individual checks for that group, rather than forty individual checks after the initial failed batch check.
 
 The optimization does not guarantee a faster result for batches where most or all groups are invalid; in that case, the extra group checks add some overhead. No working nodes are dropped merely to meet a time target.
+
+## Proxy startup readiness
+
+Xray and sing-box no longer rely on a fixed startup sleep before probing a batch. The engine waits up to two seconds for every local proxy listener in that batch to accept a TCP connection.
+
+- Probing starts as soon as all listeners are ready.
+- If the child process exits or the bounded wait expires, that batch is skipped and its process/config file are cleaned up.
+- Readiness-check sockets are closed immediately.
+- The actual proxy verification remains the same: the existing two HTTP 204 targets and 1.8-second request timeout are unchanged.
+
+This avoids probing too early on slower runners while not imposing the full fixed delay on fast starts. It does not relax the success criteria or mark an unverified node as working.
