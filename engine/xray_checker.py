@@ -11,6 +11,7 @@ import subprocess
 import concurrent.futures
 from urllib.parse import parse_qs, unquote
 from .geo import get_country_code
+from .xray_batch_utils import retain_valid_xray_groups
 
 XRAY_URL = "https://github.com/XTLS/Xray-core/releases/download/v24.11.5/Xray-linux-64.zip"
 XRAY_BIN = "/tmp/xray"
@@ -273,21 +274,6 @@ def uri_to_outbound(uri: str, tag: str) -> dict | None:
     except Exception:
         pass
     return None
-
-def retain_valid_xray_groups(items: list[tuple[int, dict]], validator, group_size: int = 8) -> list[tuple[int, dict]]:
-    """Keep valid groups in bulk; isolate individual entries only in failing groups."""
-    retained = []
-    size = max(1, int(group_size))
-    for start in range(0, len(items), size):
-        group = items[start:start + size]
-        if validator(group):
-            retained.extend(group)
-            continue
-        for item in group:
-            if validator([item]):
-                retained.append(item)
-    return retained
-
 
 def _build_xray_batch_config(items: list[tuple[int, dict]]) -> dict | None:
     inbounds = []
