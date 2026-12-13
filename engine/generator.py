@@ -8,6 +8,7 @@ from datetime import datetime, timezone, timedelta
 from .geo import get_flag_emoji
 from .parser_utils import build_branded_uri
 from .warp_generator import generate_warp_pool, build_amnezia_conf
+from .quality import build_quality_report
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SUB_DIR = os.path.join(BASE_DIR, "sub")
@@ -188,6 +189,19 @@ def generate_subscriptions(alive_nodes: list[dict]):
     else:
         logging.warning("No deeply verified nodes found. Proxy subscription feeds will be empty; unverified nodes are never published.")
         alive_nodes = []
+
+    # Export an explainable diagnostic ranking. This report never changes feed selection.
+    try:
+        quality_report = build_quality_report(alive_nodes)
+        quality_path = os.path.join(SUB_DIR, "quality_report.json")
+        os.makedirs(SUB_DIR, exist_ok=True)
+        with open(quality_path, "w", encoding="utf-8") as f:
+            json.dump(quality_report, f, indent=2, ensure_ascii=False)
+        logging.info(
+            f"Quality report written: {quality_report['verified_node_count']} deeply verified nodes."
+        )
+    except Exception as e:
+        logging.warning(f"Could not write quality report: {e}")
 
     # Filter out nodes that cannot bypass Russian TSPU
     safe_nodes = [n for n in alive_nodes if is_russia_safe(n)]
@@ -691,6 +705,7 @@ def generate_readme(
     readme_content = f"""# 🐈‍⬛ BUNKER AUTO-ENGINE | АВТОПИЛОТ ПОДПИСОК
 
 > 🔐 Безопасность ключей и защита публикации подписок: [инструкция](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/blob/main/docs/SECRETS_AND_PUBLISHING.md).
+> 📊 Рейтинг проверенных серверов (диагностический, не меняет состав подписок): [методика](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/blob/main/docs/QUALITY_SCORING.md) • [JSON-отчёт](https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/quality_report.json).
 
 > **Автоматический генератор подписок для BunkerVPN, Karing, Streisand, v2rayNG, Happ, NekoBox, Shadowrocket, Hiddify и v2rayN.**  
 > Обновляется каждый час на GitHub Actions. **89 проверенных источников** (включая Pozor Bond LexaVercelbot матрицы), глубокая фильтрация через реальное ядро **Xray Core (HTTP 204 real traffic)**, дедупликация и встроенный **Cloudflare WARP+ (порт 880) & WARP-MASQUE (HTTP/3)**.
