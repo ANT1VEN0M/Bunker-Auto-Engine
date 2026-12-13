@@ -11,6 +11,7 @@ import subprocess
 import concurrent.futures
 from urllib.parse import parse_qs, unquote
 from .geo import get_country_code
+from .xray_batch_utils import retain_valid_xray_groups
 
 XRAY_URL = "https://github.com/XTLS/Xray-core/releases/download/v24.11.5/Xray-linux-64.zip"
 XRAY_BIN = "/tmp/xray"
@@ -274,6 +275,51 @@ def uri_to_outbound(uri: str, tag: str) -> dict | None:
         pass
     return None
 
+def _build_xray_batch_config(items: list[tuple[int, dict]]) -> dict | None:
+    inbounds = []
+    outbounds = []
+    rules = []
+    for index, (port, cfg) in enumerate(items):
+        tag = f"out_{index}"
+        in_tag = f"in_{index}"
+        outbound = uri_to_outbound(cfg["raw"], tag)
+        if not outbound:
+            continue
+        inbounds.append({
+            "tag": in_tag,
+            "port": port,
+            "protocol": "http",
+            "settings": {}
+        })
+        outbounds.append(outbound)
+        rules.append({
+            "inboundTag": [in_tag],
+            "outboundTag": tag
+        })
+    if not outbounds:
+        return None
+    return {
+        "log": {"loglevel": "none"},
+        "inbounds": inbounds,
+        "outbounds": outbounds,
+        "routing": {"rules": rules}
+    }
+
+
+def _validate_xray_items(items: list[tuple[int, dict]], config_path: str) -> bool:
+    config = _build_xray_batch_config(items)
+    if config is None:
+        return False
+    with open(config_path, "w") as config_file:
+        json.dump(config, config_file)
+    result = subprocess.run(
+        [XRAY_BIN, "run", "-test", "-c", config_path],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return result.returncode == 0
+
+
 def test_xray_batch(batch: list[dict], base_port: int = 11000) -> list[dict]:
     inbounds = []
     outbounds = []
@@ -315,59 +361,33 @@ def test_xray_batch(batch: list[dict], base_port: int = 11000) -> list[dict]:
     with open(config_path, "w") as f:
         json.dump(config, f)
 
-    # Validate configuration before launching
+    # Validate the full batch first. If one item breaks it, retry small groups
+    # and isolate only entries in failing groups instead of spawning one Xray
+    # validation process for every node in the original batch.
     test_res = subprocess.run([XRAY_BIN, "run", "-test", "-c", config_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if test_res.returncode != 0:
-        # One or more outbounds in this batch caused an Xray error.
-        # Fall back to testing valid outbounds individually to salvage the batch
-        safe_inbounds = []
-        safe_outbounds = []
-        safe_rules = []
-        safe_valid_items = []
-        for port, cfg in valid_items:
-            t_inbounds = [{"tag": "t_in", "port": port, "protocol": "http", "settings": {}}]
-            t_outbound = uri_to_outbound(cfg["raw"], "t_out")
-            if not t_outbound:
-                continue
-            t_cfg = {
-                "log": {"loglevel": "none"},
-                "inbounds": t_inbounds,
-                "outbounds": [t_outbound],
-                "routing": {"rules": [{"inboundTag": ["t_in"], "outboundTag": "t_out"}]}
-            }
-            t_path = f"/tmp/xray_single_test_{port}.json"
-            try:
-                with open(t_path, "w") as f:
-                    json.dump(t_cfg, f)
-                t_check = subprocess.run([XRAY_BIN, "run", "-test", "-c", t_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                if t_check.returncode == 0:
-                    tag = f"out_{len(safe_outbounds)}"
-                    in_tag = f"in_{len(safe_inbounds)}"
-                    t_outbound["tag"] = tag
-                    safe_inbounds.append({"tag": in_tag, "port": port, "protocol": "http", "settings": {}})
-                    safe_outbounds.append(t_outbound)
-                    safe_rules.append({"inboundTag": [in_tag], "outboundTag": tag})
-                    safe_valid_items.append((port, cfg))
-            finally:
-                if os.path.exists(t_path):
-                    try:
-                        os.remove(t_path)
-                    except OSError:
-                        pass
-        
-        if not safe_outbounds:
+        logging.warning(
+            "Xray batch validation failed; isolating invalid nodes in groups of 8."
+        )
+        safe_valid_items = retain_valid_xray_groups(
+            valid_items,
+            lambda group: _validate_xray_items(group, config_path),
+            group_size=8,
+        )
+        if not safe_valid_items:
             try:
                 os.remove(config_path)
             except OSError:
                 pass
             return []
-        
-        config = {
-            "log": {"loglevel": "none"},
-            "inbounds": safe_inbounds,
-            "outbounds": safe_outbounds,
-            "routing": {"rules": safe_rules}
-        }
+
+        config = _build_xray_batch_config(safe_valid_items)
+        if config is None:
+            try:
+                os.remove(config_path)
+            except OSError:
+                pass
+            return []
         with open(config_path, "w") as f:
             json.dump(config, f)
         valid_items = safe_valid_items
