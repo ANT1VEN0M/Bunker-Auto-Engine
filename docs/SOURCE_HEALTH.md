@@ -28,3 +28,8 @@ This is observational only. It does not disable sources, change their priority, 
 Each pipeline run writes `sub/pipeline_timings.json` with wall durations for source fetching, GeoIP initialization, precheck, deep verification, and subscription generation. DNS resolution and TCP connection work are aggregated separately, including failure counts. Because checks run concurrently, their summed worker time can exceed the wall-clock precheck duration.
 
 Per-source fetch durations are stored as `elapsed_seconds` in `sub/source_health.json`. Timing reports contain no source URLs, hostnames, node addresses, credentials, or subscription tokens. This is diagnostic only and does not change candidate ordering, verification criteria, or publication decisions.
+
+
+## Concurrent DNS lookup deduplication
+
+The precheck resolver shares an in-flight DNS lookup between workers checking the same hostname. Concurrent entries for one domain therefore wait for the same result instead of issuing duplicate DNS requests. Successful and failed results remain cached for the lifetime of the engine process, matching the existing cache policy. This does not change the resolved address selection or node verification criteria.
