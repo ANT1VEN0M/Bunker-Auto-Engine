@@ -18,17 +18,17 @@
 ---
 
 ### 📊 Статус системы (Real-Time)
-- 🕒 **Последнее авто-обновление:** `2026-12-12 10:49:45 МСК` (`2026-12-12 07:49:45 UTC`)
-- 🟢 **Всего активных проверенных нод:** `142`
-- 👑 **Золотая выборка (TOP-25 VIP):** `33`
+- 🕒 **Последнее авто-обновление:** `2026-12-13 03:07:29 МСК` (`2026-12-13 00:07:29 UTC`)
+- 🟢 **Всего активных проверенных нод:** `179`
+- 👑 **Золотая выборка (TOP-25 VIP):** `40`
 - ⚡ **WARP-MASQUE (HTTP/3) & WARP+ (880):** Активные профили с client_id и CONNECT-IP в топе фидов
-- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `61`
-- 🌍 **Мировой Микс (YouTube / DPI):** `70`
-- 🤍 **Белый список (RU / BY):** `6`
-- 🏭 **Завод / Проходная (443 & 53 DNS):** `5`
-- ⚡ **Турбо-серверы (Минимальный пинг):** `69`
+- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `88`
+- 🌍 **Мировой Микс (YouTube / DPI):** `98`
+- 🤍 **Белый список (RU / BY):** `8`
+- 🏭 **Завод / Проходная (443 & 53 DNS):** `8`
+- ⚡ **Турбо-серверы (Минимальный пинг):** `97`
 - 📺 **YouTube 4K Ultra (Без буферизации):** `60`
-- 💬 **Пожарный канал для Telegram:** `13`
+- 💬 **Пожарный канал для Telegram:** `17`
 
 ---
 
@@ -130,9 +130,9 @@ https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/tg_b64.t
 ```
 
 #### 🚀 Прямые MTProto-прокси (работают внутри самого Telegram без VPN):
-- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=lastochka.love&port=443&secret=eecb0a02b1b5ce0e27138307ccf416856e686f66662e7275)
-- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=matrixxx.vip&port=443&secret=eed0c83b444210a4302be4b1fe17714d4e6d617472697878782e766970)
-- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=rain.sorrelbay.xyz&port=443&secret=eeabbf933a938f8daa01aa18c13178fef97261696e2e736f7272656c6261792e78797a)
+- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdncoast.com&port=443&secret=eea0802366dd565a104bdfb2f9e390c2d4686f66662e7275)
+- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdncrest.org&port=443&secret=eef552bc71f558e74dcdd4300a950b493c686f66662e7275)
+- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdncove.com&port=443&secret=eea9bf6807ab1fccfb24817bcb05189bf3686f66662e7275)
 
 
 ---
