@@ -12,7 +12,7 @@ import concurrent.futures
 from urllib.parse import parse_qs, unquote
 from .geo import get_country_code
 from .xray_batch_utils import retain_valid_xray_groups
-from .probe_utils import is_http_204
+from .probe_utils import is_http_204, wait_for_local_listeners
 
 XRAY_URL = "https://github.com/XTLS/Xray-core/releases/download/v24.11.5/Xray-linux-64.zip"
 XRAY_BIN = "/tmp/xray"
@@ -394,9 +394,18 @@ def test_xray_batch(batch: list[dict], base_port: int = 11000) -> list[dict]:
         valid_items = safe_valid_items
 
     proc = subprocess.Popen([XRAY_BIN, "run", "-c", config_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(0.5)
-
     verified_nodes = []
+    if not wait_for_local_listeners(
+        [port for port, _ in valid_items], proc, timeout=2.0
+    ):
+        logging.warning("Xray batch listeners did not become ready; skipping this batch.")
+        proc.terminate()
+        proc.wait()
+        try:
+            os.remove(config_path)
+        except OSError:
+            pass
+        return []
 
     def probe(port_and_cfg):
         local_port, c = port_and_cfg
@@ -504,9 +513,18 @@ def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
         json.dump(sb_cfg, f)
 
     proc = subprocess.Popen([SINGBOX_BIN, "run", "-c", config_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(0.6)
-
     verified_nodes = []
+    if not wait_for_local_listeners(
+        [port for port, _ in valid_items], proc, timeout=2.0
+    ):
+        logging.warning("sing-box batch listeners did not become ready; skipping this batch.")
+        proc.terminate()
+        proc.wait()
+        try:
+            os.remove(config_path)
+        except OSError:
+            pass
+        return []
 
     def probe_sb(port_and_cfg):
         local_port, c = port_and_cfg
