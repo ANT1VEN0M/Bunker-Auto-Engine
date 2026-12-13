@@ -22,3 +22,8 @@ Xray and sing-box no longer rely on a fixed startup sleep before probing a batch
 - The actual proxy verification remains the same: the existing two HTTP 204 targets and 1.8-second request timeout are unchanged.
 
 This avoids probing too early on slower runners while not imposing the full fixed delay on fast starts. It does not relax the success criteria or mark an unverified node as working.
+
+
+## Lazy core preparation
+
+The deep-check stage prepares Xray only when non-Hysteria candidates exist, and sing-box only when Hysteria 2 candidates exist. Runs without a protocol family no longer download or initialize an unused core. Verification behavior for candidate families that are present is unchanged.
