@@ -2,6 +2,7 @@
 
 import concurrent.futures
 import logging
+from urllib.parse import urlsplit
 
 
 def fetch_unique_http_urls(urls, fetcher, max_workers=8):
@@ -27,3 +28,24 @@ def fetch_unique_http_urls(urls, fetcher, max_workers=8):
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
         batches = executor.map(fetch, unique_urls)
         return [item for batch in batches for item in batch]
+
+
+_PUBLIC_STATIC_HOSTS = {
+    "raw.githubusercontent.com",
+    "gist.githubusercontent.com",
+    "cdn.jsdelivr.net",
+    "fastly.jsdelivr.net",
+}
+
+
+def source_fetch_order(url):
+    """Prefer the ordinary client for public static feeds; retain Happ fallback."""
+    try:
+        parsed = urlsplit(url)
+        host = (parsed.hostname or "").lower()
+        is_github_raw = host == "github.com" and "/raw/" in parsed.path
+        if host in _PUBLIC_STATIC_HOSTS or is_github_raw:
+            return ("standard", "happ")
+    except (TypeError, ValueError):
+        pass
+    return ("happ", "standard")
