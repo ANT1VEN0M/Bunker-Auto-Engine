@@ -18,6 +18,6 @@ The report carries forward history from the previous committed `sub/source_healt
 
 Attempt diagnostics store only fixed stage names, status, config count, and exception class. They intentionally do **not** store source URL paths, query strings, credentials, or subscription tokens. Source identifiers are one-way hashes of configured URLs; changing a source URL creates a new history entry.
 
-An `empty` result means no usable configs were returned. Attempt-level diagnostics distinguish Happ and standard-client request failures from successful requests that returned no usable configs. Telegram channels are tracked individually. Failures inside nested custom-subscription links may still be reflected only in the enclosing source result.
+An `empty` result means no usable configs were returned. Attempt-level diagnostics distinguish Happ and standard-client request failures from successful requests that returned no usable configs. Telegram channels are tracked individually. Telegram posts can contain nested subscription URLs. Those URLs are now collected during channel scraping, deduplicated across channels, and fetched concurrently (up to eight at a time) after channel pages finish. A failed nested feed is isolated and does not discard other results. Nested URL details are not written to the health report.
 
 This is observational only. It does not disable sources, change their priority, gate publication, or affect subscription generation. Streaks count pipeline runs in which the source was included.
