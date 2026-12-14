@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-14T04:32:26.191479+00:00",
+  "status": "success",
+  "total_seconds": 408.2656,
+  "stages": {
+    "candidate_selection": {
+      "count": 108966,
+      "total_seconds": 0.0859,
+      "max_seconds": 0.0859,
+      "failures": 0
+    },
+    "deduplication": {
+      "count": 428405,
+      "total_seconds": 0.1165,
+      "max_seconds": 0.1165,
+      "failures": 0
+    },
+    "deep_check_wall": {
+      "count": 2606,
+      "total_seconds": 205.0196,
+      "max_seconds": 205.0196,
+      "failures": 0
+    },
+    "dns_resolution": {
+      "count": 3500,
+      "total_seconds": 189.7168,
+      "max_seconds": 10.0152,
+      "failures": 110
+    },
+    "geo_database_init": {
+      "count": null,
+      "total_seconds": 0.2396,
+      "max_seconds": 0.2396,
+      "failures": 0
+    },
+    "parsing": {
+      "count": 848468,
+      "total_seconds": 72.338,
+      "max_seconds": 72.338,
+      "failures": 0
+    },
+    "precheck_wall": {
+      "count": 3500,
+      "total_seconds": 18.9316,
+      "max_seconds": 18.9316,
+      "failures": 0
+    },
+    "source_fetch_total": {
+      "count": 848468,
+      "total_seconds": 110.6384,
+      "max_seconds": 110.6384,
+      "failures": 0
+    },
+    "subscription_generation": {
+      "count": 350,
+      "total_seconds": 0.8917,
+      "max_seconds": 0.8917,
+      "failures": 0
+    },
+    "tcp_connect": {
+      "count": 2820,
+      "total_seconds": 1505.9575,
+      "max_seconds": 2.0191,
+      "failures": 784
+    }
+  },
+  "notes": [
+    "Durations use a monotonic clock and are diagnostic only.",
+    "No source URLs, hosts, credentials, subscription tokens, or node addresses are stored.",
+    "Concurrent DNS/TCP totals are worker-time sums and can exceed wall-clock stage duration."
+  ]
+}
