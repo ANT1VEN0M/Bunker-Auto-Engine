@@ -25,17 +25,17 @@
 ---
 
 ### 📊 Статус системы (Real-Time)
-- 🕒 **Последнее авто-обновление:** `2026-12-14 07:32:26 МСК` (`2026-12-14 04:32:26 UTC`)
-- 🟢 **Всего активных проверенных нод:** `194`
+- 🕒 **Последнее авто-обновление:** `2026-12-15 00:48:02 МСК` (`2026-12-14 21:48:02 UTC`)
+- 🟢 **Всего активных проверенных нод:** `189`
 - 👑 **Золотая выборка (TOP-25 VIP):** `40`
 - ⚡ **WARP-MASQUE (HTTP/3) & WARP+ (880):** Активные профили с client_id и CONNECT-IP в топе фидов
-- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `79`
-- 🌍 **Мировой Микс (YouTube / DPI):** `90`
-- 🤍 **Белый список (RU / BY):** `7`
-- 🏭 **Завод / Проходная (443 & 53 DNS):** `7`
-- ⚡ **Турбо-серверы (Минимальный пинг):** `89`
+- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `92`
+- 🌍 **Мировой Микс (YouTube / DPI):** `93`
+- 🤍 **Белый список (RU / BY):** `12`
+- 🏭 **Завод / Проходная (443 & 53 DNS):** `12`
+- ⚡ **Турбо-серверы (Минимальный пинг):** `92`
 - 📺 **YouTube 4K Ultra (Без буферизации):** `60`
-- 💬 **Пожарный канал для Telegram:** `19`
+- 💬 **Пожарный канал для Telegram:** `26`
 
 ---
 
@@ -137,9 +137,9 @@ https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/tg_b64.t
 ```
 
 #### 🚀 Прямые MTProto-прокси (работают внутри самого Telegram без VPN):
-- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdnpulse.org&port=443&secret=ee7e185e117250b203d3b1524c9199e5b0686f66662e7275)
-- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdnmarina.com&port=443&secret=ee1cb0e93889a416870dfa31b58f59f4bd686f66662e7275)
-- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdnlagoon.com&port=443&secret=ee60ebbcabdb276d7f300c633af3ae2449686f66662e7275)
+- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=matrixxx.vip&port=443&secret=eed0c83b444210a4302be4b1fe17714d4e6d617472697878782e766970)
+- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=oceanaurOra.heronglade.space&port=443&secret=ee0877c2baccb77b19fb8dac58c285320f6f6365616e6175726f72612e6865726f6e676c6164652e7370616365)
+- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=mobile.prxtg.top&port=443&secret=ee8ae40a2aa7554a058f3340b6449e4e666d6f62696c652e70727874672e746f70)
 
 
 ---
