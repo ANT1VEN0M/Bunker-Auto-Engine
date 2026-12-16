@@ -1,68 +1,68 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-15T15:52:46.141127+00:00",
+  "generated_at": "2026-12-16T07:47:11.722472+00:00",
   "status": "success",
-  "total_seconds": 282.7898,
+  "total_seconds": 243.7351,
   "stages": {
     "candidate_selection": {
-      "count": 106886,
-      "total_seconds": 0.0642,
-      "max_seconds": 0.0642,
+      "count": 107742,
+      "total_seconds": 0.0858,
+      "max_seconds": 0.0858,
       "failures": 0
     },
     "deduplication": {
-      "count": 415864,
-      "total_seconds": 0.1047,
-      "max_seconds": 0.1047,
+      "count": 421983,
+      "total_seconds": 0.118,
+      "max_seconds": 0.118,
       "failures": 0
     },
     "deep_check_wall": {
-      "count": 2604,
-      "total_seconds": 152.1408,
-      "max_seconds": 152.1408,
+      "count": 2626,
+      "total_seconds": 123.9162,
+      "max_seconds": 123.9162,
       "failures": 0
     },
     "dns_resolution": {
       "count": 3500,
-      "total_seconds": 81.3866,
-      "max_seconds": 10.0138,
-      "failures": 98
+      "total_seconds": 195.0809,
+      "max_seconds": 10.0322,
+      "failures": 94
     },
     "geo_database_init": {
       "count": null,
-      "total_seconds": 0.4735,
-      "max_seconds": 0.4735,
+      "total_seconds": 0.5197,
+      "max_seconds": 0.5197,
       "failures": 0
     },
     "parsing": {
-      "count": 827250,
-      "total_seconds": 44.115,
-      "max_seconds": 44.115,
+      "count": 838635,
+      "total_seconds": 39.3747,
+      "max_seconds": 39.3747,
       "failures": 0
     },
     "precheck_wall": {
       "count": 3500,
-      "total_seconds": 17.8158,
-      "max_seconds": 17.8158,
+      "total_seconds": 18.402,
+      "max_seconds": 18.402,
       "failures": 0
     },
     "source_fetch_total": {
-      "count": 827250,
-      "total_seconds": 66.816,
-      "max_seconds": 66.816,
+      "count": 838635,
+      "total_seconds": 60.1154,
+      "max_seconds": 60.1154,
       "failures": 0
     },
     "subscription_generation": {
-      "count": 368,
-      "total_seconds": 1.2558,
-      "max_seconds": 1.2558,
+      "count": 360,
+      "total_seconds": 1.1999,
+      "max_seconds": 1.1999,
       "failures": 0
     },
     "tcp_connect": {
-      "count": 2824,
-      "total_seconds": 1635.8299,
-      "max_seconds": 2.0039,
-      "failures": 798
+      "count": 2828,
+      "total_seconds": 1589.3668,
+      "max_seconds": 2.0028,
+      "failures": 780
     }
   },
   "notes": [
