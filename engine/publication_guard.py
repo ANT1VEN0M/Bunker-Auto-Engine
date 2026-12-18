@@ -20,6 +20,7 @@ CORE_FEEDS = (
     "tg.txt",
     "factory.txt",
     "youtube.txt",
+    "discord.txt",
 )
 SUPPORTED_PREFIXES = (
     "vless://",
