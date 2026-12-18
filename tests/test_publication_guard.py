@@ -46,5 +46,22 @@ class PublicationGuardTests(unittest.TestCase):
             self.assertEqual(problems, [])
 
 
+    def test_discord_feed_is_protected_from_catastrophic_drop(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "sub").mkdir()
+            baseline = {name: 0 for name in publication_guard.CORE_FEEDS}
+            baseline["discord.txt"] = 12
+            baseline_path = root / "baseline.json"
+            baseline_path.write_text(json.dumps(baseline), encoding="utf-8")
+            (root / "sub" / "discord.txt").write_text(
+                "vless://one\n", encoding="utf-8"
+            )
+            with patch.object(publication_guard, "ROOT", root):
+                ok, problems = publication_guard.validate(baseline_path)
+            self.assertFalse(ok)
+            self.assertTrue(any("discord.txt" in item for item in problems))
+
+
 if __name__ == "__main__":
     unittest.main()
