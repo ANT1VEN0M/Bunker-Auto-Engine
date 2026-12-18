@@ -11,6 +11,7 @@ from .parser_utils import build_branded_uri
 from .warp_generator import generate_warp_pool, build_amnezia_conf
 from .quality import build_quality_report
 from .feed_manifest import write_manifest
+from .feed_history import update_history
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SUB_DIR = os.path.join(BASE_DIR, "sub")
@@ -682,8 +683,10 @@ def generate_subscriptions(alive_nodes: list[dict]):
         }
         manifest = write_manifest(Path(SUB_DIR) / "feed_manifest.json", feed_counts)
         logging.info(f"Feed manifest written: {manifest['total']} entries across {len(manifest['feeds'])} feeds.")
+        history = update_history(Path(SUB_DIR) / "feed_history.json", feed_counts)
+        logging.info(f"Feed history updated: {len(history['entries'])} stored runs.")
     except Exception as e:
-        logging.warning(f"Could not write feed manifest: {e}")
+        logging.warning(f"Could not write feed manifest or history: {e}")
 
     # Generate README dashboard
     generate_readme(
@@ -730,6 +733,7 @@ def generate_readme(
 > 📊 Рейтинг проверенных серверов (диагностический, не меняет состав подписок): [методика](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/blob/main/docs/QUALITY_SCORING.md) • [JSON-отчёт](https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/quality_report.json).
 > 🩺 Состояние источников парсинга (без URL-токенов): [описание](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/blob/main/docs/SOURCE_HEALTH.md) • [JSON-отчёт](https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/source_health.json).
 > 📦 Машиночитаемый манифест фидов (количество нод и время генерации): [JSON](https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/feed_manifest.json).
+> 📈 История количества нод по последним запускам: [JSON](https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/feed_history.json).
 > ⚡ Telegram-подписки из постов собираются параллельно; одинаковые вложенные URL загружаются один раз.
 > 🌐 Публичные статические фиды сначала читаются обычным клиентом; Happ-режим остаётся резервом, а для остальных источников порядок не меняется.
 > 🧪 Глубокая проверка Xray: при ошибке пакета повторно проверяются группы серверов, а не каждый узел по отдельности: [методика](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/blob/main/docs/XRAY_BATCH_VALIDATION.md).
