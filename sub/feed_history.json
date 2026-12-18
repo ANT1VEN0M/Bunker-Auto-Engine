@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "generated_at": "2026-12-18T20:37:28.920533+00:00",
+      "counts": {
+        "bs": 7,
+        "discord": 72,
+        "factory": 7,
+        "fast": 73,
+        "gold": 40,
+        "mix": 74,
+        "protocols/hy2": 25,
+        "protocols/ss": 1,
+        "protocols/trojan": 0,
+        "protocols/vless": 48,
+        "protocols/vmess": 0,
+        "tg": 21,
+        "youtube": 60
+      }
+    }
+  ]
+}
