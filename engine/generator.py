@@ -4,11 +4,13 @@ import json
 import base64
 import logging
 import urllib.request
+from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from .geo import get_flag_emoji
 from .parser_utils import build_branded_uri
 from .warp_generator import generate_warp_pool, build_amnezia_conf
 from .quality import build_quality_report
+from .feed_manifest import write_manifest
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SUB_DIR = os.path.join(BASE_DIR, "sub")
@@ -644,6 +646,7 @@ def generate_subscriptions(alive_nodes: list[dict]):
 
     # Protocols
     os.makedirs(PROTO_DIR, exist_ok=True)
+    protocol_counts = {}
     for p, p_nodes in proto_nodes.items():
         p_uris = []
         unique_p_nodes = deduplicate_by_endpoint(p_nodes)[:150]
@@ -653,6 +656,7 @@ def generate_subscriptions(alive_nodes: list[dict]):
             ping = node.get("ping_ms", 0)
             remark = f"{flag} [{c}] Бункер {p.upper()} #{idx:02d} | ⚡{ping}ms"
             p_uris.append(build_branded_uri(node, remark))
+        protocol_counts[f"protocols/{p}"] = len(p_uris)
         
         p_txt = os.path.join(PROTO_DIR, f"{p}.txt")
         with open(p_txt, "w", encoding="utf-8") as f:
@@ -662,6 +666,24 @@ def generate_subscriptions(alive_nodes: list[dict]):
         raw = "\n".join(p_uris)
         with open(p_b64, "w", encoding="utf-8") as f:
             f.write(base64.b64encode(raw.encode("utf-8")).decode("utf-8") + "\n")
+
+    # Machine-readable feed manifest for clients and the portal
+    try:
+        feed_counts = {
+            "gold": len(gold_uris),
+            "mix": len(mix_uris),
+            "bs": len(bs_uris),
+            "factory": len(factory_uris),
+            "fast": len(fast_uris),
+            "tg": len(tg_uris),
+            "discord": len(discord_uris),
+            "youtube": len(youtube_uris),
+            **protocol_counts,
+        }
+        manifest = write_manifest(Path(SUB_DIR) / "feed_manifest.json", feed_counts)
+        logging.info(f"Feed manifest written: {manifest['total']} entries across {len(manifest['feeds'])} feeds.")
+    except Exception as e:
+        logging.warning(f"Could not write feed manifest: {e}")
 
     # Generate README dashboard
     generate_readme(
@@ -707,6 +729,7 @@ def generate_readme(
 > 🔐 Безопасность ключей и защита публикации подписок: [инструкция](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/blob/main/docs/SECRETS_AND_PUBLISHING.md).
 > 📊 Рейтинг проверенных серверов (диагностический, не меняет состав подписок): [методика](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/blob/main/docs/QUALITY_SCORING.md) • [JSON-отчёт](https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/quality_report.json).
 > 🩺 Состояние источников парсинга (без URL-токенов): [описание](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/blob/main/docs/SOURCE_HEALTH.md) • [JSON-отчёт](https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/source_health.json).
+> 📦 Машиночитаемый манифест фидов (количество нод и время генерации): [JSON](https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/feed_manifest.json).
 > ⚡ Telegram-подписки из постов собираются параллельно; одинаковые вложенные URL загружаются один раз.
 > 🌐 Публичные статические фиды сначала читаются обычным клиентом; Happ-режим остаётся резервом, а для остальных источников порядок не меняется.
 > 🧪 Глубокая проверка Xray: при ошибке пакета повторно проверяются группы серверов, а не каждый узел по отдельности: [методика](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/blob/main/docs/XRAY_BATCH_VALIDATION.md).
