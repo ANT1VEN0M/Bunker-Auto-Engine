@@ -34,6 +34,80 @@ MASQUE_SNI_CONSUMER = "consumer-masque.cloudflareclient.com"
 MASQUE_SNI_API = "api.cloudflareclient.com"
 MASQUE_SNI = MASQUE_SNI_ZT
 
+# Reference pools normalized from the OryvexVPN v5.0.0 static analysis.
+# Kept in a local JSON so the generator can be refreshed without code edits.
+_REFERENCE_PROFILES_PATH = os.path.join(os.path.dirname(__file__), "data", "oryvex_profiles.json")
+_REFERENCE_PROFILES = {}
+
+
+def load_reference_profiles() -> dict:
+    global _REFERENCE_PROFILES
+    if not _REFERENCE_PROFILES and os.path.exists(_REFERENCE_PROFILES_PATH):
+        try:
+            with open(_REFERENCE_PROFILES_PATH, "r", encoding="utf-8") as f:
+                _REFERENCE_PROFILES = json.load(f)
+        except Exception:
+            _REFERENCE_PROFILES = {}
+    return _REFERENCE_PROFILES
+
+
+def _ref_wireguard() -> dict:
+    return load_reference_profiles().get("wireguard", {})
+
+
+def _ref_masque() -> dict:
+    return load_reference_profiles().get("masque", {})
+
+
+def wireguard_endpoints() -> list[str]:
+    seeds = list(CLOUDFLARE_ENDPOINTS)
+    for seed in _ref_wireguard().get("seeds_v4", []):
+        if seed not in seeds:
+            seeds.append(seed)
+    return seeds
+
+
+def wireguard_ports() -> list[int]:
+    ports = [880, 2408, 443]
+    for port in _ref_wireguard().get("ports", []):
+        value = int(port)
+        if value not in ports:
+            ports.append(value)
+    return ports
+
+
+def masque_sni_list() -> list[str]:
+    result = []
+    for sni in [MASQUE_SNI_ZT, MASQUE_SNI_CONSUMER] + list(_ref_masque().get("sni_list", [])):
+        if sni and sni not in result:
+            result.append(sni)
+    return result
+
+
+def masque_gateways(limit: int | None = None) -> list[str]:
+    gateways = list(CLOUDFLARE_MASQUE_IPS)
+    for gw in _ref_masque().get("gateways_v4", []):
+        if gw not in gateways:
+            gateways.append(gw)
+    return gateways[:limit] if limit else gateways
+
+
+def scan_sni_list() -> list[str]:
+    return list(load_reference_profiles().get("sni_spoof", {}).get("scan_snis", []))
+
+
+def reference_dns_profile() -> dict:
+    return load_reference_profiles().get("dns", {})
+
+
+def reference_probe_urls() -> dict:
+    profiles = load_reference_profiles()
+    return {
+        "connectivity": profiles.get("connectivity_tests", {}),
+        "real_ping": profiles.get("real_ping", {}),
+        "scan_tuning": profiles.get("scan_tuning", {}),
+    }
+
 # Xray UDP noise finalmask to break TSPU / DPI handshake fingerprinting
 DEFAULT_FINALMASK_OBJ = {
     "udp": [
@@ -922,7 +996,8 @@ def generate_warp_pool(count: int = 8, sub_dir: str = None, vless_nodes: list = 
     Hiddify-specific warp:// format is saved to sub/warp_masque_hiddify_b64.txt.
     Real MASQUE configs for Sing-box v1.10+ and Clash.Meta are saved to warp_masque.json and warp_masque.yaml.
     """
-    endpoints = (CLOUDFLARE_ENDPOINTS * ((count // len(CLOUDFLARE_ENDPOINTS)) + 2))[:count]
+    endpoint_pool = wireguard_endpoints()
+    endpoints = (endpoint_pool * ((count // len(endpoint_pool)) + 2))[:count]
     profiles = []
     
     # Try loading existing cached profiles first if available
