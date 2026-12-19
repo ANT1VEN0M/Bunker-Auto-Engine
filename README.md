@@ -27,33 +27,26 @@
 ---
 
 ### 📊 Статус системы (Real-Time)
-- 🕒 **Последнее авто-обновление:** `2026-12-19 19:10:02 МСК` (`2026-12-19 16:10:02 UTC`)
-- 🟢 **Всего активных проверенных нод:** `177`
+- 🕒 **Последнее авто-обновление:** `2026-12-19 22:58:05 МСК` (`2026-12-19 19:58:05 UTC`)
+- 🟢 **Всего активных проверенных нод:** `176`
 - 👑 **Золотая выборка (TOP-25 VIP):** `40`
 - ⚡ **WARP-MASQUE (HTTP/3) & WARP+ (880):** Активные профили с client_id и CONNECT-IP в топе фидов
-- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `72`
-- 🌍 **Мировой Микс (YouTube / DPI):** `72`
-- 🤍 **Белый список (RU / BY):** `6`
-- 🏭 **Завод / Проходная (443 & 53 DNS):** `6`
-- ⚡ **Турбо-серверы (Минимальный пинг):** `72`
+- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `76`
+- 🌍 **Мировой Микс (YouTube / DPI):** `76`
+- 🤍 **Белый список (RU / BY):** `5`
+- 🏭 **Завод / Проходная (443 & 53 DNS):** `5`
+- ⚡ **Турбо-серверы (Минимальный пинг):** `76`
 - 📺 **YouTube 4K Ultra (Без буферизации):** `60`
-- 💬 **Пожарный канал для Telegram:** `11`
+- 💬 **Пожарный канал для Telegram:** `16`
 
 ---
 
 ### 🖥️ Ручной запуск и веб-панель (Termux / Linux)
-Локальная веб-панель на Python stdlib (без Flask/FastAPI): статичный дашборд с вкладками и live-графиками (динамика фидов, тайминги, протоколы, проверка), запуск движка в фоне, отдельный журнал, остановка, статус фидов, просмотр и скачивание файлов `sub/`.
+Локальная веб-панель на Python stdlib (без Flask/FastAPI): запуск движка в фоне, живой журнал, остановка, статус фидов, тайминги, просмотр и скачивание файлов `sub/`.
 ```bash
 python3 -m engine.web_panel
 ```
-Открой в браузере `http://127.0.0.1:8787`. Кнопка **«Подготовить ядра»** сама скачает Xray-core и sing-box под архитектуру (x86_64 / arm64 / armv7), включая Termux + proot Ubuntu: каждый бинарник проверяется запуском, и если Android-сборка sing-box не работает в proot (glibc), автоматически берётся Linux-сборка; уже установленные ядра в `PATH` переиспользуются. Движок проверяет до 100 000 кандидатов, Hysteria 2 проходит глубокую проверку через sing-box, Shadowsocks исключён. Для доступа с другого устройства: `python3 -m engine.web_panel --host 0.0.0.0 --token <секрет>`. Подробная инструкция: [docs/WEB_PANEL.md](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/blob/main/docs/WEB_PANEL.md).
-
-#### 📱 Живой вывод в Termux (без браузера)
-При обычном запуске в терминале Termux / proot Ubuntu:
-```bash
-python3 -m engine.main
-```
-автоматически включается live-панель: этапы, прогресс-бар, счётчики быстрой/глубокой проверки и Hysteria 2, а логи прокручиваются выше. Отключается через `BUNKER_LIVE_CONSOLE=0`; в веб-панели и CI (не-TTY) вывод остаётся обычным текстовым.
+Открой в браузере `http://127.0.0.1:8787`. Кнопка **«Подготовить ядра»** сама скачает Xray-core и sing-box под архитектуру (x86_64 / arm64 / armv7), включая Termux + proot Ubuntu (для Android выбирается отдельная сборка sing-box, уже установленные ядра в `PATH` переиспользуются). Движок проверяет до 100 000 кандидатов, Hysteria 2 проходит глубокую проверку через sing-box, Shadowsocks исключён. Для доступа с другого устройства: `python3 -m engine.web_panel --host 0.0.0.0 --token <секрет>`. Подробная инструкция: [docs/WEB_PANEL.md](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/blob/main/docs/WEB_PANEL.md).
 
 ---
 
@@ -155,9 +148,9 @@ https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/tg_b64.t
 ```
 
 #### 🚀 Прямые MTProto-прокси (работают внутри самого Telegram без VPN):
-- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=oak.ostrelcraft.com&port=443&secret=ee8e1c710afb4e07e6d6baed0c8c2881a16f616b2e6f737472656c63726166742e636f6d)
-- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=pinemeadow.paperteapot.com&port=443&secret=ee8e1c710afb4e07e6d6baed0c8c2881a170696e656d6561646f772e7061706572746561706f742e636f6d)
-- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=freeconnect.lol&port=443&secret=eeec15a78c3842e866c302c8526175a68c7975672d6c696e6b2e7275)
+- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=Rudmoain.co.uk&port=443&secret=eef0eeb0bd9adc4fd4a93994ee3b2a216b63646e2e79656b74616e65742e636f6d)
+- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=media.kimt.click&port=443&secret=ee1b153cf06dbd43c6085c359a6702eb936d61782e6b696d742e636c69636b)
+- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=media.mkim.click&port=443&secret=ee2dfa3526fc70b7abd7a09eade6ccea1f61732e6d6b696d2e636c69636b)
 
 
 ---
