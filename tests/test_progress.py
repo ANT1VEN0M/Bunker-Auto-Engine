@@ -20,7 +20,7 @@ class PipelineProgressTests(unittest.TestCase):
                 "2026-12-19 10:00:02,000 [INFO] Successfully parsed 90 valid configs in 1.00s.",
                 "2026-12-19 10:00:02,000 [INFO] Deduplicated down to 80 unique host:port servers in 0.10s.",
                 "2026-12-19 10:00:02,000 [INFO] Selected 70 balanced nodes for health check.",
-                "2026-12-19 10:00:02,000 [INFO] Selection breakdown: RU=5 Hy2=10 VLESS-Reality=20 Trojan=10 VLESS-TLS=10 VMess=10 SS=5 Other=0",
+                "2026-12-19 10:00:02,000 [INFO] Selection breakdown: RU=5 Hy2=10 VLESS-Reality=20 Trojan=10 VLESS-TLS=10 VMess=10 Other=0",
                 "2026-12-19 10:00:02,000 [INFO] Starting health & ping check for 70 nodes (workers=160, timeout=2.0s)...",
                 "2026-12-19 10:00:03,000 [INFO] Precheck progress: checked 35 / 70 (alive 20, tcp 18, udp 2)",
                 "2026-12-19 10:00:04,000 [INFO] Precheck progress: checked 70 / 70 (alive 30, tcp 27, udp 3)",
@@ -65,7 +65,6 @@ class PipelineProgressTests(unittest.TestCase):
                 "Trojan": 10,
                 "TLS": 10,
                 "VMess": 10,
-                "SS": 5,
                 "Other": 0,
             },
         )

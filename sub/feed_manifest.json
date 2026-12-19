@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generated_at": "2026-12-19T05:19:44.010501+00:00",
-  "total": 416,
+  "total": 415,
   "feeds": {
     "bs": {
       "count": 8
@@ -23,9 +23,6 @@
     },
     "protocols/hy2": {
       "count": 20
-    },
-    "protocols/ss": {
-      "count": 1
     },
     "protocols/trojan": {
       "count": 0

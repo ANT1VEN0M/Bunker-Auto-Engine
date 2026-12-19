@@ -17,12 +17,17 @@ logging.basicConfig(
     handlers=[logging.StreamHandler(sys.stdout)]
 )
 
-def select_balanced_nodes(unique_configs: list[dict], max_total: int = 3500) -> list[dict]:
+DEFAULT_MAX_CANDIDATES = 100000
+
+def select_balanced_nodes(unique_configs: list[dict], max_total: int = DEFAULT_MAX_CANDIDATES) -> list[dict]:
     # Group by protocol to guarantee balanced representation without starving any protocol
     by_proto = collections.defaultdict(list)
     for c in unique_configs:
         proto = c.get("proto", "").lower()
         raw_l = c.get("raw", "").lower()
+        if proto in ("ss", "shadowsocks"):
+            # Shadowsocks is intentionally excluded from checking and publication.
+            continue
         if proto in ("hy2", "hysteria2"):
             by_proto["hy2"].append(c)
         elif proto == "vless":
@@ -34,8 +39,6 @@ def select_balanced_nodes(unique_configs: list[dict], max_total: int = 3500) -> 
             by_proto["trojan"].append(c)
         elif proto == "vmess":
             by_proto["vmess"].append(c)
-        elif proto in ("ss", "shadowsocks"):
-            by_proto["ss"].append(c)
         else:
             by_proto["other"].append(c)
 
@@ -64,7 +67,6 @@ def select_balanced_nodes(unique_configs: list[dict], max_total: int = 3500) -> 
     add_unique(by_proto["trojan"][:600])
     add_unique(by_proto["vless_tls"][:500])
     add_unique(by_proto["vmess"][:300])
-    add_unique(by_proto["ss"][:150])
 
     if len(selected) < max_total:
         for nodes in by_proto.values():
@@ -97,7 +99,7 @@ def run_pipeline() -> bool:
     parsed = []
     for r in raw_configs:
         cfg = parse_config(r)
-        if cfg:
+        if cfg and cfg.get("proto", "").lower() not in ("ss", "shadowsocks"):
             parsed.append(cfg)
     parse_elapsed = time.perf_counter() - stage_started
     metrics.stage("parsing", parse_elapsed, len(raw_configs))
@@ -117,7 +119,11 @@ def run_pipeline() -> bool:
 
     # 5. Balanced node selection (balancing Hy2, VLESS-Reality, Trojan, VLESS-TLS, VMess, SS)
     selection_started = time.perf_counter()
-    nodes_to_check = select_balanced_nodes(unique, max_total=3500)
+    try:
+        max_candidates = max(1, int(os.environ.get("BUNKER_MAX_CANDIDATES", DEFAULT_MAX_CANDIDATES)))
+    except ValueError:
+        max_candidates = DEFAULT_MAX_CANDIDATES
+    nodes_to_check = select_balanced_nodes(unique, max_total=max_candidates)
     metrics.stage("candidate_selection", time.perf_counter() - selection_started, len(unique))
     logging.info(f"Selected {len(nodes_to_check)} balanced nodes for health check.")
     selection_counts = collections.Counter()
@@ -134,21 +140,18 @@ def run_pipeline() -> bool:
             selection_counts["Trojan"] += 1
         elif proto == "vmess":
             selection_counts["VMess"] += 1
-        elif proto in ("ss", "shadowsocks"):
-            selection_counts["SS"] += 1
         else:
             selection_counts["Other"] += 1
     ru_count = sum(1 for node in nodes_to_check if node.get("is_ru_verified"))
     logging.info(
         "Selection breakdown: RU=%d Hy2=%d VLESS-Reality=%d Trojan=%d "
-        "VLESS-TLS=%d VMess=%d SS=%d Other=%d",
+        "VLESS-TLS=%d VMess=%d Other=%d",
         ru_count,
         selection_counts["Hy2"],
         selection_counts["VLESS-Reality"],
         selection_counts["Trojan"],
         selection_counts["VLESS-TLS"],
         selection_counts["VMess"],
-        selection_counts["SS"],
         selection_counts["Other"],
     )
 

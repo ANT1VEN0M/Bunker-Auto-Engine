@@ -524,6 +524,10 @@ def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
     return verified_nodes
 
 def deep_check_nodes(candidate_nodes: list[dict], batch_size: int = 40, max_verified: int = 350) -> list[dict]:
+    candidate_nodes = [
+        n for n in candidate_nodes
+        if str(n.get("proto", "")).lower() not in ("ss", "shadowsocks")
+    ]
     hy2_candidates = [n for n in candidate_nodes if n.get("proto") in ("hy2", "hysteria2")]
     other_candidates = [n for n in candidate_nodes if n.get("proto") not in ("hy2", "hysteria2")]
 

@@ -26,7 +26,6 @@ SELECTION_KEYS = (
     ("Trojan", "Trojan"),
     ("VLESS-TLS", "TLS"),
     ("VMess", "VMess"),
-    ("SS", "SS"),
     ("Other", "Other"),
 )
 

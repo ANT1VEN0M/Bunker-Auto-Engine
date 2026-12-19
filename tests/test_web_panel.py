@@ -127,7 +127,7 @@ class TaskManagerTests(unittest.TestCase):
             "Successfully parsed 40 valid configs in 0.20s.",
             "Deduplicated down to 30 unique host:port servers in 0.10s.",
             "Selected 20 balanced nodes for health check.",
-            "Selection breakdown: RU=2 Hy2=4 VLESS-Reality=6 Trojan=4 VLESS-TLS=4 VMess=0 SS=0 Other=0",
+            "Selection breakdown: RU=2 Hy2=4 VLESS-Reality=6 Trojan=4 VLESS-TLS=4 VMess=0 Other=0",
             "Starting health & ping check for 20 nodes (workers=4, timeout=2.0s)...",
             "Precheck progress: checked 10 / 20 (alive 6, tcp 5, udp 1)",
             "Precheck completed: 5 TCP endpoints reachable; 1 UDP candidates queued for deep verification (not counted as alive); Russian WL Hostings: 1.",
