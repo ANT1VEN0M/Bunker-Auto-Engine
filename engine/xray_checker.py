@@ -120,8 +120,17 @@ def _run_core_check(cmd: list[str], timeout: float = 15.0) -> tuple[int, str]:
         return 127, str(exc)
 
 
-def _probe_local_proxy(port_and_cfg: tuple[int, dict], timeout: float = 1.8) -> dict | None:
+def _probe_timeout() -> float:
+    try:
+        return max(0.3, float(os.environ.get("BUNKER_PROBE_TIMEOUT", "1.5") or 1.5))
+    except ValueError:
+        return 1.5
+
+
+def _probe_local_proxy(port_and_cfg: tuple[int, dict], timeout: float | None = None) -> dict | None:
     local_port, c = port_and_cfg
+    if timeout is None:
+        timeout = _probe_timeout()
     proxy_handler = urllib.request.ProxyHandler({"http": f"http://127.0.0.1:{local_port}"})
     opener = urllib.request.build_opener(proxy_handler)
     for test_url in _PROBE_URLS:
@@ -679,9 +688,9 @@ def test_singbox_batch(batch: list[dict], base_port: int | None = None) -> list[
 
 def _deep_concurrency(total_batches: int) -> int:
     try:
-        requested = int(os.environ.get("BUNKER_DEEP_CONCURRENCY", "3") or 3)
+        requested = int(os.environ.get("BUNKER_DEEP_CONCURRENCY", "4") or 4)
     except ValueError:
-        requested = 3
+        requested = 4
     return max(1, min(requested, max(1, total_batches)))
 
 
