@@ -6,7 +6,7 @@
 
 - ▶ **Запуск движка** (`python3 -m engine.main`) в фоне с живым журналом.
 - ■ **Остановка** текущего прогона вместе с дочерними процессами Xray/sing-box.
-- ⬇ **Подготовка ядер**: автоматическая загрузка Xray-core и sing-box под текущую архитектуру (`x86_64`, `arm64`, `armv7` и др.) в `/tmp/xray` и `/tmp/sing-box`.
+- ⬇ **Подготовка ядер**: автоматическая загрузка Xray-core и sing-box под текущую архитектуру (`x86_64`, `arm64`, `armv7` и др.) в системный временный каталог (в Termux — `$TMPDIR`, в Linux/proot — `/tmp`): `xray` и `sing-box`.
 - 📊 **Статус**: последний прогон, тайминги стадий, манифест фидов, качество нод, здоровье источников.
 - 📁 **Файлы `sub/`**: просмотр, скачивание и копирование локальных ссылок вида `http://127.0.0.1:8787/files/gold_b64.txt`.
 - 🔐 **Безопасность**: по умолчанию слушает только `127.0.0.1`; для не-loopback адреса обязателен токен; POST-запросы защищены заголовком `X-Bunker-Panel`; файлы отдаются только из `sub/`.
@@ -105,8 +105,9 @@ BUNKER_PANEL_TOKEN='длинный-секрет' python3 -m engine.web_panel --h
 | Переменная | Назначение |
 |---|---|
 | `BUNKER_PANEL_TOKEN` | Токен доступа к панели (обязателен для не-loopback `--host`) |
-| `BUNKER_XRAY_BIN` | Путь к бинарнику Xray-core (по умолчанию `/tmp/xray`) |
-| `BUNKER_SINGBOX_BIN` | Путь к бинарнику sing-box (по умолчанию `/tmp/sing-box`) |
+| `BUNKER_CORE_DIR` | Каталог для скачанных ядер (по умолчанию системный temp, в Termux `$TMPDIR`) |
+| `BUNKER_XRAY_BIN` | Путь к бинарнику Xray-core (по умолчанию `<BUNKER_CORE_DIR>/xray`) |
+| `BUNKER_SINGBOX_BIN` | Путь к бинарнику sing-box (по умолчанию `<BUNKER_CORE_DIR>/sing-box`) |
 | `BUNKER_XRAY_URL` | Свой URL архива Xray-core (например, зеркало) |
 | `BUNKER_SINGBOX_URL` | Свой URL архива sing-box |
 | `GOOGLE_DRIVE_API_KEY` | Необязательный ключ для источников Google Drive (не отображается в панели) |
