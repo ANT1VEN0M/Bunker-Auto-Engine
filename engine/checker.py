@@ -76,27 +76,46 @@ def check_all_nodes(configs: list[dict], max_workers: int = 120, timeout: float 
     udp_count = 0
     last_report = time.perf_counter()
     
+    max_pending = max(1, max_workers * 2)
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
-        future_to_cfg = {executor.submit(check_single_node, cfg, timeout, metrics): cfg for cfg in configs}
-        for future in concurrent.futures.as_completed(future_to_cfg):
-            checked += 1
-            try:
-                res = future.result()
-                if res:
-                    alive_nodes.append(res)
-                    if res.get("precheck") == "udp_unconfirmed":
-                        udp_count += 1
-                    else:
-                        tcp_count += 1
-            except Exception:
-                pass
-            now = time.perf_counter()
-            if total and (checked == total or checked % 200 == 0 or now - last_report >= 2.0):
-                logging.info(
-                    f"Precheck progress: checked {checked} / {total} "
-                    f"(alive {tcp_count + udp_count}, tcp {tcp_count}, udp {udp_count})"
-                )
-                last_report = now
+        pending = {}
+        iterator = iter(configs)
+
+        def fill_window():
+            while len(pending) < max_pending:
+                try:
+                    cfg = next(iterator)
+                except StopIteration:
+                    return
+                future = executor.submit(check_single_node, cfg, timeout, metrics)
+                pending[future] = cfg
+
+        fill_window()
+        while pending:
+            done, _ = concurrent.futures.wait(
+                pending, return_when=concurrent.futures.FIRST_COMPLETED
+            )
+            for future in done:
+                pending.pop(future, None)
+                checked += 1
+                try:
+                    res = future.result()
+                    if res:
+                        alive_nodes.append(res)
+                        if res.get("precheck") == "udp_unconfirmed":
+                            udp_count += 1
+                        else:
+                            tcp_count += 1
+                except Exception:
+                    pass
+                now = time.perf_counter()
+                if total and (checked == total or checked % 200 == 0 or now - last_report >= 2.0):
+                    logging.info(
+                        f"Precheck progress: checked {checked} / {total} "
+                        f"(alive {tcp_count + udp_count}, tcp {tcp_count}, udp {udp_count})"
+                    )
+                    last_report = now
+                fill_window()
     
     udp_candidates = sum(1 for n in alive_nodes if n.get("precheck") == "udp_unconfirmed")
     tcp_confirmed = len(alive_nodes) - udp_candidates
