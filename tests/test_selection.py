@@ -1,6 +1,6 @@
 import unittest
 
-from engine.main import DEFAULT_MAX_CANDIDATES, select_balanced_nodes
+from engine.selection import DEFAULT_MAX_CANDIDATES, select_balanced_nodes
 
 
 class SelectionTests(unittest.TestCase):
