@@ -46,6 +46,20 @@
       <div id="message" class="message hidden" role="status"></div>
     </section>
 
+    <section id="progressCard" class="card progress-card hidden">
+      <div class="card-head progress-head">
+        <div>
+          <h2>Проверка и отбор</h2>
+          <p id="progressSubtitle" class="muted">Этапы текущего прогона</p>
+        </div>
+        <span id="progressPercent" class="progress-percent">0%</span>
+      </div>
+      <div class="progress-track" aria-hidden="true"><span id="progressFill"></span></div>
+      <div id="selectionChips" class="chip-row"></div>
+      <div id="stageSteps" class="stage-steps"></div>
+      <div id="metricTiles" class="metric-grid"></div>
+    </section>
+
     <section class="grid stats-grid">
       <article class="card">
         <h2>Последний прогон</h2>
@@ -77,7 +91,9 @@
           <button id="clearLogBtn" class="btn small ghost" type="button">Очистить вид</button>
         </div>
       </div>
-      <pre id="log" class="terminal" aria-live="polite">Журнал пуст. Запусти движок или подготовку ядер.</pre>
+      <div id="log" class="terminal log-view" aria-live="polite">
+        <div class="log-empty">Журнал пуст. Запусти движок или подготовку ядер.</div>
+      </div>
     </section>
 
     <section class="card">

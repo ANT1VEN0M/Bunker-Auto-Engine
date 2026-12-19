@@ -25,6 +25,13 @@
     filesBody: $("filesBody"),
     filesMeta: $("filesMeta"),
     timings: $("timings"),
+    progressCard: $("progressCard"),
+    progressSubtitle: $("progressSubtitle"),
+    progressPercent: $("progressPercent"),
+    progressFill: $("progressFill"),
+    stageSteps: $("stageSteps"),
+    selectionChips: $("selectionChips"),
+    metricTiles: $("metricTiles"),
     modal: $("modal"),
     modalTitle: $("modalTitle"),
     modalMeta: $("modalMeta"),
@@ -109,6 +116,23 @@
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return "";
     return date.toLocaleTimeString("ru-RU");
+  }
+
+  const STAGE_LABELS = {
+    source_fetch_total: ["📡", "Сбор источников"],
+    parsing: ["🧩", "Парсинг"],
+    deduplication: ["🧹", "Дедупликация"],
+    geo_database_init: ["🌍", "GeoIP база"],
+    candidate_selection: ["🎯", "Отбор кандидатов"],
+    precheck_wall: ["⚡", "Быстрая проверка"],
+    deep_check_wall: ["🛡️", "Глубокая проверка"],
+    subscription_generation: ["📦", "Генерация подписок"],
+  };
+
+  function stageMeta(name) {
+    const known = STAGE_LABELS[name];
+    if (known) return { icon: known[0], title: known[1] };
+    return { icon: "▫", title: name };
   }
 
   function encodePath(path) {
@@ -277,9 +301,13 @@
       const list = el("div", "timings-list");
       const maxSeconds = Math.max(...stages.map((stage) => Number(stage.total_seconds) || 0), 0.001);
       for (const stage of stages) {
+        const meta = stageMeta(stage.name);
         const row = el("div", "timing-row");
-        row.append(el("span", "timing-name", stage.name));
-        row.append(el("span", "", `${Number(stage.total_seconds).toFixed(2)} с`));
+        const nameBox = el("span", "timing-name");
+        nameBox.append(el("span", "timing-icon", meta.icon));
+        nameBox.append(el("span", "", meta.title));
+        row.append(nameBox);
+        row.append(el("span", "timing-time", `${Number(stage.total_seconds).toFixed(2)} с`));
         const countText = stage.count === null || stage.count === undefined ? "—" : `n=${stage.count}`;
         row.append(el("span", "timing-count muted", countText));
         const bar = el("div", "timing-bar");
@@ -318,6 +346,94 @@
     return { status, label };
   }
 
+  function renderProgress(progress) {
+    if (!progress || !progress.applicable) {
+      els.progressCard.classList.add("hidden");
+      return;
+    }
+    els.progressCard.classList.remove("hidden");
+    els.progressCard.classList.toggle("is-active", Boolean(progress.active));
+    els.progressCard.classList.toggle("is-failed", Boolean(progress.failed));
+    els.progressCard.classList.toggle("is-done", Boolean(progress.finished));
+
+    const percent = Math.max(0, Math.min(100, Number(progress.percent || 0)));
+    els.progressPercent.textContent = `${Math.round(percent)}%`;
+    els.progressFill.style.width = `${percent}%`;
+
+    const current = progress.current;
+    if (progress.finished) {
+      const total = progress.total_seconds ? ` · ${formatDuration(Number(progress.total_seconds))}` : "";
+      els.progressSubtitle.textContent = `Прогон завершён${total}`;
+    } else if (progress.failed) {
+      els.progressSubtitle.textContent = current
+        ? `${current.icon} ${current.title}: ${current.detail || "ошибка"}`
+        : "Прогон завершился с ошибкой";
+    } else if (progress.stopped) {
+      els.progressSubtitle.textContent = "Прогон остановлен";
+    } else if (current) {
+      els.progressSubtitle.textContent = `${current.icon} ${current.title}${current.detail ? ` · ${current.detail}` : ""}`;
+    } else {
+      els.progressSubtitle.textContent = progress.active ? "Запуск…" : "Ожидание запуска";
+    }
+
+    els.stageSteps.replaceChildren();
+    for (const step of progress.steps || []) {
+      const card = el("div", `stage-step ${step.status}`);
+      const head = el("div", "stage-head");
+      head.append(el("span", "stage-icon", step.icon));
+      head.append(el("span", "stage-title", step.title));
+      const statusIcon =
+        step.status === "done" ? "✓" : step.status === "active" ? "…" : step.status === "error" ? "✕" : "·";
+      head.append(el("span", "stage-status", statusIcon));
+      card.append(head);
+      if (step.detail) card.append(el("div", "stage-detail", step.detail));
+      if (step.elapsed !== null && step.elapsed !== undefined) {
+        card.append(el("div", "stage-meta", `${Number(step.elapsed).toFixed(1)} с`));
+      }
+      if (step.status === "active" && typeof step.progress === "number") {
+        const mini = el("div", "mini-track");
+        const fill = el("span");
+        fill.style.width = `${Math.max(3, step.progress * 100)}%`;
+        mini.append(fill);
+        card.append(mini);
+      }
+      els.stageSteps.append(card);
+    }
+
+    const selection = (progress.metrics && progress.metrics.selection) || {};
+    els.selectionChips.replaceChildren();
+    for (const [name, count] of Object.entries(selection)) {
+      const chip = el("span", "chip");
+      chip.append(el("span", "chip-name", name));
+      chip.append(el("span", "chip-count", count));
+      els.selectionChips.append(chip);
+    }
+
+    const m = progress.metrics || {};
+    const tiles = [];
+    const pushTile = (label, value, tone = "") => {
+      if (value === undefined || value === null) return;
+      tiles.push({ label, value, tone });
+    };
+    pushTile("Отобрано кандидатов", m.selected);
+    pushTile("Живых после precheck", m.alive ?? m.precheck_alive);
+    pushTile("TCP доступно", m.precheck_tcp);
+    pushTile("UDP кандидаты", m.precheck_udp);
+    pushTile("WL-хостинги", m.precheck_wl);
+    if (m.deep_total !== undefined) {
+      pushTile("Проверено глубоко", `${m.deep_checked ?? 0} / ${m.deep_total}`);
+    }
+    if (m.hy2_total) pushTile("Hysteria 2", `${m.hy2_verified ?? 0} / ${m.hy2_total}`);
+    pushTile("Рабочих узлов", m.verified ?? m.deep_verified, "ok-text");
+    els.metricTiles.replaceChildren();
+    for (const tile of tiles) {
+      const box = el("div", `metric-tile ${tile.tone}`.trim());
+      box.append(el("span", "metric-label", tile.label));
+      box.append(el("span", "metric-value", tile.value));
+      els.metricTiles.append(box);
+    }
+  }
+
   function renderJob(job) {
     const { status, label } = statusMeta(job);
     state.status = status;
@@ -348,6 +464,8 @@
     els.lastRun.append(kvRow("Длительность", job.started_at ? formatDuration(Number(job.elapsed_seconds || 0)) : "—"));
     els.lastRun.append(kvRow("Код выхода", job.returncode === null || job.returncode === undefined ? "—" : job.returncode));
 
+    renderProgress(job.progress);
+
     // Logs
     if (job.reset) {
       els.log.replaceChildren();
@@ -360,12 +478,46 @@
     }
   }
 
+  const ENGINE_LOG_RE = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}),\d{3} \[(DEBUG|INFO|WARNING|ERROR|CRITICAL)\]\s?(.*)$/;
+
+  function stripAnsi(text) {
+    return String(text).replace(/\x1b\[[0-9;]*m/g, "");
+  }
+
   function classifyLine(text) {
     if (/(ERROR|Traceback|❌|Failed|Exception)/.test(text)) return "error";
     if (/(WARNING|⚠|warning)/.test(text)) return "warn";
-    if (/(Stage timing|Downloading|Deep check progress)/.test(text)) return "stage";
-    if (/(===|▶|✅|■|Pipeline timing)/.test(text)) return "banner";
+    if (/(Deep check progress|Precheck progress|Hy2 check progress|Selection breakdown)/.test(text)) return "progress";
+    if (/(Stage timing|Downloading|Starting health|Starting DEEP|Testing \d+)/.test(text)) return "stage";
+    if (/(===|▶|✅|■|PIPELINE FINISHED|DEEP VERIFICATION COMPLETE|Precheck completed|Selected \d+ balanced)/.test(text)) return "banner";
     return "";
+  }
+
+  function makeLogLine(entry) {
+    const raw = stripAnsi(entry.text || "");
+    const match = raw.match(ENGINE_LOG_RE);
+    let level = "";
+    let message = raw;
+    if (match) {
+      level = match[3];
+      message = match[4];
+    }
+    let kind = classifyLine(message || raw);
+    if (level === "ERROR" || level === "CRITICAL") kind = `${kind} error`.trim();
+    if (level === "WARNING") kind = `${kind} warn`.trim();
+    const line = el("div", `log-line ${kind}`.trim());
+    const clock = formatClock(entry.time);
+    if (clock) line.append(el("span", "log-time", clock));
+    if (level) {
+      const short = level === "INFO" ? "i" : level === "WARNING" ? "!" : level === "DEBUG" ? "·" : "×";
+      const badge = el("span", `log-level ${level.toLowerCase()}`, short);
+      badge.title = level;
+      line.append(badge);
+    } else {
+      line.append(el("span", "log-level panel", "›"));
+    }
+    line.append(el("span", "log-msg", message || raw));
+    return line;
   }
 
   function appendLogs(entries) {
@@ -376,11 +528,7 @@
     }
     const fragment = document.createDocumentFragment();
     for (const entry of entries) {
-      const line = el("span", `log-line ${classifyLine(entry.text || "")}`.trim());
-      const clock = formatClock(entry.time);
-      if (clock) line.append(el("span", "log-time", clock));
-      line.append(document.createTextNode(entry.text ?? ""));
-      fragment.append(line);
+      fragment.append(makeLogLine(entry));
     }
     els.log.append(fragment);
     while (els.log.childElementCount > 2500) {

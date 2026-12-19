@@ -32,6 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import cores
+from .progress import PipelineProgress
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 SUB_DIR = BASE_DIR / "sub"
@@ -203,6 +204,7 @@ class TaskManager:
         self._finished_ts: float | None = None
         self._logs: collections.deque[dict] = collections.deque(maxlen=MAX_LOG_LINES)
         self._log_seq = 0
+        self._progress = PipelineProgress()
         self.runtime_dir.mkdir(parents=True, exist_ok=True)
         self._load_last_run()
 
@@ -255,6 +257,8 @@ class TaskManager:
             self._logs.append(
                 {"seq": self._log_seq, "time": utc_now(), "text": text}
             )
+            if self._kind == "pipeline":
+                self._progress.feed(text)
 
     def start(self, kind: str) -> tuple[bool, str]:
         if kind not in self.commands:
@@ -272,6 +276,7 @@ class TaskManager:
             self._stop_requested = False
             self._logs.clear()
             self._log_seq = 0
+            self._progress.reset(active=(kind == "pipeline"))
             self._save_last_run()
 
         command = list(self.commands[kind])
@@ -335,6 +340,13 @@ class TaskManager:
                     self._status = "stopped"
                 else:
                     self._status = "success" if returncode == 0 else "failed"
+                if self._kind == "pipeline":
+                    if self._status == "success":
+                        self._progress.complete()
+                    elif self._status == "stopped":
+                        self._progress.stop()
+                    else:
+                        self._progress.fail()
                 self._save_last_run()
             if stopped:
                 self._append_log("■ Задача остановлена пользователем.")
@@ -417,6 +429,9 @@ class TaskManager:
             else:
                 entries = [item for item in self._logs if item["seq"] > since][-limit:]
             running = self._process is not None and self._process.poll() is None
+            progress = None
+            if self._kind == "pipeline" and self._progress.started_at is not None:
+                progress = self._progress.to_dict()
             return {
                 "status": self._status,
                 "kind": self._kind,
@@ -429,6 +444,7 @@ class TaskManager:
                 "log_seq": self._log_seq,
                 "logs": entries,
                 "reset": reset,
+                "progress": progress,
             }
 
 

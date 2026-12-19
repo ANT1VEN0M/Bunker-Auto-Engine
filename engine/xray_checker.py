@@ -542,7 +542,12 @@ def deep_check_nodes(candidate_nodes: list[dict], batch_size: int = 40, max_veri
             base_port = 12100 + (start_idx % 500)
             v = test_singbox_batch(batch, base_port=base_port)
             verified.extend(v)
-            if len([n for n in verified if n.get("proto") in ("hy2", "hysteria2")]) >= 60:
+            hy2_verified = len([n for n in verified if n.get("proto") in ("hy2", "hysteria2")])
+            checked = min(start_idx + len(batch), len(hy2_candidates))
+            logging.info(
+                f"Hy2 check progress: checked {checked} / {len(hy2_candidates)}, active {hy2_verified}"
+            )
+            if hy2_verified >= 60:
                 break
         logging.info(f"Hysteria 2 verification complete: {len([n for n in verified if n.get('proto') in ('hy2', 'hysteria2')])} active nodes!")
     elif hy2_candidates:
