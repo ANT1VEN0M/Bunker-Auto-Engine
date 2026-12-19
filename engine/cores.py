@@ -50,8 +50,17 @@ SINGBOX_ASSETS = {
     "s390x": "sing-box-{version}-linux-s390x.tar.gz",
 }
 
-XRAY_BIN = os.environ.get("BUNKER_XRAY_BIN", "/tmp/xray")
-SINGBOX_BIN = os.environ.get("BUNKER_SINGBOX_BIN", "/tmp/sing-box")
+def _default_core_dir() -> str:
+    """Pick a writable directory for downloaded cores (Termux uses $TMPDIR)."""
+    override = os.environ.get("BUNKER_CORE_DIR", "").strip()
+    if override:
+        return override
+    return tempfile.gettempdir()
+
+
+_CORE_DIR = _default_core_dir()
+XRAY_BIN = os.environ.get("BUNKER_XRAY_BIN", os.path.join(_CORE_DIR, "xray"))
+SINGBOX_BIN = os.environ.get("BUNKER_SINGBOX_BIN", os.path.join(_CORE_DIR, "sing-box"))
 
 
 def _machine(machine: str | None = None) -> str:
@@ -108,13 +117,20 @@ def _download(url: str, dest: str) -> None:
 
 def _install_binary(source: str, destination: str) -> None:
     destination = os.path.abspath(destination)
-    parent = os.path.dirname(destination)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    temporary = destination + ".tmp"
-    shutil.copyfile(source, temporary)
-    os.chmod(temporary, 0o755)
-    os.replace(temporary, destination)
+    parent = os.path.dirname(destination) or "."
+    os.makedirs(parent, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=".bunker-core-", dir=parent)
+    try:
+        with os.fdopen(fd, "wb") as target, open(source, "rb") as origin:
+            shutil.copyfileobj(origin, target)
+        os.chmod(temporary, 0o755)
+        os.replace(temporary, destination)
+    except BaseException:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
 
 
 def ensure_xray() -> bool:

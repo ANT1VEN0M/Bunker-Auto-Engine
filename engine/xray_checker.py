@@ -3,6 +3,7 @@ import json
 import base64
 import re
 import time
+import tempfile
 import logging
 import urllib.request
 import subprocess
@@ -315,7 +316,7 @@ def test_xray_batch(batch: list[dict], base_port: int = 11000) -> list[dict]:
         "routing": {"rules": rules}
     }
 
-    config_path = f"/tmp/xray_batch_{base_port}.json"
+    config_path = os.path.join(tempfile.gettempdir(), f"xray_batch_{base_port}.json")
     with open(config_path, "w") as f:
         json.dump(config, f)
 
@@ -465,7 +466,7 @@ def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
         "route": {"rules": rules}
     }
 
-    config_path = f"/tmp/sb_batch_{base_port}.json"
+    config_path = os.path.join(tempfile.gettempdir(), f"sb_batch_{base_port}.json")
     with open(config_path, "w") as f:
         json.dump(sb_cfg, f)
 

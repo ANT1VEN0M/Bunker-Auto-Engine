@@ -25,6 +25,13 @@ class CoreAssetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cores.singbox_url("mips-unknown")
 
+    def test_core_dir_override_and_tmpdir_fallback(self):
+        with patch.dict(os.environ, {"BUNKER_CORE_DIR": "/custom/cores"}):
+            self.assertEqual(cores._default_core_dir(), "/custom/cores")
+        with patch.dict(os.environ, {"BUNKER_CORE_DIR": ""}):
+            with patch.object(cores.tempfile, "gettempdir", return_value="/data/tmp"):
+                self.assertEqual(cores._default_core_dir(), "/data/tmp")
+
     def test_url_overrides_are_supported(self):
         with patch.dict(os.environ, {"BUNKER_XRAY_URL": "https://mirror.example/xray.zip"}):
             self.assertEqual(cores.xray_url("aarch64"), "https://mirror.example/xray.zip")
