@@ -62,11 +62,11 @@
         "network": "masque",
         "masqueSettings": {
           "warp": {
-            "privateKey": "MHcCAQEEICcNnmwMSGoWLCi6AEhoYROfqT2T+/6zfkSuMOelxlOroAoGCCqGSM49AwEHoUQDQgAEXeRbbMmS3RhtyW7OaSQJvy6eqH/v6iDdAs27BWGuzu4knruOqGBusvV2DxFtzVgr/iovHSTLIwAS1K1foyU5zg==",
+            "privateKey": "MHcCAQEEIAxHc/U1N4QLesS8BrtTBGshpZ0HmH1V+1sfqBXNKSyHoAoGCCqGSM49AwEHoUQDQgAE096u8XuB0Pg/uOltwt+dGV/kXa41oIjJMpXDVwX/oX1rMG6r+hqfy+N5BITXyexVAC3Z87yj/lGB3jLlEuS4zw==",
             "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==",
             "address": [
               "172.16.0.2/32",
-              "2606:4700:110:8e43:3242:bd02:dbfb:987d/128"
+              "2606:4700:110:8d11:79d:49e6:3a29:4fbb/128"
             ]
           }
         },
@@ -105,11 +105,11 @@
         "network": "masque",
         "masqueSettings": {
           "warp": {
-            "privateKey": "MHcCAQEEICcNnmwMSGoWLCi6AEhoYROfqT2T+/6zfkSuMOelxlOroAoGCCqGSM49AwEHoUQDQgAEXeRbbMmS3RhtyW7OaSQJvy6eqH/v6iDdAs27BWGuzu4knruOqGBusvV2DxFtzVgr/iovHSTLIwAS1K1foyU5zg==",
+            "privateKey": "MHcCAQEEIAxHc/U1N4QLesS8BrtTBGshpZ0HmH1V+1sfqBXNKSyHoAoGCCqGSM49AwEHoUQDQgAE096u8XuB0Pg/uOltwt+dGV/kXa41oIjJMpXDVwX/oX1rMG6r+hqfy+N5BITXyexVAC3Z87yj/lGB3jLlEuS4zw==",
             "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==",
             "address": [
               "172.16.0.2/32",
-              "2606:4700:110:8e43:3242:bd02:dbfb:987d/128"
+              "2606:4700:110:8d11:79d:49e6:3a29:4fbb/128"
             ]
           }
         },
