@@ -119,6 +119,7 @@ def build_overview(base_dir: Path, sub_dir: Path) -> dict:
     timings = read_json(sub_dir / "pipeline_timings.json") or {}
     quality = read_json(sub_dir / "quality_report.json") or {}
     source_health = read_json(sub_dir / "source_health.json") or {}
+    feed_history = read_json(sub_dir / "feed_history.json") or {}
 
     feeds = []
     raw_feeds = manifest.get("feeds", {})
@@ -126,6 +127,28 @@ def build_overview(base_dir: Path, sub_dir: Path) -> dict:
         for name, item in sorted(raw_feeds.items()):
             count = item.get("count", 0) if isinstance(item, dict) else item
             feeds.append({"name": name, "count": int(count or 0)})
+
+    history = []
+    raw_history = feed_history.get("entries", [])
+    if isinstance(raw_history, list):
+        for entry in raw_history[-48:]:
+            if not isinstance(entry, dict):
+                continue
+            raw_counts = entry.get("counts", {})
+            counts = {}
+            if isinstance(raw_counts, dict):
+                for name, value in raw_counts.items():
+                    try:
+                        counts[str(name)] = int(value or 0)
+                    except (TypeError, ValueError):
+                        counts[str(name)] = 0
+            history.append(
+                {
+                    "generated_at": entry.get("generated_at"),
+                    "counts": counts,
+                    "total": sum(counts.values()),
+                }
+            )
 
     stages = []
     raw_stages = timings.get("stages", {})
@@ -172,6 +195,9 @@ def build_overview(base_dir: Path, sub_dir: Path) -> dict:
         "source_health": {
             "generated_at": source_health.get("generated_at"),
             "summary": source_health.get("summary") or {},
+        },
+        "history": {
+            "entries": history,
         },
         "files": list_sub_files(sub_dir),
     }
