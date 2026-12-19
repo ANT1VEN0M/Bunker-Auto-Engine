@@ -120,6 +120,37 @@ def run_pipeline() -> bool:
     nodes_to_check = select_balanced_nodes(unique, max_total=3500)
     metrics.stage("candidate_selection", time.perf_counter() - selection_started, len(unique))
     logging.info(f"Selected {len(nodes_to_check)} balanced nodes for health check.")
+    selection_counts = collections.Counter()
+    for node in nodes_to_check:
+        proto = node.get("proto", "").lower()
+        raw_l = node.get("raw", "").lower()
+        if proto in ("hy2", "hysteria2"):
+            selection_counts["Hy2"] += 1
+        elif proto == "vless" and "security=reality" in raw_l:
+            selection_counts["VLESS-Reality"] += 1
+        elif proto == "vless":
+            selection_counts["VLESS-TLS"] += 1
+        elif proto == "trojan":
+            selection_counts["Trojan"] += 1
+        elif proto == "vmess":
+            selection_counts["VMess"] += 1
+        elif proto in ("ss", "shadowsocks"):
+            selection_counts["SS"] += 1
+        else:
+            selection_counts["Other"] += 1
+    ru_count = sum(1 for node in nodes_to_check if node.get("is_ru_verified"))
+    logging.info(
+        "Selection breakdown: RU=%d Hy2=%d VLESS-Reality=%d Trojan=%d "
+        "VLESS-TLS=%d VMess=%d SS=%d Other=%d",
+        ru_count,
+        selection_counts["Hy2"],
+        selection_counts["VLESS-Reality"],
+        selection_counts["Trojan"],
+        selection_counts["VLESS-TLS"],
+        selection_counts["VMess"],
+        selection_counts["SS"],
+        selection_counts["Other"],
+    )
 
     # 6. Pre-Filter Health & Ping (TCP / UDP level)
     stage_started = time.perf_counter()

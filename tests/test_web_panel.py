@@ -119,6 +119,44 @@ class TaskManagerTests(unittest.TestCase):
             self.assertTrue(any("hello from task" in line for line in texts))
             self.assertTrue(any("done" in line for line in texts))
 
+    def test_tracks_pipeline_progress_in_snapshot(self):
+        lines = [
+            "=== STARTING BUNKER AUTO-ENGINE PIPELINE ===",
+            "Stage timing: scrape completed in 1.00s (50 raw configs).",
+            "Parsing 50 raw configs...",
+            "Successfully parsed 40 valid configs in 0.20s.",
+            "Deduplicated down to 30 unique host:port servers in 0.10s.",
+            "Selected 20 balanced nodes for health check.",
+            "Selection breakdown: RU=2 Hy2=4 VLESS-Reality=6 Trojan=4 VLESS-TLS=4 VMess=0 SS=0 Other=0",
+            "Starting health & ping check for 20 nodes (workers=4, timeout=2.0s)...",
+            "Precheck progress: checked 10 / 20 (alive 6, tcp 5, udp 1)",
+            "Precheck completed: 5 TCP endpoints reachable; 1 UDP candidates queued for deep verification (not counted as alive); Russian WL Hostings: 1.",
+            "Sorted 6 alive nodes by Russian bypass priority for deep verification.",
+            "Starting DEEP verification on 6 nodes (Hy2: 1, Other: 5)...",
+            "Testing 5 VLESS/Trojan/VMess nodes with Xray-core...",
+            "Deep check progress: verified 2 working nodes so far (checked 5 / 5)...",
+            "DEEP VERIFICATION COMPLETE: 2 nodes passed the configured HTTP 204 proxy test.",
+            "Generating subscription files from 2 deeply verified nodes...",
+            "Stage timing: subscription generation completed in 0.30s.",
+            "=== PIPELINE FINISHED SUCCESSFULLY in 2.50s ===",
+        ]
+        script = "; ".join(f"print({line!r}, flush=True)" for line in lines)
+        with tempfile.TemporaryDirectory() as tmp:
+            manager = web_panel.TaskManager(
+                Path(tmp),
+                Path(tmp) / ".runtime",
+                {"pipeline": [sys.executable, "-u", "-c", script]},
+            )
+            self.assertTrue(manager.start("pipeline")[0])
+            snapshot = self.wait_for_status(manager, {"success"})
+            progress = snapshot["progress"]
+            self.assertIsNotNone(progress)
+            self.assertTrue(progress["finished"])
+            self.assertEqual(progress["percent"], 100.0)
+            self.assertEqual(progress["metrics"]["selected"], 20)
+            self.assertEqual(progress["metrics"]["verified"], 2)
+            self.assertEqual(progress["metrics"]["selection"]["Hy2"], 4)
+
     def test_rejects_second_task_and_can_stop_running_task(self):
         with tempfile.TemporaryDirectory() as tmp:
             command = [sys.executable, "-u", "-c", "import time; print('sleeping'); time.sleep(30)"]

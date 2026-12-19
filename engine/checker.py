@@ -68,18 +68,35 @@ def check_single_node(cfg: dict, timeout: float = 2.0, metrics=None) -> dict | N
         return None
 
 def check_all_nodes(configs: list[dict], max_workers: int = 120, timeout: float = 2.0, metrics=None) -> list[dict]:
-    logging.info(f"Starting health & ping check for {len(configs)} nodes (workers={max_workers}, timeout={timeout}s)...")
+    total = len(configs)
+    logging.info(f"Starting health & ping check for {total} nodes (workers={max_workers}, timeout={timeout}s)...")
     alive_nodes = []
+    checked = 0
+    tcp_count = 0
+    udp_count = 0
+    last_report = time.perf_counter()
     
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
         future_to_cfg = {executor.submit(check_single_node, cfg, timeout, metrics): cfg for cfg in configs}
         for future in concurrent.futures.as_completed(future_to_cfg):
+            checked += 1
             try:
                 res = future.result()
                 if res:
                     alive_nodes.append(res)
+                    if res.get("precheck") == "udp_unconfirmed":
+                        udp_count += 1
+                    else:
+                        tcp_count += 1
             except Exception:
-                continue
+                pass
+            now = time.perf_counter()
+            if total and (checked == total or checked % 200 == 0 or now - last_report >= 2.0):
+                logging.info(
+                    f"Precheck progress: checked {checked} / {total} "
+                    f"(alive {tcp_count + udp_count}, tcp {tcp_count}, udp {udp_count})"
+                )
+                last_report = now
     
     udp_candidates = sum(1 for n in alive_nodes if n.get("precheck") == "udp_unconfirmed")
     tcp_confirmed = len(alive_nodes) - udp_candidates
