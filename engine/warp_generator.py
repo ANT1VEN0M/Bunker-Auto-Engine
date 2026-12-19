@@ -838,8 +838,14 @@ rules:
 import hmac
 import hashlib
 import struct
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+try:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+except ImportError:  # unit tests may run without optional crypto deps
+    AESGCM = None
+    Cipher = None
+    algorithms = None
+    modes = None
 
 QUIC_SALT_V1 = bytes([
     0x38, 0x76, 0x2c, 0xf7, 0xf5, 0x59, 0x34, 0xb3, 0x4d, 0x17,
