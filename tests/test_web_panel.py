@@ -54,6 +54,20 @@ class WebPanelDataTests(unittest.TestCase):
             ),
             encoding="utf-8",
         )
+        (sub / "feed_history.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "entries": [
+                        {
+                            "generated_at": "2026-01-01T00:00:00+00:00",
+                            "counts": {"gold": 5, "mix": 7},
+                        }
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
         return sub, root
 
     def test_list_sub_files_is_sorted_and_relative(self):
@@ -88,6 +102,7 @@ class WebPanelDataTests(unittest.TestCase):
             self.assertEqual(overview["quality"]["verified_node_count"], 42)
             self.assertEqual(overview["source_health"]["summary"]["ok"], 6)
             self.assertEqual(overview["timings"]["stages"][0]["name"], "precheck_wall")
+            self.assertEqual(overview["history"]["entries"][-1]["total"], 12)
             self.assertIn("dependencies", overview)
             self.assertIn("xray", overview["cores"])
 

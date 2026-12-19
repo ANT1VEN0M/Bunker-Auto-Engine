@@ -8,21 +8,22 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo" aria-hidden="true">🐈‍⬛</div>
-      <div>
-        <h1>Bunker Auto-Engine</h1>
-        <p class="subtitle">Ручной запуск и управление движком</p>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">🐈‍⬛</div>
+        <div>
+          <h1>Bunker Auto-Engine</h1>
+          <p class="subtitle">Ручной запуск и управление движком</p>
+        </div>
       </div>
-    </div>
-    <div class="topbar-status">
-      <span id="statusBadge" class="badge idle">Готов</span>
-      <span id="elapsed" class="muted"></span>
-    </div>
-  </header>
+      <div class="topbar-status">
+        <span id="lastUpdated" class="muted"></span>
+        <span id="elapsed" class="muted"></span>
+        <span id="statusBadge" class="badge idle">Готов</span>
+      </div>
+    </header>
 
-  <main>
     <section class="card controls-card">
       <div class="button-row">
         <button id="runBtn" class="btn primary" type="button">▶ Запустить движок</button>
@@ -46,81 +47,200 @@
       <div id="message" class="message hidden" role="status"></div>
     </section>
 
-    <section id="progressCard" class="card progress-card hidden">
-      <div class="card-head progress-head">
-        <div>
-          <h2>Проверка и отбор</h2>
-          <p id="progressSubtitle" class="muted">Этапы текущего прогона</p>
+    <nav class="tabs" role="tablist" aria-label="Разделы панели">
+      <button id="tabBtnOverview" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="tab-overview" data-tab="overview">📊 Обзор</button>
+      <button id="tabBtnProcess" class="tab" type="button" role="tab" aria-selected="false" aria-controls="tab-process" data-tab="process">🎯 Процесс</button>
+      <button id="tabBtnFiles" class="tab" type="button" role="tab" aria-selected="false" aria-controls="tab-files" data-tab="files">📁 Файлы</button>
+      <button id="tabBtnLog" class="tab" type="button" role="tab" aria-selected="false" aria-controls="tab-log" data-tab="log">📜 Журнал</button>
+    </nav>
+
+    <main class="panels">
+      <section id="tab-overview" class="tab-panel active" role="tabpanel" aria-labelledby="tabBtnOverview">
+        <div class="kpi-grid">
+          <div class="kpi">
+            <span class="kpi-label">Статус</span>
+            <span id="kpiStatus" class="kpi-value">Готов</span>
+            <span id="kpiStatusSub" class="kpi-sub">нет запусков</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Рабочих нод</span>
+            <span id="kpiNodes" class="kpi-value ok-text">—</span>
+            <span id="kpiNodesSub" class="kpi-sub">глубокая проверка</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Всего в фидах</span>
+            <span id="kpiFeeds" class="kpi-value">—</span>
+            <span id="kpiFeedsSub" class="kpi-sub">манифест</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Источники</span>
+            <span id="kpiSources" class="kpi-value">—</span>
+            <span id="kpiSourcesSub" class="kpi-sub">здоровье источников</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Последний прогон</span>
+            <span id="kpiTime" class="kpi-value">—</span>
+            <span id="kpiTimeSub" class="kpi-sub">тайминги</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Прогресс</span>
+            <span id="kpiProgress" class="kpi-value">0%</span>
+            <span id="kpiProgressSub" class="kpi-sub">ожидание</span>
+          </div>
         </div>
-        <span id="progressPercent" class="progress-percent">0%</span>
-      </div>
-      <div class="progress-track" aria-hidden="true"><span id="progressFill"></span></div>
-      <div id="selectionChips" class="chip-row"></div>
-      <div id="stageSteps" class="stage-steps"></div>
-      <div id="metricTiles" class="metric-grid"></div>
-    </section>
 
-    <section class="grid stats-grid">
-      <article class="card">
-        <h2>Последний прогон</h2>
-        <div id="lastRun" class="kv-list"></div>
-      </article>
-      <article class="card">
-        <h2>Окружение и ядра</h2>
-        <div id="environment" class="kv-list"></div>
-      </article>
-      <article class="card">
-        <h2>Качество и источники</h2>
-        <div id="quality" class="kv-list"></div>
-      </article>
-    </section>
+        <article class="card mini-progress-card">
+          <div class="card-head">
+            <div>
+              <h2>Текущий прогон</h2>
+              <p id="miniProgressSubtitle" class="muted">Ожидание запуска</p>
+            </div>
+            <span id="miniProgressPercent" class="progress-percent">0%</span>
+          </div>
+          <div class="progress-track" aria-hidden="true"><span id="miniProgressFill"></span></div>
+          <p id="miniProgressDetail" class="muted mini-detail">Нажми «Запустить движок», чтобы начать проверку и отбор.</p>
+        </article>
 
-    <section class="card">
-      <div class="card-head">
-        <h2>Фиды из манифеста</h2>
-        <span id="manifestMeta" class="muted"></span>
-      </div>
-      <div id="feeds" class="feed-grid"></div>
-    </section>
-
-    <section class="card">
-      <div class="card-head">
-        <h2>Журнал выполнения</h2>
-        <div class="button-row compact">
-          <button id="scrollBottomBtn" class="btn small ghost" type="button">↓ Вниз</button>
-          <button id="clearLogBtn" class="btn small ghost" type="button">Очистить вид</button>
+        <div class="charts-grid">
+          <article class="card chart-card">
+            <div class="card-head">
+              <h2>Динамика фидов</h2>
+              <span id="chartHistoryMeta" class="muted"></span>
+            </div>
+            <div id="chartHistory" class="chart"></div>
+          </article>
+          <article class="card chart-card">
+            <div class="card-head">
+              <h2>Фиды из манифеста</h2>
+              <span id="chartFeedsMeta" class="muted"></span>
+            </div>
+            <div id="chartFeeds" class="chart chart-bars-feeds"></div>
+          </article>
+          <article class="card chart-card">
+            <div class="card-head">
+              <h2>Здоровье источников</h2>
+              <span id="chartSourcesMeta" class="muted"></span>
+            </div>
+            <div id="chartSources" class="chart chart-donut"></div>
+          </article>
+          <article class="card chart-card">
+            <div class="card-head">
+              <h2>Тайминги стадий</h2>
+              <span id="chartTimingsMeta" class="muted"></span>
+            </div>
+            <div id="chartTimings" class="chart chart-bars-timings"></div>
+          </article>
         </div>
-      </div>
-      <div id="log" class="terminal log-view" aria-live="polite">
-        <div class="log-empty">Журнал пуст. Запусти движок или подготовку ядер.</div>
-      </div>
-    </section>
 
-    <section class="card">
-      <div class="card-head">
-        <h2>Файлы sub/</h2>
-        <span id="filesMeta" class="muted"></span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Файл</th>
-              <th>Размер</th>
-              <th>Изменён</th>
-              <th>Действия</th>
-            </tr>
-          </thead>
-          <tbody id="filesBody"></tbody>
-        </table>
-      </div>
-    </section>
+        <div class="grid stats-grid">
+          <article class="card">
+            <h2>Последний прогон</h2>
+            <div id="lastRun" class="kv-list"></div>
+          </article>
+          <article class="card">
+            <h2>Качество и источники</h2>
+            <div id="quality" class="kv-list"></div>
+          </article>
+          <article class="card">
+            <h2>Окружение и ядра</h2>
+            <div id="environment" class="kv-list"></div>
+          </article>
+        </div>
+      </section>
 
-    <section class="card">
-      <h2>Тайминги последнего прогона</h2>
-      <div id="timings"></div>
-    </section>
-  </main>
+      <section id="tab-process" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnProcess">
+        <article id="progressCard" class="card progress-card">
+          <div class="card-head progress-head">
+            <div>
+              <h2>Проверка и отбор</h2>
+              <p id="progressSubtitle" class="muted">Этапы текущего прогона</p>
+            </div>
+            <span id="progressPercent" class="progress-percent">0%</span>
+          </div>
+          <div class="progress-track" aria-hidden="true"><span id="progressFill"></span></div>
+          <div id="selectionChips" class="chip-row"></div>
+          <p id="selectionEmpty" class="muted small-note">Разбивка по протоколам появится после отбора кандидатов.</p>
+          <div id="stageSteps" class="stage-steps"></div>
+          <div class="section-title">Метрики прогона</div>
+          <div id="metricTiles" class="metric-grid"></div>
+          <p id="metricEmpty" class="muted small-note">Метрики появятся во время прогона.</p>
+        </article>
+
+        <div class="charts-grid">
+          <article class="card chart-card">
+            <div class="card-head">
+              <h2>Распределение кандидатов</h2>
+              <span id="chartProtocolsMeta" class="muted"></span>
+            </div>
+            <div id="chartProtocols" class="chart chart-bars-protocols"></div>
+          </article>
+          <article class="card chart-card">
+            <div class="card-head">
+              <h2>Live: быстрая проверка</h2>
+              <span id="chartPrecheckMeta" class="muted"></span>
+            </div>
+            <div id="chartPrecheck" class="chart"></div>
+          </article>
+          <article class="card chart-card">
+            <div class="card-head">
+              <h2>Live: глубокая проверка</h2>
+              <span id="chartDeepMeta" class="muted"></span>
+            </div>
+            <div id="chartDeep" class="chart"></div>
+          </article>
+          <article class="card chart-card">
+            <div class="card-head">
+              <h2>Live: Hysteria 2</h2>
+              <span id="chartHy2Meta" class="muted"></span>
+            </div>
+            <div id="chartHy2" class="chart"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="tab-files" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnFiles">
+        <article class="card">
+          <div class="card-head">
+            <h2>Файлы sub/</h2>
+            <span id="filesMeta" class="muted"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Файл</th>
+                  <th>Размер</th>
+                  <th>Изменён</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody id="filesBody"></tbody>
+            </table>
+          </div>
+          <p id="filesEmpty" class="muted small-note">Файлы появятся после запуска движка.</p>
+        </article>
+      </section>
+
+      <section id="tab-log" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnLog">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2>Журнал выполнения</h2>
+              <span id="logMeta" class="muted"></span>
+            </div>
+            <div class="button-row compact">
+              <button id="scrollBottomBtn" class="btn small ghost" type="button">↓ Вниз</button>
+              <button id="clearLogBtn" class="btn small ghost" type="button">Очистить вид</button>
+            </div>
+          </div>
+          <div id="log" class="terminal log-view" aria-live="off">
+            <div id="logEmpty" class="log-empty">Журнал пуст. Запусти движок или подготовку ядер.</div>
+            <div id="logLines" class="log-lines"></div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
 
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-panel">
