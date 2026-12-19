@@ -417,19 +417,28 @@ def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
 
     for i, cfg in enumerate(batch):
         raw = cfg.get("raw", "")
-        m = re.match(r"^(?:hy2|hysteria2)://([^@]+)@([^:/?#]+):(\d+)(.*)$", raw)
+        m = re.match(r"^(?:hy2|hysteria2)://([^@]+)@(\[[^\]]+\]|[^:/?#]+):(\d+)(.*)$", raw)
         if not m:
             continue
         pwd, host, port_str, rest = m.groups()
+        host = host.strip("[]")
         port = int(port_str)
         if not (1 <= port <= 65535):
             continue
 
         q_str = rest.split("#", 1)[0].lstrip("?")
-        sni = ""
-        for part in q_str.split("&"):
-            if part.startswith("sni=") or part.startswith("peer="):
-                sni = unquote(part.split("=", 1)[1])
+        q = parse_qs(q_str)
+        sni = (q.get("sni") or q.get("peer") or [""])[0]
+        obfs = (q.get("obfs") or [""])[0].strip().lower()
+        obfs_pwd = (
+            q.get("obfs-password")
+            or q.get("obfspassword")
+            or q.get("obfs-param")
+            or [""]
+        )[0]
+        if obfs and (obfs != "salamander" or not obfs_pwd):
+            # Unsupported/partial obfuscation would make sing-box reject the whole batch.
+            continue
 
         local_port = base_port + i
         in_tag = f"in_sb_{i}"
@@ -441,7 +450,7 @@ def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
             "listen": "127.0.0.1",
             "listen_port": local_port
         })
-        outbounds.append({
+        outbound = {
             "type": "hysteria2",
             "tag": out_tag,
             "server": host,
@@ -452,7 +461,10 @@ def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
                 "server_name": sni or host,
                 "insecure": True
             }
-        })
+        }
+        if obfs == "salamander" and obfs_pwd:
+            outbound["obfs"] = {"type": "salamander", "password": obfs_pwd}
+        outbounds.append(outbound)
         rules.append({"inbound": in_tag, "outbound": out_tag})
         valid_items.append((local_port, cfg))
 
@@ -473,15 +485,25 @@ def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
     proc = subprocess.Popen([SINGBOX_BIN, "run", "-c", config_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     verified_nodes = []
     if not wait_for_local_listeners(
-        [port for port, _ in valid_items], proc, timeout=2.0
+        [port for port, _ in valid_items], proc, timeout=4.0
     ):
-        logging.warning("sing-box batch listeners did not become ready; skipping this batch.")
         proc.terminate()
         proc.wait()
         try:
             os.remove(config_path)
         except OSError:
             pass
+        if len(batch) > 1:
+            # Isolate a malformed node instead of discarding the whole batch.
+            mid = len(batch) // 2
+            logging.warning(
+                "sing-box batch of %d did not start; retrying in halves.", len(batch)
+            )
+            return (
+                test_singbox_batch(batch[:mid], base_port=base_port)
+                + test_singbox_batch(batch[mid:], base_port=base_port + mid + 1)
+            )
+        logging.warning("sing-box batch listeners did not become ready; skipping this batch.")
         return []
 
     def probe_sb(port_and_cfg):
@@ -541,6 +563,10 @@ def deep_check_nodes(candidate_nodes: list[dict], batch_size: int = 40, max_veri
     # 1. Check Hysteria 2 with sing-box
     if hy2_candidates and singbox_ready:
         logging.info(f"Testing {len(hy2_candidates)} Hysteria 2 nodes with sing-box...")
+        try:
+            max_hy2_verified = int(os.environ.get("BUNKER_MAX_HY2_VERIFIED", "0") or 0)
+        except ValueError:
+            max_hy2_verified = 0
         for start_idx in range(0, len(hy2_candidates), batch_size):
             batch = hy2_candidates[start_idx : start_idx + batch_size]
             base_port = 12100 + (start_idx % 500)
@@ -551,7 +577,7 @@ def deep_check_nodes(candidate_nodes: list[dict], batch_size: int = 40, max_veri
             logging.info(
                 f"Hy2 check progress: checked {checked} / {len(hy2_candidates)}, active {hy2_verified}"
             )
-            if hy2_verified >= 60:
+            if max_hy2_verified > 0 and hy2_verified >= max_hy2_verified:
                 break
         logging.info(f"Hysteria 2 verification complete: {len([n for n in verified if n.get('proto') in ('hy2', 'hysteria2')])} active nodes!")
     elif hy2_candidates:

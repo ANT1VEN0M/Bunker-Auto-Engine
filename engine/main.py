@@ -1,3 +1,4 @@
+import collections
 import os
 import sys
 import logging
@@ -58,7 +59,7 @@ def run_pipeline() -> bool:
     init_geo()
     metrics.stage("geo_database_init", time.perf_counter() - stage_started)
 
-    # 5. Balanced node selection (balancing Hy2, VLESS-Reality, Trojan, VLESS-TLS, VMess, SS)
+    # 5. Balanced node selection (Hy2, VLESS-Reality, Trojan, VLESS-TLS, VMess; SS excluded)
     selection_started = time.perf_counter()
     try:
         max_candidates = max(1, int(os.environ.get("BUNKER_MAX_CANDIDATES", DEFAULT_MAX_CANDIDATES)))

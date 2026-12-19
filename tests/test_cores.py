@@ -19,6 +19,32 @@ class CoreAssetTests(unittest.TestCase):
         self.assertIn("sing-box-1.11.4-linux-arm64.tar.gz", cores.singbox_url("aarch64"))
         self.assertIn("sing-box-1.11.4-linux-armv7.tar.gz", cores.singbox_url("armv7l"))
 
+    def test_termux_uses_android_singbox_assets(self):
+        self.assertIn(
+            "sing-box-1.11.4-android-arm64.tar.gz",
+            cores.singbox_asset("aarch64", termux=True),
+        )
+        self.assertIn(
+            "sing-box-1.11.4-android-armv7.tar.gz",
+            cores.singbox_asset("armv7l", termux=True),
+        )
+        self.assertIn(
+            "sing-box-1.11.4-android-amd64.tar.gz",
+            cores.singbox_asset("x86_64", termux=True),
+        )
+        self.assertIn(
+            "sing-box-1.11.4-linux-arm64.tar.gz",
+            cores.singbox_asset("aarch64", termux=False),
+        )
+
+    def test_termux_environment_detection(self):
+        with patch.dict(os.environ, {"TERMUX_VERSION": "0.118.0"}, clear=False):
+            self.assertTrue(cores._is_termux())
+        with patch.dict(os.environ, {"TERMUX_VERSION": "", "PREFIX": "/data/data/com.termux/files/usr"}, clear=False):
+            self.assertTrue(cores._is_termux())
+        with patch.dict(os.environ, {"TERMUX_VERSION": "", "PREFIX": "/usr"}, clear=False):
+            self.assertFalse(cores._is_termux())
+
     def test_unknown_architecture_is_rejected(self):
         with self.assertRaises(ValueError):
             cores.xray_url("mips-unknown")
@@ -55,6 +81,34 @@ class CoreInstallTests(unittest.TestCase):
                  patch.object(cores, "_download", side_effect=fake_download):
                 self.assertTrue(cores.ensure_xray())
 
+            self.assertTrue(destination.is_file())
+            self.assertTrue(os.access(destination, os.X_OK))
+
+    def test_ensure_xray_reuses_existing_binary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            existing = root / "system-xray"
+            existing.write_text("#!/bin/sh\nexit 0\n")
+            existing.chmod(0o755)
+            destination = root / "bin" / "xray"
+            with patch.object(cores, "XRAY_BIN", str(destination)), \
+                 patch.object(cores, "_find_existing", return_value=str(existing)), \
+                 patch.object(cores, "_download", side_effect=AssertionError("no download expected")):
+                self.assertTrue(cores.ensure_xray())
+            self.assertTrue(destination.is_file())
+            self.assertTrue(os.access(destination, os.X_OK))
+
+    def test_ensure_singbox_reuses_existing_binary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            existing = root / "system-sing-box"
+            existing.write_text("#!/bin/sh\nexit 0\n")
+            existing.chmod(0o755)
+            destination = root / "bin" / "sing-box"
+            with patch.object(cores, "SINGBOX_BIN", str(destination)), \
+                 patch.object(cores, "_find_existing", return_value=str(existing)), \
+                 patch.object(cores, "_download", side_effect=AssertionError("no download expected")):
+                self.assertTrue(cores.ensure_singbox())
             self.assertTrue(destination.is_file())
             self.assertTrue(os.access(destination, os.X_OK))
 

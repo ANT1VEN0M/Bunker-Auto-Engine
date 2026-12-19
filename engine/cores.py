@@ -43,11 +43,25 @@ SINGBOX_ASSETS = {
     "arm64": "sing-box-{version}-linux-arm64.tar.gz",
     "armv7l": "sing-box-{version}-linux-armv7.tar.gz",
     "armv7": "sing-box-{version}-linux-armv7.tar.gz",
+    "armv8l": "sing-box-{version}-linux-armv7.tar.gz",
     "armv6l": "sing-box-{version}-linux-armv6.tar.gz",
     "i386": "sing-box-{version}-linux-386.tar.gz",
     "i686": "sing-box-{version}-linux-386.tar.gz",
     "riscv64": "sing-box-{version}-linux-riscv64.tar.gz",
     "s390x": "sing-box-{version}-linux-s390x.tar.gz",
+}
+
+# Termux/Android needs Bionic-linked builds, not glibc Linux binaries.
+SINGBOX_ANDROID_ASSETS = {
+    "x86_64": "sing-box-{version}-android-amd64.tar.gz",
+    "amd64": "sing-box-{version}-android-amd64.tar.gz",
+    "aarch64": "sing-box-{version}-android-arm64.tar.gz",
+    "arm64": "sing-box-{version}-android-arm64.tar.gz",
+    "armv7l": "sing-box-{version}-android-armv7.tar.gz",
+    "armv7": "sing-box-{version}-android-armv7.tar.gz",
+    "armv8l": "sing-box-{version}-android-armv7.tar.gz",
+    "i386": "sing-box-{version}-android-386.tar.gz",
+    "i686": "sing-box-{version}-android-386.tar.gz",
 }
 
 def _default_core_dir() -> str:
@@ -67,6 +81,27 @@ def _machine(machine: str | None = None) -> str:
     return (machine or platform.machine() or "").strip().lower()
 
 
+def _is_termux(env: dict | None = None) -> bool:
+    """Detect Termux/Android, where glibc Linux binaries cannot run."""
+    values = os.environ if env is None else env
+    if values.get("TERMUX_VERSION"):
+        return True
+    return "com.termux" in str(values.get("PREFIX", ""))
+
+
+def _find_existing(name: str) -> str | None:
+    """Return an already installed executable (PATH, Termux prefix, ~/bin)."""
+    candidates = [shutil.which(name)]
+    prefix = os.environ.get("PREFIX", "").strip()
+    if prefix:
+        candidates.append(os.path.join(prefix, "bin", name))
+    candidates.append(os.path.expanduser(os.path.join("~", "bin", name)))
+    for candidate in candidates:
+        if candidate and is_ready(candidate):
+            return candidate
+    return None
+
+
 def xray_asset(machine: str | None = None) -> str:
     key = _machine(machine)
     asset = XRAY_ASSETS.get(key)
@@ -75,9 +110,15 @@ def xray_asset(machine: str | None = None) -> str:
     return asset
 
 
-def singbox_asset(machine: str | None = None) -> str:
+def singbox_asset(machine: str | None = None, termux: bool | None = None) -> str:
     key = _machine(machine)
-    template = SINGBOX_ASSETS.get(key)
+    if termux is None:
+        termux = _is_termux()
+    assets = SINGBOX_ANDROID_ASSETS if termux else SINGBOX_ASSETS
+    template = assets.get(key)
+    if not template and termux:
+        # No Android build for this arch (e.g. riscv64): try the Linux build.
+        template = SINGBOX_ASSETS.get(key)
     if not template:
         raise ValueError(f"Unsupported CPU architecture for sing-box: {key or 'unknown'}")
     return template.format(version=SINGBOX_VERSION)
@@ -136,6 +177,14 @@ def _install_binary(source: str, destination: str) -> None:
 def ensure_xray() -> bool:
     if is_ready(XRAY_BIN):
         return True
+    existing = _find_existing("xray")
+    if existing and os.path.abspath(existing) != os.path.abspath(XRAY_BIN):
+        try:
+            logging.info("Using existing Xray-core: %s", existing)
+            _install_binary(existing, XRAY_BIN)
+            return True
+        except OSError as exc:
+            logging.warning("Could not reuse existing Xray-core: %s", exc)
     logging.info("Downloading official Xray-core for %s deep testing...", _machine() or "current")
     try:
         with tempfile.TemporaryDirectory(prefix="bunker-xray-") as tmp_dir:
@@ -166,7 +215,19 @@ def ensure_xray() -> bool:
 def ensure_singbox() -> bool:
     if is_ready(SINGBOX_BIN):
         return True
-    logging.info("Downloading official sing-box for %s Hy2 deep testing...", _machine() or "current")
+    existing = _find_existing("sing-box")
+    if existing and os.path.abspath(existing) != os.path.abspath(SINGBOX_BIN):
+        try:
+            logging.info("Using existing sing-box: %s", existing)
+            _install_binary(existing, SINGBOX_BIN)
+            return True
+        except OSError as exc:
+            logging.warning("Could not reuse existing sing-box: %s", exc)
+    logging.info(
+        "Downloading official sing-box (%s) for %s Hy2 deep testing...",
+        "Android" if _is_termux() else "Linux",
+        _machine() or "current",
+    )
     try:
         with tempfile.TemporaryDirectory(prefix="bunker-singbox-") as tmp_dir:
             archive_path = os.path.join(tmp_dir, "sing-box.tar.gz")
