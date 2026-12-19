@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>🐈‍⬛ Bunker Auto-Engine — веб-панель</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🐈‍⬛</div>
+      <div>
+        <h1>Bunker Auto-Engine</h1>
+        <p class="subtitle">Ручной запуск и управление движком</p>
+      </div>
+    </div>
+    <div class="topbar-status">
+      <span id="statusBadge" class="badge idle">Готов</span>
+      <span id="elapsed" class="muted"></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card controls-card">
+      <div class="button-row">
+        <button id="runBtn" class="btn primary" type="button">▶ Запустить движок</button>
+        <button id="stopBtn" class="btn danger" type="button" disabled>■ Остановить</button>
+        <button id="coresBtn" class="btn secondary" type="button">⬇ Подготовить ядра</button>
+        <button id="refreshBtn" class="btn ghost" type="button">↻ Обновить</button>
+      </div>
+      <p class="hint">
+        Запуск выполняет <code>python3 -m engine.main</code> и обновляет локальные
+        <code>sub/</code> и <code>README.md</code>, но ничего не отправляет в GitHub.
+        Полный прогон тяжёлый — на телефоне может занять десятки минут.
+      </p>
+      <div id="tokenBox" class="token-box hidden">
+        <label for="tokenInput">Токен доступа</label>
+        <div class="token-row">
+          <input id="tokenInput" type="password" autocomplete="off" placeholder="BUNKER_PANEL_TOKEN">
+          <button id="tokenSaveBtn" class="btn small primary" type="button">Сохранить</button>
+        </div>
+        <p class="muted">Токен хранится только в текущей вкладке браузера.</p>
+      </div>
+      <div id="message" class="message hidden" role="status"></div>
+    </section>
+
+    <section class="grid stats-grid">
+      <article class="card">
+        <h2>Последний прогон</h2>
+        <div id="lastRun" class="kv-list"></div>
+      </article>
+      <article class="card">
+        <h2>Окружение и ядра</h2>
+        <div id="environment" class="kv-list"></div>
+      </article>
+      <article class="card">
+        <h2>Качество и источники</h2>
+        <div id="quality" class="kv-list"></div>
+      </article>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Фиды из манифеста</h2>
+        <span id="manifestMeta" class="muted"></span>
+      </div>
+      <div id="feeds" class="feed-grid"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Журнал выполнения</h2>
+        <div class="button-row compact">
+          <button id="scrollBottomBtn" class="btn small ghost" type="button">↓ Вниз</button>
+          <button id="clearLogBtn" class="btn small ghost" type="button">Очистить вид</button>
+        </div>
+      </div>
+      <pre id="log" class="terminal" aria-live="polite">Журнал пуст. Запусти движок или подготовку ядер.</pre>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Файлы sub/</h2>
+        <span id="filesMeta" class="muted"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Файл</th>
+              <th>Размер</th>
+              <th>Изменён</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody id="filesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Тайминги последнего прогона</h2>
+      <div id="timings"></div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <div class="card-head">
+        <h2 id="modalTitle">Просмотр файла</h2>
+        <div class="button-row compact">
+          <a id="modalDownload" class="btn small secondary" href="#" download>Скачать</a>
+          <button id="modalClose" class="btn small ghost" type="button">✕ Закрыть</button>
+        </div>
+      </div>
+      <p id="modalMeta" class="muted"></p>
+      <pre id="modalContent" class="preview"></pre>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

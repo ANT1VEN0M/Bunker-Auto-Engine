@@ -1,60 +1,17 @@
 import os
-import sys
 import json
 import base64
 import re
 import time
-import shutil
 import logging
 import urllib.request
 import subprocess
 import concurrent.futures
 from urllib.parse import parse_qs, unquote
+from .cores import XRAY_BIN, SINGBOX_BIN, ensure_xray, ensure_singbox
 from .geo import get_country_code
 from .xray_batch_utils import retain_valid_xray_groups
 from .probe_utils import is_http_204, wait_for_local_listeners
-
-XRAY_URL = "https://github.com/XTLS/Xray-core/releases/download/v24.11.5/Xray-linux-64.zip"
-XRAY_BIN = "/tmp/xray"
-SINGBOX_URL = "https://github.com/SagerNet/sing-box/releases/download/v1.11.4/sing-box-1.11.4-linux-amd64.tar.gz"
-SINGBOX_BIN = "/tmp/sing-box"
-
-def ensure_xray():
-    if os.path.exists(XRAY_BIN) and os.access(XRAY_BIN, os.X_OK):
-        return True
-    logging.info("Downloading official Xray-core for Linux deep testing...")
-    zip_path = "/tmp/xray.zip"
-    try:
-        urllib.request.urlretrieve(XRAY_URL, zip_path)
-        subprocess.run(["unzip", "-q", "-o", zip_path, "xray", "-d", "/tmp"], check=True)
-        os.chmod(XRAY_BIN, 0o755)
-        logging.info("Xray-core ready.")
-        return True
-    except Exception as e:
-        logging.error(f"Failed to prepare Xray binary: {e}")
-        return False
-
-def ensure_singbox():
-    if os.path.exists(SINGBOX_BIN) and os.access(SINGBOX_BIN, os.X_OK):
-        return True
-    logging.info("Downloading official sing-box for Linux Hy2 deep testing...")
-    tar_path = "/tmp/sing-box.tar.gz"
-    try:
-        urllib.request.urlretrieve(SINGBOX_URL, tar_path)
-        subprocess.run(["tar", "-xzf", tar_path, "-C", "/tmp"], check=True)
-        for root, dirs, files in os.walk("/tmp"):
-            if "sing-box" in files and root != "/tmp":
-                p = os.path.join(root, "sing-box")
-                if os.path.isfile(p):
-                    shutil.move(p, SINGBOX_BIN)
-                    break
-        if os.path.exists(SINGBOX_BIN):
-            os.chmod(SINGBOX_BIN, 0o755)
-            logging.info("sing-box ready.")
-            return True
-    except Exception as e:
-        logging.warning(f"Failed to prepare sing-box binary: {e}")
-    return False
 
 def uri_to_outbound(uri: str, tag: str) -> dict | None:
     uri = uri.strip()
