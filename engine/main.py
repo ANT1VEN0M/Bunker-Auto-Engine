@@ -12,6 +12,7 @@ from .geo import init_geo
 from .pipeline_metrics import PipelineMetrics
 from .selection import DEFAULT_MAX_CANDIDATES, select_balanced_nodes
 from .live_console import LiveConsole, LiveConsoleHandler, LOG_FORMAT, is_live_supported
+from .download_export import export_subscriptions
 
 
 def configure_logging():
@@ -203,6 +204,11 @@ def run_pipeline() -> bool:
     stage_started = time.perf_counter()
     generate_subscriptions(real_working)
     metrics.stage("subscription_generation", time.perf_counter() - stage_started, len(real_working))
+    sub_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "sub"))
+    try:
+        export_subscriptions(sub_dir)
+    except Exception as exc:
+        logging.warning("Could not export feeds to Download: %s", exc)
     total_elapsed = time.perf_counter() - pipeline_started
     metrics.write(report_path, "success", total_elapsed)
     logging.info(f"Pipeline timing report written: {report_path}")
