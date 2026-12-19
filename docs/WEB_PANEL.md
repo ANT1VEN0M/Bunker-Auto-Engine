@@ -76,7 +76,7 @@ git clone https://ghfast.top/https://github.com/ANT1VEN0M/Bunker-Auto-Engine.git
 python3 -m engine.cores
 ```
 
-На телефоне полный прогон (до 100 000 кандидатов, 256 потоков precheck, глубокая проверка) может занять очень долго и сильно расходовать батарею; лимит можно уменьшить через `BUNKER_MAX_CANDIDATES`, а число потоков и батчей — через `BUNKER_PRECHECK_WORKERS` и `BUNKER_DEEP_CONCURRENCY`. Для постоянного обновления подписок лучше оставить GitHub Actions, а панель использовать для ручных запусков и проверок.
+На телефоне полный прогон (до 100 000 кандидатов, до 800 одновременных async-проверок precheck, глубокая проверка) может занять очень долго и сильно расходовать батарею; лимит можно уменьшить через `BUNKER_MAX_CANDIDATES`, а число одновременных проверок и батчей — через `BUNKER_PRECHECK_WORKERS` и `BUNKER_DEEP_CONCURRENCY`. Для постоянного обновления подписок лучше оставить GitHub Actions, а панель использовать для ручных запусков и проверок.
 
 ### Live-вывод `engine.main` в Termux
 Если запускать движок прямо в терминале:
@@ -117,9 +117,10 @@ BUNKER_PANEL_TOKEN='длинный-секрет' python3 -m engine.web_panel --h
 |---|---|
 | `BUNKER_PANEL_TOKEN` | Токен доступа к панели (обязателен для не-loopback `--host`) |
 | `BUNKER_MAX_CANDIDATES` | Максимум кандидатов на проверку (по умолчанию `100000`) |
-| `BUNKER_PRECHECK_WORKERS` | Потоки быстрой проверки TCP/DNS (по умолчанию `256`) |
+| `BUNKER_PRECHECK_WORKERS` | Одновременных проверок TCP/DNS в async-precheck (по умолчанию `800`, ограничивается лимитом файловых дескрипторов) |
 | `BUNKER_PRECHECK_TIMEOUT` | Таймаут TCP precheck в секундах (по умолчанию `1.5`) |
-| `BUNKER_DEEP_CONCURRENCY` | Сколько батчей Xray/sing-box проверять параллельно (по умолчанию `3`) |
+| `BUNKER_DEEP_CONCURRENCY` | Сколько батчей Xray/sing-box проверять параллельно (по умолчанию `4`) |
+| `BUNKER_PROBE_TIMEOUT` | Таймаут HTTP-204 пробы через прокси в секундах (по умолчанию `1.5`) |
 | `BUNKER_LIVE_CONSOLE` | `0` — отключить live-панель в терминале; по умолчанию включается автоматически на TTY |
 | `BUNKER_MAX_HY2_VERIFIED` | Остановить глубокую проверку Hysteria 2 после N активных узлов (по умолчанию `0` — проверять все кандидаты) |
 | `BUNKER_CORE_DIR` | Каталог для скачанных ядер (по умолчанию системный temp, в Termux `$TMPDIR`) |

@@ -115,9 +115,9 @@ def run_pipeline() -> bool:
     # 6. Pre-Filter Health & Ping (TCP / UDP level)
     stage_started = time.perf_counter()
     try:
-        precheck_workers = max(1, int(os.environ.get("BUNKER_PRECHECK_WORKERS", "256") or 256))
+        precheck_workers = max(1, int(os.environ.get("BUNKER_PRECHECK_WORKERS", "800") or 800))
     except ValueError:
-        precheck_workers = 256
+        precheck_workers = 800
     try:
         precheck_timeout = max(0.2, float(os.environ.get("BUNKER_PRECHECK_TIMEOUT", "1.5") or 1.5))
     except ValueError:
