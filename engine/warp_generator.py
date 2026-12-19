@@ -6,8 +6,12 @@ import urllib.parse
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
-from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.hazmat.primitives import serialization
+try:
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives import serialization
+except ImportError:  # unit tests may run without optional crypto deps
+    ec = None
+    serialization = None
 
 CLOUDFLARE_ENDPOINTS = [
     "162.159.192.1",
@@ -259,6 +263,8 @@ def enroll_masque_profile(device_id: str, token: str, v4: str = "172.16.0.2", v6
     according to the Diniboy1123/usque standard required by Mihomo / Clash.Meta / Xray.
     Returns client private key (SEC1 DER base64, 164 chars) and server public key (PKIX DER base64, 124 chars).
     """
+    if ec is None or serialization is None:
+        return fetch_worker_key()
     try:
         ec_priv = ec.generate_private_key(ec.SECP256R1())
         ec_pub = ec_priv.public_key()
