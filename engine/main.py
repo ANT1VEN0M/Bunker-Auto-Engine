@@ -11,12 +11,27 @@ from .generator import generate_subscriptions
 from .geo import init_geo
 from .pipeline_metrics import PipelineMetrics
 from .selection import DEFAULT_MAX_CANDIDATES, select_balanced_nodes
+from .live_console import LiveConsole, LiveConsoleHandler, LOG_FORMAT, is_live_supported
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(message)s",
-    handlers=[logging.StreamHandler(sys.stdout)]
-)
+
+def configure_logging():
+    """Configure stdout logging; enable the live terminal panel on a TTY."""
+    root = logging.getLogger()
+    root.setLevel(logging.INFO)
+    for handler in list(root.handlers):
+        root.removeHandler(handler)
+    formatter = logging.Formatter(LOG_FORMAT)
+    if is_live_supported():
+        console = LiveConsole()
+        handler = LiveConsoleHandler(console)
+        handler.setFormatter(formatter)
+        root.addHandler(handler)
+        return console.close
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(formatter)
+    root.addHandler(handler)
+    return None
+
 
 def run_pipeline() -> bool:
     pipeline_started = time.perf_counter()
@@ -183,5 +198,14 @@ def run_pipeline() -> bool:
     return True
 
 if __name__ == "__main__":
-    if not run_pipeline():
+    cleanup = configure_logging()
+    try:
+        success = run_pipeline()
+    except KeyboardInterrupt:
+        logging.warning("Pipeline interrupted by user (Ctrl+C).")
+        success = False
+    finally:
+        if cleanup is not None:
+            cleanup()
+    if not success:
         sys.exit(1)
