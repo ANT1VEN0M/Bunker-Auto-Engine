@@ -11,9 +11,11 @@ import logging
 import os
 import platform
 import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -82,11 +84,69 @@ def _machine(machine: str | None = None) -> str:
 
 
 def _is_termux(env: dict | None = None) -> bool:
-    """Detect Termux/Android, where glibc Linux binaries cannot run."""
+    """Detect Termux/Android, where glibc Linux binaries cannot run.
+
+    proot-distro Ubuntu may inherit TERMUX_VERSION/PREFIX from the parent
+    Termux shell even though it uses glibc.  Treat an Ubuntu/Debian userland
+    as non-Termux; runtime binary validation in ensure_singbox() remains the
+    final fallback if detection is still wrong.
+    """
     values = os.environ if env is None else env
+    if _is_proot_userland(values):
+        return False
     if values.get("TERMUX_VERSION"):
         return True
     return "com.termux" in str(values.get("PREFIX", ""))
+
+
+def _is_proot_userland(env: dict | None = None) -> bool:
+    values = os.environ if env is None else env
+    return bool(values.get("PROOT_TMP_DIR") or values.get("PROOT_NO_SECCOMP"))
+
+
+_BINARY_CHECK_CACHE: dict[str, tuple[int, int, bool, str]] = {}
+_BINARY_CHECK_LOCK = threading.Lock()
+
+
+def binary_works(path: str, timeout: float = 5.0) -> tuple[bool, str]:
+    """Run ``<core> version`` to verify that a binary can actually execute.
+
+    Android/Bionic binaries fail instantly under proot glibc (and Linux glibc
+    binaries fail under native Termux).  Catching that here avoids spawning
+    thousands of doomed sing-box/Xray batches later.
+    """
+    if not is_ready(path):
+        return False, "missing or not executable"
+    try:
+        stat = os.stat(path)
+        signature = (stat.st_mtime_ns, stat.st_size)
+    except OSError as exc:
+        return False, str(exc)
+    with _BINARY_CHECK_LOCK:
+        cached = _BINARY_CHECK_CACHE.get(path)
+        if cached and cached[:2] == signature:
+            return cached[2], cached[3]
+    try:
+        result = subprocess.run(
+            [path, "version"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=timeout,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        ok, reason = False, str(exc)
+    else:
+        if result.returncode == 0:
+            ok, reason = True, ""
+        else:
+            detail = (result.stderr or result.stdout or "").strip()
+            detail = " ".join(detail.split())[-300:]
+            ok = False
+            reason = f"exit code {result.returncode}" + (f": {detail}" if detail else "")
+    with _BINARY_CHECK_LOCK:
+        _BINARY_CHECK_CACHE[path] = (*signature, ok, reason)
+    return ok, reason
 
 
 def _find_existing(name: str) -> str | None:
@@ -98,7 +158,10 @@ def _find_existing(name: str) -> str | None:
     candidates.append(os.path.expanduser(os.path.join("~", "bin", name)))
     for candidate in candidates:
         if candidate and is_ready(candidate):
-            return candidate
+            ok, reason = binary_works(candidate)
+            if ok:
+                return candidate
+            logging.warning("Ignoring unusable %s at %s: %s", name, candidate, reason)
     return None
 
 
@@ -132,15 +195,31 @@ def xray_url(machine: str | None = None) -> str:
     return f"https://github.com/XTLS/Xray-core/releases/download/{XRAY_VERSION}/{asset}"
 
 
-def singbox_url(machine: str | None = None) -> str:
+def singbox_url(machine: str | None = None, termux: bool | None = None) -> str:
     override = os.environ.get("BUNKER_SINGBOX_URL", "").strip()
     if override:
         return override
-    asset = singbox_asset(machine)
+    asset = singbox_asset(machine, termux=termux)
     return (
         f"https://github.com/SagerNet/sing-box/releases/download/"
         f"v{SINGBOX_VERSION}/{asset}"
     )
+
+
+def _singbox_candidate_urls() -> list[str]:
+    override = os.environ.get("BUNKER_SINGBOX_URL", "").strip()
+    if override:
+        return [override]
+    preferred = bool(_is_termux())
+    urls = []
+    for termux in (preferred, not preferred):
+        try:
+            url = singbox_url(termux=termux)
+        except ValueError:
+            continue
+        if url not in urls:
+            urls.append(url)
+    return urls
 
 
 def is_ready(path: str) -> bool:
@@ -176,7 +255,10 @@ def _install_binary(source: str, destination: str) -> None:
 
 def ensure_xray() -> bool:
     if is_ready(XRAY_BIN):
-        return True
+        ok, reason = binary_works(XRAY_BIN)
+        if ok:
+            return True
+        logging.warning("Existing Xray binary at %s is not runnable: %s", XRAY_BIN, reason)
     existing = _find_existing("xray")
     if existing and os.path.abspath(existing) != os.path.abspath(XRAY_BIN):
         try:
@@ -204,6 +286,10 @@ def ensure_xray() -> bool:
                     raise RuntimeError("xray binary was not found inside the archive")
                 with archive.open(member) as source, open(extracted_path, "wb") as target:
                     shutil.copyfileobj(source, target)
+            os.chmod(extracted_path, 0o755)
+            ok, reason = binary_works(extracted_path)
+            if not ok:
+                raise RuntimeError(f"downloaded xray cannot run: {reason}")
             _install_binary(extracted_path, XRAY_BIN)
         logging.info("Xray-core ready: %s", XRAY_BIN)
         return True
@@ -214,7 +300,14 @@ def ensure_xray() -> bool:
 
 def ensure_singbox() -> bool:
     if is_ready(SINGBOX_BIN):
-        return True
+        ok, reason = binary_works(SINGBOX_BIN)
+        if ok:
+            return True
+        logging.warning(
+            "Existing sing-box binary at %s is not runnable: %s; preparing a compatible build.",
+            SINGBOX_BIN,
+            reason,
+        )
     existing = _find_existing("sing-box")
     if existing and os.path.abspath(existing) != os.path.abspath(SINGBOX_BIN):
         try:
@@ -223,38 +316,51 @@ def ensure_singbox() -> bool:
             return True
         except OSError as exc:
             logging.warning("Could not reuse existing sing-box: %s", exc)
-    logging.info(
-        "Downloading official sing-box (%s) for %s Hy2 deep testing...",
-        "Android" if _is_termux() else "Linux",
-        _machine() or "current",
-    )
-    try:
-        with tempfile.TemporaryDirectory(prefix="bunker-singbox-") as tmp_dir:
-            archive_path = os.path.join(tmp_dir, "sing-box.tar.gz")
-            extracted_path = os.path.join(tmp_dir, "sing-box")
-            _download(singbox_url(), archive_path)
-            with tarfile.open(archive_path, "r:gz") as archive:
-                member = next(
-                    (
-                        info
-                        for info in archive.getmembers()
-                        if info.isfile() and os.path.basename(info.name) == "sing-box"
-                    ),
-                    None,
-                )
-                if member is None:
-                    raise RuntimeError("sing-box binary was not found inside the archive")
-                source = archive.extractfile(member)
-                if source is None:
-                    raise RuntimeError("sing-box binary could not be extracted")
-                with source, open(extracted_path, "wb") as target:
-                    shutil.copyfileobj(source, target)
-            _install_binary(extracted_path, SINGBOX_BIN)
-        logging.info("sing-box ready: %s", SINGBOX_BIN)
-        return True
-    except Exception as exc:
-        logging.error("Failed to prepare sing-box binary: %s", exc)
+
+    urls = _singbox_candidate_urls()
+    if not urls:
+        logging.error("No sing-box build is available for this architecture.")
         return False
+    errors = []
+    for url in urls:
+        logging.info(
+            "Downloading official sing-box for %s Hy2 deep testing: %s",
+            _machine() or "current",
+            os.path.basename(url),
+        )
+        try:
+            with tempfile.TemporaryDirectory(prefix="bunker-singbox-") as tmp_dir:
+                archive_path = os.path.join(tmp_dir, "sing-box.tar.gz")
+                extracted_path = os.path.join(tmp_dir, "sing-box")
+                _download(url, archive_path)
+                with tarfile.open(archive_path, "r:gz") as archive:
+                    member = next(
+                        (
+                            info
+                            for info in archive.getmembers()
+                            if info.isfile() and os.path.basename(info.name) == "sing-box"
+                        ),
+                        None,
+                    )
+                    if member is None:
+                        raise RuntimeError("sing-box binary was not found inside the archive")
+                    source = archive.extractfile(member)
+                    if source is None:
+                        raise RuntimeError("sing-box binary could not be extracted")
+                    with source, open(extracted_path, "wb") as target:
+                        shutil.copyfileobj(source, target)
+                os.chmod(extracted_path, 0o755)
+                ok, reason = binary_works(extracted_path)
+                if not ok:
+                    raise RuntimeError(f"downloaded sing-box cannot run: {reason}")
+                _install_binary(extracted_path, SINGBOX_BIN)
+            logging.info("sing-box ready: %s", SINGBOX_BIN)
+            return True
+        except Exception as exc:
+            errors.append(f"{os.path.basename(url)}: {exc}")
+            logging.warning("sing-box build failed: %s: %s", os.path.basename(url), exc)
+    logging.error("Failed to prepare sing-box binary: %s", "; ".join(errors))
+    return False
 
 
 def core_status() -> dict:
