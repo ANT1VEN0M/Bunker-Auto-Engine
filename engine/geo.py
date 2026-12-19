@@ -25,6 +25,8 @@ _lock = threading.Lock()
 
 def init_geo():
     global _country_reader, _asn_reader
+    if _country_reader is not None and _asn_reader is not None:
+        return _country_reader, _asn_reader
     with _lock:
         if _country_reader is None:
             if not os.path.exists(COUNTRY_MMDB_PATH):
@@ -52,6 +54,8 @@ def init_geo():
 
 def get_wl_hostings() -> dict[int, str]:
     global _wl_hostings_cache
+    if _wl_hostings_cache is not None:
+        return _wl_hostings_cache
     with _lock:
         if _wl_hostings_cache is not None:
             return _wl_hostings_cache
@@ -87,6 +91,18 @@ def resolve_host_to_ip(host: str) -> str | None:
     if not host:
         return None
 
+    # Numeric IPs are already resolved: avoid taking the global DNS lock.
+    try:
+        socket.inet_aton(host)
+        return host
+    except OSError:
+        pass
+    try:
+        socket.inet_pton(socket.AF_INET6, host)
+        return host
+    except (OSError, AttributeError):
+        pass
+
     # Collapse simultaneous lookups for the same hostname into one DNS request.
     # This matters when many subscription entries share a CDN or server domain.
     with _lock:
@@ -108,17 +124,9 @@ def resolve_host_to_ip(host: str) -> str | None:
     resolved = None
     try:
         try:
-            socket.inet_aton(host)
-            resolved = host
-        except OSError:
-            try:
-                socket.inet_pton(socket.AF_INET6, host)
-                resolved = host
-            except (OSError, AttributeError):
-                try:
-                    resolved = socket.gethostbyname(host)
-                except Exception:
-                    resolved = None
+            resolved = socket.gethostbyname(host)
+        except Exception:
+            resolved = None
     finally:
         with _lock:
             _dns_cache[host] = resolved

@@ -5,14 +5,138 @@ import re
 import time
 import tempfile
 import logging
+import threading
 import urllib.request
 import subprocess
 import concurrent.futures
 from urllib.parse import parse_qs, unquote
-from .cores import XRAY_BIN, SINGBOX_BIN, ensure_xray, ensure_singbox
+from .cores import XRAY_BIN, SINGBOX_BIN, binary_works, ensure_xray, ensure_singbox
 from .geo import get_country_code
 from .xray_batch_utils import retain_valid_xray_groups
 from .probe_utils import is_http_204, wait_for_local_listeners
+
+_PROBE_URLS = (
+    "http://connect.rom.miui.com/generate_204",
+    "http://connectivitycheck.gstatic.com/generate_204",
+)
+
+_PORT_LOCK = threading.Lock()
+_PORT_SLOTS = {"xray": 0, "singbox": 0}
+
+
+def _allocate_base_port(core: str, batch_size: int, default_base: int) -> int:
+    """Give every concurrently running core process a non-overlapping port range."""
+    stride = max(int(batch_size) + 10, 50)
+    max_slots = max(1, (62000 - default_base) // stride)
+    with _PORT_LOCK:
+        slot = _PORT_SLOTS[core] % max_slots
+        _PORT_SLOTS[core] += 1
+    return default_base + slot * stride
+
+
+def _tail_text(text: str, limit: int = 300) -> str:
+    return " ".join((text or "").split())[-limit:]
+
+
+def _looks_like_exec_failure(detail: str) -> bool:
+    low = (detail or "").lower()
+    return any(
+        marker in low
+        for marker in (
+            "exec format error",
+            "no such file or directory",
+            "permission denied",
+            "cannot execute",
+            "executable file not found",
+        )
+    )
+
+
+def _start_core_process(cmd: list[str], prefix: str):
+    """Start a core with stderr captured to a temp file for failure diagnostics."""
+    fd, log_path = tempfile.mkstemp(prefix=prefix, suffix=".log")
+    os.close(fd)
+    try:
+        with open(log_path, "wb") as log_file:
+            proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=log_file)
+    except BaseException:
+        try:
+            os.remove(log_path)
+        except OSError:
+            pass
+        raise
+    return proc, log_path
+
+
+def _read_log_tail(log_path: str) -> str:
+    try:
+        with open(log_path, "rb") as handle:
+            handle.seek(0, os.SEEK_END)
+            size = handle.tell()
+            handle.seek(max(0, size - 4096))
+            data = handle.read().decode("utf-8", errors="replace")
+        return _tail_text(data)
+    except OSError:
+        return ""
+
+
+def _remove_quietly(path: str) -> None:
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def _stop_process(proc) -> None:
+    try:
+        proc.terminate()
+    except OSError:
+        pass
+    try:
+        proc.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+        try:
+            proc.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            pass
+
+
+def _run_core_check(cmd: list[str], timeout: float = 15.0) -> tuple[int, str]:
+    try:
+        result = subprocess.run(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=timeout,
+        )
+        detail = _tail_text(result.stderr or result.stdout)
+        return result.returncode, detail
+    except (OSError, subprocess.SubprocessError) as exc:
+        return 127, str(exc)
+
+
+def _probe_local_proxy(port_and_cfg: tuple[int, dict], timeout: float = 1.8) -> dict | None:
+    local_port, c = port_and_cfg
+    proxy_handler = urllib.request.ProxyHandler({"http": f"http://127.0.0.1:{local_port}"})
+    opener = urllib.request.build_opener(proxy_handler)
+    for test_url in _PROBE_URLS:
+        try:
+            t0 = time.perf_counter()
+            req = urllib.request.Request(test_url, headers={"User-Agent": "curl/7.88.1"})
+            if is_http_204(opener, req, timeout=timeout):
+                real_ping = max(1, int((time.perf_counter() - t0) * 1000))
+                verified = dict(c)
+                verified["ping_ms"] = real_ping
+                verified["deep_verified"] = True
+                return verified
+        except Exception:
+            continue
+    return None
 
 def uri_to_outbound(uri: str, tag: str) -> dict | None:
     uri = uri.strip()
@@ -271,15 +395,13 @@ def _validate_xray_items(items: list[tuple[int, dict]], config_path: str) -> boo
         return False
     with open(config_path, "w") as config_file:
         json.dump(config, config_file)
-    result = subprocess.run(
-        [XRAY_BIN, "run", "-test", "-c", config_path],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    return result.returncode == 0
+    returncode, _ = _run_core_check([XRAY_BIN, "run", "-test", "-c", config_path])
+    return returncode == 0
 
 
-def test_xray_batch(batch: list[dict], base_port: int = 11000) -> list[dict]:
+def test_xray_batch(batch: list[dict], base_port: int | None = None) -> list[dict]:
+    if base_port is None:
+        base_port = _allocate_base_port("xray", len(batch), 11000)
     inbounds = []
     outbounds = []
     rules = []
@@ -323,10 +445,17 @@ def test_xray_batch(batch: list[dict], base_port: int = 11000) -> list[dict]:
     # Validate the full batch first. If one item breaks it, retry small groups
     # and isolate only entries in failing groups instead of spawning one Xray
     # validation process for every node in the original batch.
-    test_res = subprocess.run([XRAY_BIN, "run", "-test", "-c", config_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    if test_res.returncode != 0:
+    test_rc, test_detail = _run_core_check(
+        [XRAY_BIN, "run", "-test", "-c", config_path]
+    )
+    if test_rc != 0:
+        if _looks_like_exec_failure(test_detail):
+            logging.error("Xray-core cannot start (%s); skipping batch.", test_detail or "exec error")
+            _remove_quietly(config_path)
+            return []
         logging.warning(
-            "Xray batch validation failed; isolating invalid nodes in groups of 8."
+            "Xray batch validation failed (%s); isolating invalid nodes in groups of 8.",
+            test_detail or f"exit code {test_rc}",
         )
         safe_valid_items = retain_valid_xray_groups(
             valid_items,
@@ -334,88 +463,63 @@ def test_xray_batch(batch: list[dict], base_port: int = 11000) -> list[dict]:
             group_size=8,
         )
         if not safe_valid_items:
-            try:
-                os.remove(config_path)
-            except OSError:
-                pass
+            _remove_quietly(config_path)
             return []
 
         config = _build_xray_batch_config(safe_valid_items)
         if config is None:
-            try:
-                os.remove(config_path)
-            except OSError:
-                pass
+            _remove_quietly(config_path)
             return []
         with open(config_path, "w") as f:
             json.dump(config, f)
         valid_items = safe_valid_items
 
-    proc = subprocess.Popen([XRAY_BIN, "run", "-c", config_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        proc, log_path = _start_core_process(
+            [XRAY_BIN, "run", "-c", config_path], "bunker-xray-"
+        )
+    except OSError as exc:
+        logging.error("Failed to launch Xray-core: %s", exc)
+        _remove_quietly(config_path)
+        return []
     verified_nodes = []
     if not wait_for_local_listeners(
         [port for port, _ in valid_items], proc, timeout=2.0
     ):
-        logging.warning("Xray batch listeners did not become ready; skipping this batch.")
-        proc.terminate()
-        proc.wait()
-        try:
-            os.remove(config_path)
-        except OSError:
-            pass
+        exit_code = proc.poll()
+        _stop_process(proc)
+        detail = _read_log_tail(log_path)
+        _remove_quietly(log_path)
+        _remove_quietly(config_path)
+        logging.warning(
+            "Xray batch listeners did not become ready (exit=%s%s); skipping this batch.",
+            exit_code,
+            f", stderr: {detail}" if detail else "",
+        )
         return []
 
-    def probe(port_and_cfg):
-        local_port, c = port_and_cfg
-        proxy_handler = urllib.request.ProxyHandler({"http": f"http://127.0.0.1:{local_port}"})
-        opener = urllib.request.build_opener(proxy_handler)
-        
-        # Fast dual-target verification (Xiaomi MIUI & Android Gstatic 204)
-        test_urls = (
-            "http://connect.rom.miui.com/generate_204",
-            "http://connectivitycheck.gstatic.com/generate_204"
-        )
-        for test_url in test_urls:
-            try:
-                t0 = time.perf_counter()
-                req = urllib.request.Request(test_url, headers={"User-Agent": "curl/7.88.1"})
-                if is_http_204(opener, req, timeout=1.8):
-                    real_ping = max(1, int((time.perf_counter() - t0) * 1000))
-                    verified = dict(c)
-                    verified["ping_ms"] = real_ping
-                    verified["deep_verified"] = True
-                    return verified
-            except Exception:
-                continue
-        return None
-
     try:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(25, len(valid_items))) as executor:
-            results = executor.map(probe, valid_items)
+        with concurrent.futures.ThreadPoolExecutor(
+            max_workers=min(40, len(valid_items))
+        ) as executor:
+            results = executor.map(_probe_local_proxy, valid_items)
             for r in results:
                 if r:
                     verified_nodes.append(r)
     finally:
-        proc.terminate()
-        proc.wait()
-        try:
-            os.remove(config_path)
-        except OSError:
-            pass
+        _stop_process(proc)
+        _remove_quietly(log_path)
+        _remove_quietly(config_path)
 
     return verified_nodes
 
-def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
-    if not ensure_singbox():
-        logging.error("sing-box is unavailable; skipping Hysteria 2 deep verification (UDP reachability is not proof of a working proxy).")
-        return []
-
+def _build_singbox_batch_config(items: list[tuple[int, dict]]) -> tuple[dict | None, list[tuple[int, dict]]]:
     inbounds = []
     outbounds = []
     rules = []
     valid_items = []
 
-    for i, cfg in enumerate(batch):
+    for idx, (local_port, cfg) in enumerate(items):
         raw = cfg.get("raw", "")
         m = re.match(r"^(?:hy2|hysteria2)://([^@]+)@(\[[^\]]+\]|[^:/?#]+):(\d+)(.*)$", raw)
         if not m:
@@ -440,9 +544,8 @@ def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
             # Unsupported/partial obfuscation would make sing-box reject the whole batch.
             continue
 
-        local_port = base_port + i
-        in_tag = f"in_sb_{i}"
-        out_tag = f"out_sb_{i}"
+        in_tag = f"in_sb_{idx}"
+        out_tag = f"out_sb_{idx}"
 
         inbounds.append({
             "type": "http",
@@ -469,81 +572,118 @@ def test_singbox_batch(batch: list[dict], base_port: int = 12000) -> list[dict]:
         valid_items.append((local_port, cfg))
 
     if not outbounds:
-        return []
-
+        return None, []
     sb_cfg = {
         "log": {"level": "panic"},
         "inbounds": inbounds,
         "outbounds": outbounds,
         "route": {"rules": rules}
     }
+    return sb_cfg, valid_items
+
+
+def _validate_singbox_items(items: list[tuple[int, dict]], config_path: str) -> bool:
+    sb_cfg, _ = _build_singbox_batch_config(items)
+    if sb_cfg is None:
+        return False
+    with open(config_path, "w") as f:
+        json.dump(sb_cfg, f)
+    returncode, _ = _run_core_check([SINGBOX_BIN, "check", "-c", config_path])
+    return returncode == 0
+
+
+def test_singbox_batch(batch: list[dict], base_port: int | None = None) -> list[dict]:
+    if not ensure_singbox():
+        logging.error("sing-box is unavailable; skipping Hysteria 2 deep verification (UDP reachability is not proof of a working proxy).")
+        return []
+    if base_port is None:
+        base_port = _allocate_base_port("singbox", len(batch), 12000)
+
+    initial_items = [(base_port + i, cfg) for i, cfg in enumerate(batch)]
+    sb_cfg, valid_items = _build_singbox_batch_config(initial_items)
+    if not valid_items or sb_cfg is None:
+        return []
 
     config_path = os.path.join(tempfile.gettempdir(), f"sb_batch_{base_port}.json")
     with open(config_path, "w") as f:
         json.dump(sb_cfg, f)
 
-    proc = subprocess.Popen([SINGBOX_BIN, "run", "-c", config_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    check_rc, check_detail = _run_core_check([SINGBOX_BIN, "check", "-c", config_path])
+    if check_rc != 0:
+        if _looks_like_exec_failure(check_detail):
+            logging.error(
+                "sing-box cannot start (%s); skipping Hysteria 2 batch.",
+                check_detail or "exec error",
+            )
+            _remove_quietly(config_path)
+            return []
+        logging.warning(
+            "sing-box batch validation failed (%s); isolating invalid nodes in groups of 8.",
+            check_detail or f"exit code {check_rc}",
+        )
+        safe_items = retain_valid_xray_groups(
+            valid_items,
+            lambda group: _validate_singbox_items(group, config_path),
+            group_size=8,
+        )
+        if not safe_items:
+            _remove_quietly(config_path)
+            return []
+        sb_cfg, valid_items = _build_singbox_batch_config(safe_items)
+        if not valid_items or sb_cfg is None:
+            _remove_quietly(config_path)
+            return []
+        with open(config_path, "w") as f:
+            json.dump(sb_cfg, f)
+
+    try:
+        proc, log_path = _start_core_process(
+            [SINGBOX_BIN, "run", "-c", config_path], "bunker-singbox-"
+        )
+    except OSError as exc:
+        logging.error("Failed to launch sing-box: %s", exc)
+        _remove_quietly(config_path)
+        return []
+
     verified_nodes = []
     if not wait_for_local_listeners(
         [port for port, _ in valid_items], proc, timeout=4.0
     ):
-        proc.terminate()
-        proc.wait()
-        try:
-            os.remove(config_path)
-        except OSError:
-            pass
-        if len(batch) > 1:
-            # Isolate a malformed node instead of discarding the whole batch.
-            mid = len(batch) // 2
-            logging.warning(
-                "sing-box batch of %d did not start; retrying in halves.", len(batch)
-            )
-            return (
-                test_singbox_batch(batch[:mid], base_port=base_port)
-                + test_singbox_batch(batch[mid:], base_port=base_port + mid + 1)
-            )
-        logging.warning("sing-box batch listeners did not become ready; skipping this batch.")
+        exit_code = proc.poll()
+        _stop_process(proc)
+        detail = _read_log_tail(log_path)
+        _remove_quietly(log_path)
+        _remove_quietly(config_path)
+        logging.warning(
+            "sing-box batch listeners did not become ready (exit=%s%s); skipping this batch.",
+            exit_code,
+            f", stderr: {detail}" if detail else "",
+        )
         return []
 
-    def probe_sb(port_and_cfg):
-        local_port, c = port_and_cfg
-        proxy_handler = urllib.request.ProxyHandler({"http": f"http://127.0.0.1:{local_port}"})
-        opener = urllib.request.build_opener(proxy_handler)
-        
-        test_urls = (
-            "http://connect.rom.miui.com/generate_204",
-            "http://connectivitycheck.gstatic.com/generate_204"
-        )
-        for test_url in test_urls:
-            try:
-                t0 = time.perf_counter()
-                req = urllib.request.Request(test_url, headers={"User-Agent": "curl/7.88.1"})
-                if is_http_204(opener, req, timeout=1.8):
-                    real_ping = max(1, int((time.perf_counter() - t0) * 1000))
-                    verified = dict(c)
-                    verified["ping_ms"] = real_ping
-                    verified["deep_verified"] = True
-                    return verified
-            except Exception:
-                continue
-        return None
-
     try:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(25, len(valid_items))) as executor:
-            results = executor.map(probe_sb, valid_items)
+        with concurrent.futures.ThreadPoolExecutor(
+            max_workers=min(40, len(valid_items))
+        ) as executor:
+            results = executor.map(_probe_local_proxy, valid_items)
             for r in results:
                 if r:
                     verified_nodes.append(r)
     finally:
-        proc.terminate()
-        proc.wait()
-        try:
-            os.remove(config_path)
-        except OSError:
-            pass
+        _stop_process(proc)
+        _remove_quietly(log_path)
+        _remove_quietly(config_path)
 
     return verified_nodes
+
+
+def _deep_concurrency(total_batches: int) -> int:
+    try:
+        requested = int(os.environ.get("BUNKER_DEEP_CONCURRENCY", "3") or 3)
+    except ValueError:
+        requested = 3
+    return max(1, min(requested, max(1, total_batches)))
+
 
 def deep_check_nodes(candidate_nodes: list[dict], batch_size: int = 40, max_verified: int = 350) -> list[dict]:
     candidate_nodes = [
@@ -567,35 +707,139 @@ def deep_check_nodes(candidate_nodes: list[dict], batch_size: int = 40, max_veri
             max_hy2_verified = int(os.environ.get("BUNKER_MAX_HY2_VERIFIED", "0") or 0)
         except ValueError:
             max_hy2_verified = 0
-        for start_idx in range(0, len(hy2_candidates), batch_size):
-            batch = hy2_candidates[start_idx : start_idx + batch_size]
-            base_port = 12100 + (start_idx % 500)
-            v = test_singbox_batch(batch, base_port=base_port)
-            verified.extend(v)
-            hy2_verified = len([n for n in verified if n.get("proto") in ("hy2", "hysteria2")])
-            checked = min(start_idx + len(batch), len(hy2_candidates))
-            logging.info(
-                f"Hy2 check progress: checked {checked} / {len(hy2_candidates)}, active {hy2_verified}"
-            )
-            if max_hy2_verified > 0 and hy2_verified >= max_hy2_verified:
-                break
-        logging.info(f"Hysteria 2 verification complete: {len([n for n in verified if n.get('proto') in ('hy2', 'hysteria2')])} active nodes!")
+        batches = [
+            hy2_candidates[i : i + batch_size]
+            for i in range(0, len(hy2_candidates), batch_size)
+        ]
+        concurrency = _deep_concurrency(len(batches))
+        processed = 0
+        stop = False
+        if concurrency <= 1:
+            for batch in batches:
+                base_port = _allocate_base_port("singbox", len(batch), 12000)
+                v = test_singbox_batch(batch, base_port=base_port)
+                verified.extend(v)
+                hy2_verified = len([n for n in verified if n.get("proto") in ("hy2", "hysteria2")])
+                processed += len(batch)
+                logging.info(
+                    f"Hy2 check progress: checked {min(processed, len(hy2_candidates))} / {len(hy2_candidates)}, active {hy2_verified}"
+                )
+                if max_hy2_verified > 0 and hy2_verified >= max_hy2_verified:
+                    break
+        else:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as executor:
+                pending = {}
+                iterator = iter(batches)
+
+                def submit_next_hy2() -> bool:
+                    if stop:
+                        return False
+                    try:
+                        batch = next(iterator)
+                    except StopIteration:
+                        return False
+                    base_port = _allocate_base_port("singbox", len(batch), 12000)
+                    future = executor.submit(test_singbox_batch, batch, base_port)
+                    pending[future] = len(batch)
+                    return True
+
+                for _ in range(concurrency):
+                    if not submit_next_hy2():
+                        break
+                while pending:
+                    done, _ = concurrent.futures.wait(
+                        pending, return_when=concurrent.futures.FIRST_COMPLETED
+                    )
+                    for future in done:
+                        size = pending.pop(future)
+                        processed += size
+                        try:
+                            v = future.result()
+                        except Exception as exc:
+                            logging.warning("sing-box batch failed with an internal error: %s", exc)
+                            v = []
+                        verified.extend(v)
+                        hy2_verified = len([n for n in verified if n.get("proto") in ("hy2", "hysteria2")])
+                        logging.info(
+                            f"Hy2 check progress: checked {min(processed, len(hy2_candidates))} / {len(hy2_candidates)}, active {hy2_verified}"
+                        )
+                        if max_hy2_verified > 0 and hy2_verified >= max_hy2_verified:
+                            stop = True
+                    if stop:
+                        for future in list(pending):
+                            future.cancel()
+                        break
+                    while len(pending) < concurrency and submit_next_hy2():
+                        pass
+        hy2_total = len([n for n in verified if n.get("proto") in ("hy2", "hysteria2")])
+        logging.info(f"Hysteria 2 verification complete: {hy2_total} active nodes!")
     elif hy2_candidates:
         logging.warning("sing-box unavailable; Hysteria 2 nodes are skipped rather than marked alive by UDP probes.")
 
     # 2. Check VLESS / Trojan / VMess / SS with Xray
     if other_candidates and xray_ready:
         logging.info(f"Testing {len(other_candidates)} VLESS/Trojan/VMess nodes with Xray-core...")
-        for start_idx in range(0, len(other_candidates), batch_size):
+        batches = [
+            other_candidates[i : i + batch_size]
+            for i in range(0, len(other_candidates), batch_size)
+        ]
+        concurrency = _deep_concurrency(len(batches))
+        processed = 0
+        stop = False
+        if concurrency <= 1:
+            for batch in batches:
+                if len(verified) >= max_verified:
+                    logging.info(f"Reached target of {max_verified} deeply verified working nodes.")
+                    break
+                base_port = _allocate_base_port("xray", len(batch), 11000)
+                v = test_xray_batch(batch, base_port=base_port)
+                verified.extend(v)
+                processed += len(batch)
+                logging.info(f"Deep check progress: verified {len(verified)} working nodes so far (checked {min(processed, len(other_candidates))} / {len(other_candidates)})...")
+        else:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as executor:
+                pending = {}
+                iterator = iter(batches)
+
+                def submit_next_xray() -> bool:
+                    if stop or len(verified) >= max_verified:
+                        return False
+                    try:
+                        batch = next(iterator)
+                    except StopIteration:
+                        return False
+                    base_port = _allocate_base_port("xray", len(batch), 11000)
+                    future = executor.submit(test_xray_batch, batch, base_port)
+                    pending[future] = len(batch)
+                    return True
+
+                for _ in range(concurrency):
+                    if not submit_next_xray():
+                        break
+                while pending:
+                    done, _ = concurrent.futures.wait(
+                        pending, return_when=concurrent.futures.FIRST_COMPLETED
+                    )
+                    for future in done:
+                        size = pending.pop(future)
+                        processed += size
+                        try:
+                            v = future.result()
+                        except Exception as exc:
+                            logging.warning("Xray batch failed with an internal error: %s", exc)
+                            v = []
+                        verified.extend(v)
+                        logging.info(f"Deep check progress: verified {len(verified)} working nodes so far (checked {min(processed, len(other_candidates))} / {len(other_candidates)})...")
+                        if len(verified) >= max_verified:
+                            stop = True
+                    if stop:
+                        for future in list(pending):
+                            future.cancel()
+                        break
+                    while len(pending) < concurrency and submit_next_xray():
+                        pass
             if len(verified) >= max_verified:
                 logging.info(f"Reached target of {max_verified} deeply verified working nodes.")
-                break
-            
-            batch = other_candidates[start_idx : start_idx + batch_size]
-            base_port = 11100 + (start_idx % 500)
-            v = test_xray_batch(batch, base_port=base_port)
-            verified.extend(v)
-            logging.info(f"Deep check progress: verified {len(verified)} working nodes so far (checked {start_idx + len(batch)} / {len(other_candidates)})...")
     elif other_candidates:
         logging.warning("Xray-core unavailable; non-Hysteria nodes are skipped rather than published unverified.")
 

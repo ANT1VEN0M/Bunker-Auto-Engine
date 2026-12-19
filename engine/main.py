@@ -114,7 +114,20 @@ def run_pipeline() -> bool:
 
     # 6. Pre-Filter Health & Ping (TCP / UDP level)
     stage_started = time.perf_counter()
-    alive = check_all_nodes(nodes_to_check, max_workers=160, timeout=2.0, metrics=metrics)
+    try:
+        precheck_workers = max(1, int(os.environ.get("BUNKER_PRECHECK_WORKERS", "256") or 256))
+    except ValueError:
+        precheck_workers = 256
+    try:
+        precheck_timeout = max(0.2, float(os.environ.get("BUNKER_PRECHECK_TIMEOUT", "1.5") or 1.5))
+    except ValueError:
+        precheck_timeout = 1.5
+    alive = check_all_nodes(
+        nodes_to_check,
+        max_workers=precheck_workers,
+        timeout=precheck_timeout,
+        metrics=metrics,
+    )
     precheck_elapsed = time.perf_counter() - stage_started
     metrics.stage("precheck_wall", precheck_elapsed, len(nodes_to_check))
     logging.info(f"Stage timing: precheck completed in {precheck_elapsed:.2f}s.")
