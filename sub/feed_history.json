@@ -105,6 +105,23 @@
         "tg": 16,
         "youtube": 60
       }
+    },
+    {
+      "generated_at": "2026-12-19T23:08:00.026421+00:00",
+      "counts": {
+        "bs": 6,
+        "discord": 73,
+        "factory": 6,
+        "fast": 73,
+        "gold": 40,
+        "mix": 73,
+        "protocols/hy2": 38,
+        "protocols/trojan": 0,
+        "protocols/vless": 35,
+        "protocols/vmess": 0,
+        "tg": 13,
+        "youtube": 60
+      }
     }
   ]
 }
