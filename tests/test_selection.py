@@ -27,6 +27,40 @@ class SelectionTests(unittest.TestCase):
         selected = select_balanced_nodes(configs, max_total=100000)
         self.assertEqual(len(selected), 4000)
 
+    def test_keeps_more_than_600_hy2_candidates(self):
+        configs = [
+            {"proto": "hy2", "raw": f"hy2://node{i}", "fingerprint": f"h{i}"}
+            for i in range(1500)
+        ] + [
+            {"proto": "vless", "raw": f"vless://node{i}?security=reality", "fingerprint": f"v{i}"}
+            for i in range(5000)
+        ]
+        selected = select_balanced_nodes(configs, max_total=100000)
+        hy2_count = sum(1 for node in selected if node["proto"] == "hy2")
+        self.assertEqual(hy2_count, 1500)
+        self.assertEqual(len(selected), 6500)
+
+    def test_round_robin_shares_small_budget_between_protocols(self):
+        configs = [
+            {"proto": "hy2", "raw": f"hy2://node{i}", "fingerprint": f"h{i}"}
+            for i in range(100)
+        ] + [
+            {"proto": "vless", "raw": f"vless://node{i}?security=reality", "fingerprint": f"v{i}"}
+            for i in range(1000)
+        ]
+        selected = select_balanced_nodes(configs, max_total=100)
+        hy2_count = sum(1 for node in selected if node["proto"] == "hy2")
+        self.assertEqual(len(selected), 100)
+        self.assertGreaterEqual(hy2_count, 45)
+
+    def test_default_budget_caps_at_100k(self):
+        configs = [
+            {"proto": "vless", "raw": f"vless://node{i}?security=reality", "fingerprint": f"v{i}"}
+            for i in range(100001)
+        ]
+        selected = select_balanced_nodes(configs)
+        self.assertEqual(len(selected), 100000)
+
 
 if __name__ == "__main__":
     unittest.main()
