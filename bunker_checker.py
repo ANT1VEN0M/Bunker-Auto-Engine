@@ -7,13 +7,13 @@ BUNKER_CHECKER.py — монолит: массовая проверка share-с
 
 * читает входной файл построчно (никогда не загружает его целиком);
 * убирает дубликаты по BLAKE2b-128 без хранения самих ссылок;
-* разбирает VLESS/VMess/Trojan/SS/Hysteria2 и отправляет неподдерживаемые
-  конструкции в отчёт, а не в тишину;
+* разбирает VLESS/VMess/Trojan/Hysteria2 и отправляет неподдерживаемые
+  конструкции в отчёт, а не в тишину; Shadowsocks (ss://) не принимается;
 * запускает асинхронный пул воркеров, каждый из которых проверяет батч
   (10–200 конфигов) одним процессом Xray через локальные SOCKS5-порты;
-* кэш живых конфигов (temp/BUNKER_CHECKER/cache.txt) — память между прогонами:
+* кэш живых конфигов (Download/temp/BUNKER_CHECKER/cache.txt) — память между прогонами:
   живой не проверяется заново без нужды, транзиентные смерти кэш не трогают;
-* skip-лист стабильно мёртвых (temp/BUNKER_CHECKER/dead.txt) — работает в
+* skip-лист стабильно мёртвых (Download/temp/BUNKER_CHECKER/dead.txt) — работает в
   циклических режимах (--pipe, --watch): N циклов подряд с одной и той же
   устойчивой причиной — конфиг архивируется; таймауты и сетевые сбои
   счётчик не двигают;
@@ -24,7 +24,7 @@ BUNKER_CHECKER.py — монолит: массовая проверка share-с
   Cloudflare), каскад, флаг-эмодзи; pass.txt пишется ТОЛЬКО после того,
   как страна определена и имя добавлено;
 * отчёты по умолчанию выключены (reports_enabled), лог всегда ведётся в
-  logs/BUNKER_CHECKER/checker.log;
+  Download/logs/BUNKER_CHECKER/checker.log;
 * при завершении убивает дочерние процессы и удаляет временные JSON.
 
 Режимы: --once (один прогон), --watch (слежение за файлом), --pipe
@@ -36,7 +36,10 @@ SOCKS5 CONNECT -> HTTP-ответ. Запуск Xray, ожидание порт�
 
 Пример::
 
-    python BUNKER_CHECKER.py --input temp/prefilter.txt --output temp/pass.txt
+    python BUNKER_CHECKER.py --input prefilter.txt --output pass.txt
+
+Все результаты и служебные файлы сохраняются в папку загрузок Download
+(на Android/Termux — Download в общей памяти, на Linux — ~/Downloads).
 """
 
 from __future__ import annotations
@@ -90,18 +93,79 @@ except ImportError:  # pragma: no cover
 # ══════════════════════════════════════════════════════════════════════════════
 
 BASE_DIR = Path(__file__).resolve().parent
-TEMP_DIR = BASE_DIR / "temp"
+
+
+def _detect_download_dir() -> Path:
+    """Возвращает папку загрузок: Android/Termux Download, затем ~/Downloads.
+
+    На Android/Termux это ``~/storage/downloads`` (симлинк на
+    ``/storage/emulated/0/Download``) или ``/sdcard/Download``. Переменная
+    окружения ``BUNKER_DOWNLOAD_DIR`` позволяет задать папку вручную.
+    """
+    override = os.environ.get("BUNKER_DOWNLOAD_DIR", "").strip()
+    if override:
+        path = Path(override).expanduser()
+        try:
+            path.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
+        return path.resolve()
+
+    home = Path.home()
+    candidates = (
+        home / "storage" / "downloads",          # Termux: ~/storage/downloads
+        Path("/storage/emulated/0/Download"),    # Android shared storage
+        Path("/sdcard/Download"),                # старые Android / proot
+        home / "Downloads",                      # Linux / proot Ubuntu
+        home / "Download",
+    )
+    for candidate in candidates:
+        try:
+            if candidate.is_dir() and os.access(candidate, os.W_OK):
+                return candidate.resolve()
+        except OSError:
+            continue
+
+    is_android = (
+        sys.platform.startswith("android")
+        or "ANDROID_ROOT" in os.environ
+        or "ANDROID_DATA" in os.environ
+        or "com.termux" in os.environ.get("PREFIX", "")
+        or Path("/data/data/com.termux").is_dir()
+    )
+    if is_android:
+        for candidate in (Path("/storage/emulated/0/Download"), Path("/sdcard/Download")):
+            try:
+                candidate.mkdir(parents=True, exist_ok=True)
+                if os.access(candidate, os.W_OK):
+                    return candidate.resolve()
+            except OSError:
+                continue
+
+    for candidate in (home / "Downloads", home / "Download", BASE_DIR / "Download"):
+        try:
+            candidate.mkdir(parents=True, exist_ok=True)
+            return candidate.resolve()
+        except OSError:
+            continue
+    return BASE_DIR
+
+
+# Все результаты и служебные файлы (pass.txt, temp, кэш, deadlist, логи, отчёты)
+# сохраняются в папке загрузок Download.
+DOWNLOAD_DIR = _detect_download_dir()
+TEMP_DIR = DOWNLOAD_DIR / "temp"
 APP_DIR = TEMP_DIR / "BUNKER_CHECKER"
 LEGACY_APP_DIR = TEMP_DIR / "Xray_Checker"
 SETTINGS_FILE = APP_DIR / "checker_settings.json"
 CACHE_FILE = APP_DIR / "cache.txt"
 DEAD_FILE = APP_DIR / "dead.txt"
 DEAD_META_FILE = APP_DIR / "dead_meta.json"
-LOG_DIR = BASE_DIR / "logs" / "BUNKER_CHECKER"
+LOG_DIR = DOWNLOAD_DIR / "logs" / "BUNKER_CHECKER"
 LOG_FILE = LOG_DIR / "checker.log"
 
 PROGRAM_NAME = "BUNKER CHECKER"
-PROGRAM_VERSION = "1.1.0"
+PROGRAM_VERSION = "1.2.0"
 
 DEFAULT_TARGET_URL = "http://cp.cloudflare.com/generate_204"
 
@@ -140,8 +204,8 @@ log = logging.getLogger("xray_checker")
 
 
 def ensure_dirs() -> None:
-    """Создаёт служебные каталоги (temp, temp/BUNKER_CHECKER)."""
-    for d in (TEMP_DIR, APP_DIR):
+    """Создаёт служебные каталоги (Download, temp, temp/BUNKER_CHECKER, logs)."""
+    for d in (DOWNLOAD_DIR, TEMP_DIR, APP_DIR, LOG_DIR):
         try:
             d.mkdir(parents=True, exist_ok=True)
         except OSError:
@@ -419,17 +483,20 @@ class Category:
 CATEGORIES = (
     Category("Пути и файлы", (
         Param("in_path", "Входной файл", "str",
-              hint="Файл со ссылками на проверку (vless://, ss://, trojan:// …), "
-                   "по одной в строке. Сюда же смотрят конвейер и слежение; "
-                   "обычно сюда пишет Prefilter/Cleaner."),
+              hint="Файл со ссылками на проверку (vless://, trojan://, "
+                   "hysteria2:// …), по одной в строке. Shadowsocks (ss://) "
+                   "не принимается. Относительный путь считается от папки "
+                   "Download."),
         Param("out_path", "Выходной файл (pass.txt)", "str",
-              hint="Куда пишутся ЖИВЫЕ конфиги. Внимание: при включённом "
-                   "'Очищать выход при старте' файл затирается в начале "
-                   "каждого прогона. Записывается только после определения "
-                   "страны (если гео включено)."),
+              hint="Куда пишутся ЖИВЫЕ конфиги (по умолчанию pass.txt в "
+                   "папке Download). Внимание: при включённом 'Очищать выход "
+                   "при старте' файл затирается в начале каждого прогона. "
+                   "Записывается только после определения страны (если гео "
+                   "включено)."),
         Param("core_path", "Путь к Xray (пусто — bin/)", "str",
-              hint="Путь к своему xray.exe. Пусто — ядро берётся из bin\\ "
-                   "рядом со скриптом и при необходимости скачивается/"
+              hint="Путь к своему xray.exe. Пусто — ядро берётся из bin/ "
+                   "рядом со скриптом (на Android общая папка Download обычно "
+                   "не исполняемая) и при необходимости скачивается/"
                    "обновляется автоматически."),
     )),
     Category("Ядро Xray", (
@@ -503,12 +570,12 @@ CATEGORIES = (
                    "запущенными ядрами Xray (МБ)."),
         Param("show_protocol_stats", "Статистика протоколов", "bool",
               hint="Показывать в прогресс-баре и итогах разбивку живых по "
-                   "протоколам: VLESS, SS, Trojan, Hy2, VMess."),
+                   "протоколам: VLESS, Trojan, Hy2, VMess."),
     )),
     Category("Поведение и результаты", (
         Param("sort_passed", "Сортировать по протоколам", "bool",
               hint="Сортировать живые в выходном файле по протоколам: "
-                   "vless, vmess, trojan, ss, hysteria2. Сортировка выполняется "
+                   "vless, vmess, trojan, hysteria2. Сортировка выполняется "
                    "в конце прогона/цикла."),
         Param("overwrite_out", "Очищать выход при старте", "bool",
               hint="Затирать выходной файл в начале прогона. Выключите, "
@@ -576,8 +643,8 @@ CATEGORIES = (
                    "checker.log пишется всегда независимо от этой опции."),
         Param("reports_dir", "Папка отчётов", "str",
               hint="Куда класть report.json/results.jsonl/rejected.txt при "
-                   "включённых отчётах. По умолчанию logs/BUNKER_CHECKER рядом "
-                   "со скриптом."),
+                   "включённых отчётах. По умолчанию logs/BUNKER_CHECKER "
+                   "внутри папки Download."),
     )),
     Category("Конвейер", (
         Param("pipe_rest_minutes", "Отдых, мин", "float", 0.0, 1440.0,
@@ -615,7 +682,7 @@ CATEGORIES = (
 ALL_PARAMS = {p.key: p for cat in CATEGORIES for p in cat.params}
 
 DEFAULT_SETTINGS = {
-    "in_path": "temp/prefilter.txt", "out_path": "temp/pass.txt",
+    "in_path": "prefilter.txt", "out_path": "pass.txt",
     "core_path": "",
     "auto_update_core": True,
     "workers": 3, "batch_size": 200, "timeout": 8.0, "startup_timeout": 20,
@@ -732,14 +799,15 @@ def sigint_restore():
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 5. ПАРСЕР share-ссылок (бывший proxy_parser.py — перенесён без изменений)
+# 5. ПАРСЕР share-ссылок
 # ══════════════════════════════════════════════════════════════════════════════
 # Разбор не выполняет сетевых операций и не зависит от asyncio. Каждая
 # функция parse_* возвращает ParsedConfig с готовым outbound для JSON-конфига
-# Xray. Поддерживаются схемы: vless, vmess, trojan, ss, hysteria2/hy2.
-# Неподдерживаемые конструкции (TUIC, SIP003-плагины Shadowsocks, удалённый из
-# Xray 26 HTTP/2-транспорт, шифр none) помечаются UnsupportedConfig, а не
-# молча пропускаются.
+# Xray. Поддерживаются схемы: vless, vmess, trojan, hysteria2/hy2.
+# Shadowsocks (ss://) полностью исключён и отклоняется как неподдерживаемая
+# схема без разбора. Неподдерживаемые конструкции (TUIC, удалённый из Xray 26
+# HTTP/2-транспорт, шифр none) помечаются UnsupportedConfig, а не молча
+# пропускаются.
 
 # Транспорты, которые умеет Xray 26.x. Старое имя "tcp" маппится в "raw".
 _TRANSPORTS = {
@@ -765,26 +833,6 @@ _REMOVED_TRANSPORTS = {"http", "h2", "h2c", "quic"}
 _FINGERPRINTS = {
     "chrome", "firefox", "safari", "ios", "android", "edge", "360", "qq",
     "random", "randomized", "unsafe",
-}
-
-# Методы Shadowsocks, которые поддерживает Xray 26.x.
-_SS_METHODS = {
-    "2022-blake3-aes-128-gcm",
-    "2022-blake3-aes-256-gcm",
-    "2022-blake3-chacha20-poly1305",
-    "aes-128-gcm",
-    "aes-256-gcm",
-    "chacha20-poly1305",
-    "chacha20-ietf-poly1305",
-    "xchacha20-poly1305",
-    "xchacha20-ietf-poly1305",
-}
-
-# Длины PSK для Shadowsocks 2022.
-_SS_2022_KEYLEN = {
-    "2022-blake3-aes-128-gcm": 16,
-    "2022-blake3-aes-256-gcm": 32,
-    "2022-blake3-chacha20-poly1305": 32,
 }
 
 _VMESS_SECURITY = {"auto", "aes-128-gcm", "chacha20-poly1305", "none"}
@@ -901,38 +949,6 @@ def _host_port(split_result, *, default_port: int | None = None) -> tuple[str, i
         if default_port is None:
             raise ConfigError("missing_port")
         port = default_port
-    if not 1 <= port <= 65535:
-        raise ConfigError("bad_port")
-    return host, port
-
-
-def _split_host_port(value: str, *, default_port: int | None = None) -> tuple[str, int]:
-    """Разбирает ``host:port``, включая ``[IPv6]:port`` (для legacy SS)."""
-    value = value.strip()
-    if value.startswith("["):
-        end = value.find("]")
-        if end < 0:
-            raise ConfigError("bad_ipv6")
-        host = value[1:end]
-        rest = value[end + 1 :]
-        if rest.startswith(":"):
-            rest = rest[1:]
-        port_text = rest
-    else:
-        host, sep, port_text = value.rpartition(":")
-        if not sep:
-            host, port_text = value, ""
-    if not host:
-        raise ConfigError("missing_host")
-    if port_text == "":
-        if default_port is None:
-            raise ConfigError("missing_port")
-        port = default_port
-    else:
-        try:
-            port = int(port_text)
-        except ValueError as exc:
-            raise ConfigError("bad_port") from exc
     if not 1 <= port <= 65535:
         raise ConfigError("bad_port")
     return host, port
@@ -1629,133 +1645,6 @@ def parse_vmess(uri: str) -> ParsedConfig:
 
 
 # ---------------------------------------------------------------------------
-# Shadowsocks
-# ---------------------------------------------------------------------------
-
-def _decode_ss_credentials(userinfo: str) -> tuple[str, str]:
-    """Декодирует SIP002 userinfo ``base64(method:password)``.
-
-    Поддерживается и редко встречающийся незакодированный вариант
-    ``method:password``. Пароль может содержать ``:`` — делим только по
-    первому двоеточию.
-    """
-    raw = unquote(userinfo).strip()
-    if not raw:
-        raise ConfigError("ss_missing_credentials")
-
-    decoded: str | None = None
-    try:
-        candidate = b64decode_any(raw).decode("utf-8")
-        if ":" in candidate:
-            decoded = candidate
-    except (ConfigError, UnicodeDecodeError):
-        decoded = None
-
-    if decoded is None:
-        if ":" in raw:
-            decoded = raw
-        else:
-            raise ConfigError("ss_bad_credentials")
-
-    method, _, password = decoded.partition(":")
-    method = method.strip().lower()
-    if not method:
-        raise ConfigError("ss_missing_method")
-    if not password:
-        raise ConfigError("ss_missing_password")
-    if method.startswith("2022-"):
-        # Встречаются ссылки, где base64-ключ SS2022 дополнительно
-        # URL-кодирован (%2B/%3D). Xray ждёт уже раскодированный ключ.
-        password = unquote(password)
-    return method, password
-
-
-def parse_ss(uri: str) -> ParsedConfig:
-    """Shadowsocks SIP002 и legacy-формат.
-
-    SIP002: ``ss://base64(method:password)@host:port?plugin=...#name``.
-    Legacy: ``ss://base64(method:password@host:port)#name``.
-    """
-    split_result, q = _common_query(uri)
-    plugin = q.get("plugin", "").strip()
-    if plugin:
-        # Xray-core не реализует SIP003-плагины (obfs-local, v2ray-plugin).
-        # Проверять такой конфиг без плагина означало бы ложный результат.
-        raise UnsupportedConfig("ss_plugin_not_supported_by_xray", plugin.split(";")[0])
-
-    userinfo = _raw_userinfo(split_result)
-    host = split_result.hostname
-    port: int | None
-    try:
-        port = split_result.port
-    except ValueError as exc:
-        raise ConfigError("bad_port") from exc
-
-    if userinfo and host:
-        method, password = _decode_ss_credentials(userinfo)
-        if port is None:
-            raise ConfigError("missing_port")
-    else:
-        # Legacy: весь body — base64 от "method:password@host:port".
-        body = uri[5:].split("#", 1)[0].split("?", 1)[0]
-        try:
-            decoded = b64decode_any(body).decode("utf-8")
-        except UnicodeDecodeError as exc:
-            raise ConfigError("ss_bad_legacy_base64") from exc
-        match = re.match(r"^(?P<method>[^:]+):(?P<password>.+)@(?P<hostport>.+)$", decoded)
-        if not match:
-            raise ConfigError("ss_bad_legacy_base64")
-        method = match.group("method").strip().lower()
-        password = match.group("password")
-        host, port = _split_host_port(match.group("hostport"))
-        if not password:
-            raise ConfigError("ss_missing_password")
-
-    if method == "none":
-        # Xray 26 отвергает cipher "none" ("unknown cipher method: none").
-        raise UnsupportedConfig("ss_none_cipher_not_supported")
-    if method not in _SS_METHODS:
-        raise UnsupportedConfig("ss_cipher_unsupported", method)
-
-    if method in _SS_2022_KEYLEN:
-        # Shadowsocks 2022 допускает multi-user формат
-        # password = "server_psk:user_psk" (двоеточие внутри PSK-строки).
-        # Xray принимает обе формы, поэтому проверяем каждую часть.
-        expected = _SS_2022_KEYLEN[method]
-        for part in password.split(":"):
-            if not part:
-                raise ConfigError("ss_2022_bad_key")
-            try:
-                key = b64decode_any(part)
-            except ConfigError as exc:
-                raise ConfigError("ss_2022_bad_key") from exc
-            if len(key) != expected:
-                raise ConfigError(
-                    "ss_2022_bad_key_length",
-                    f"{len(key)} != {expected}",
-                )
-
-    if not 1 <= int(port) <= 65535:
-        raise ConfigError("bad_port")
-
-    return ParsedConfig(
-        scheme="ss",
-        outbound={
-            "protocol": "shadowsocks",
-            "settings": {
-                "address": host,
-                "port": int(port),
-                "method": method,
-                "password": password,
-            },
-            "streamSettings": {"method": "raw"},
-        },
-        host=host,
-        port=int(port),
-    )
-
-
-# ---------------------------------------------------------------------------
 # Hysteria2
 # ---------------------------------------------------------------------------
 
@@ -1895,6 +1784,7 @@ def parse_uri(uri: str) -> ParsedConfig:
 
     Бросает :class:`ConfigError` / :class:`UnsupportedConfig`; вызывающая
     сторона обязана обработать ошибку на уровне строки, не роняя батч.
+    Shadowsocks (ss://, shadowsocks://) отклоняется без разбора.
     """
     value = uri.strip()
     if not value:
@@ -1910,8 +1800,9 @@ def parse_uri(uri: str) -> ParsedConfig:
         return parse_vmess(value)
     if scheme == "trojan":
         return parse_trojan(value)
-    if scheme == "ss":
-        return parse_ss(value)
+    if scheme in {"ss", "shadowsocks"}:
+        # Shadowsocks полностью исключён: не разбираем и не принимаем.
+        raise UnsupportedConfig("scheme_shadowsocks_not_supported")
     if scheme in {"hysteria2", "hy2"}:
         return parse_hysteria2(value)
     if scheme == "tuic":
@@ -3147,7 +3038,7 @@ class CacheStore:
             return 0
         for raw in text.splitlines():
             line = raw.strip()
-            if not line:
+            if not line or _is_shadowsocks_uri(line):
                 continue
             h = _blake2b_128(line)
             if h in self._lines:
@@ -3311,7 +3202,7 @@ class DeadList:
             text = ""
         for raw in text.splitlines():
             line = raw.strip()
-            if not line:
+            if not line or _is_shadowsocks_uri(line):
                 continue
             h = _blake2b_128(line)
             if h in self._dead:
@@ -3868,7 +3759,7 @@ def rename(link, remark):
             # Если нестандартный VMess не удалось разобрать для имени,
             # используем обычное переименование URI-фрагмента.
             pass
-    # Для VLESS/Trojan/SS/Hy2 имя хранится во внешнем фрагменте.
+    # Для VLESS/Trojan/Hy2 имя хранится во внешнем фрагменте.
     return f"{base}#{quote(remark, safe='')}"
 
 
@@ -4015,7 +3906,7 @@ async def geo_enrich(
 # 11. ПРОГРЕСС И СТАТИСТИКА
 # ══════════════════════════════════════════════════════════════════════════════
 
-PROTO_LABELS = (("vless", "VLESS"), ("ss", "SS"), ("trojan", "Trojan"),
+PROTO_LABELS = (("vless", "VLESS"), ("trojan", "Trojan"),
                 ("hysteria2", "Hy2"), ("vmess", "VMess"))
 
 
@@ -4048,13 +3939,16 @@ def _count_proto(d, raw):
     m = re.match(r"^([A-Za-z][A-Za-z0-9+.\-]*)://", str(raw).strip())
     if not m:
         return
-    sch = {"hy2": "hysteria2", "shadowsocks": "ss"}.get(
-        m.group(1).lower(), m.group(1).lower())
+    sch = m.group(1).lower()
+    if sch in {"ss", "shadowsocks"}:
+        return
+    if sch == "hy2":
+        sch = "hysteria2"
     d[sch] = d.get(sch, 0) + 1
 
 
 def _proto_line(console, d):
-    """'VLESS: N | SS: N | ...' только по живым, цвет интерфейса."""
+    """'VLESS: N | Trojan: N | ...' только по живым, цвет интерфейса."""
     if not d:
         return ""
     bits = []
@@ -4386,12 +4280,17 @@ def _safe_uri_for_tsv(uri: str) -> str:
     return uri.replace("\t", " ").replace("\r", " ").replace("\n", " ")
 
 
+def _is_shadowsocks_uri(line: str) -> bool:
+    """True для Shadowsocks-ссылки (ss://, shadowsocks://) — не принимаем."""
+    return _uri_scheme(line.strip()) in {"ss", "shadowsocks"}
+
+
 def sort_out(out_path: Path) -> None:
     """Сортирует pass.txt по протоколам (sort_passed, в конце прогона/цикла)."""
-    order = {"vless": 0, "vmess": 1, "trojan": 2, "ss": 3, "shadowsocks": 3,
-             "hysteria2": 4, "hy2": 4}
+    order = {"vless": 0, "vmess": 1, "trojan": 2, "hysteria2": 3, "hy2": 3}
     try:
-        done = [x for x in out_path.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()]
+        done = [x for x in out_path.read_text(encoding="utf-8", errors="replace").splitlines()
+                if x.strip() and not _is_shadowsocks_uri(x)]
         def speed_key(line):
             remark = ""
             base, _sep, fragment = line.partition("#")
@@ -4754,7 +4653,7 @@ class Session:
         self.cycle_history: list[dict[str, Any]] = []
 
 
-def _resolve_path(value: str | os.PathLike[str], base: Path = BASE_DIR) -> Path:
+def _resolve_path(value: str | os.PathLike[str], base: Path = DOWNLOAD_DIR) -> Path:
     path = Path(value).expanduser()
     if not path.is_absolute():
         path = base / path
@@ -5030,6 +4929,8 @@ async def feed_cache_and_input(
         for pos in range(0, len(lines), batch_size):
             chunk = []
             for line in lines[pos:pos + batch_size]:
+                if _is_shadowsocks_uri(line):
+                    continue
                 if deadlist is not None and deadlist.is_dead(line):
                     deadlist.skipped += 1
                     stats.counters["skipped_deadlist"] += 1
@@ -5164,6 +5065,7 @@ def _print_run_header(
     console.info(f"Ядро: {info.path}  ({info.version})")
     console.info(f"Вход: {in_path} ({total_input} ссылок)")
     console.info(f"Выход: {out_path}")
+    console.info(f"Папка Download: {DOWNLOAD_DIR}")
     console.info(f"Нагрузка: {settings.workers} × {settings.batch_size} = "
                  f"{settings.workers * settings.batch_size} параллельно")
     console.info(f"Тест: {settings.target_url}")
@@ -6443,8 +6345,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=PROGRAM_NAME,
         description=(
-            "🐈‍⬛ Бункер Кота: проверка URI-конфигов (VLESS/VMess/Trojan/SS/Hysteria2) через Xray-core "
-            "и сохраняет рабочие ссылки в pass.txt. Без аргументов — меню."
+            "🐈‍⬛ Бункер Кота: проверка URI-конфигов (VLESS/VMess/Trojan/Hysteria2) через Xray-core "
+            "и сохраняет рабочие ссылки в pass.txt (Shadowsocks не принимается). "
+            "Без аргументов — меню."
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
@@ -6473,7 +6376,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="отдых конвейера в минутах (0 — цикл завершается сразу после фазы A)")
     parser.add_argument("--menu", action="store_true", help="открыть меню")
     parser.add_argument("--reports-dir", default=None,
-                        help="куда класть отчёты при reports_enabled (по умолчанию logs/BUNKER_CHECKER)")
+                        help="куда класть отчёты при reports_enabled (по умолчанию logs/BUNKER_CHECKER в Download)")
     parser.add_argument("--quiet", action="store_true", help="тихий режим (только ошибки и финал)")
     parser.add_argument("--verbose", action="store_true", help="подробный лог (DEBUG)")
     parser.add_argument("--no-color", action="store_true", help="выключить цвета")
@@ -6510,6 +6413,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     session = Session()
     setup_logging(LOG_FILE, args.verbose)
     log.info("=== %s %s ===", PROGRAM_NAME, PROGRAM_VERSION)
+    log.info("папка Download: %s", DOWNLOAD_DIR)
 
     try:
         if args.parse_only:
