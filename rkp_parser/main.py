@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+import argparse, asyncio, base64, hashlib, ipaddress, json, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.parse, urllib.request, zipfile
+from dataclasses import dataclass, asdict
+from pathlib import Path
+from typing import Any
+try:
+    import yaml
+except ImportError:
+    yaml = None
+
+ROOT=Path(__file__).resolve().parent
+OUT=ROOT/"output"; CORES=ROOT/"cores"
+SCHEMES=("vless://","vmess://","trojan://","hysteria2://","hy2://")
+UA="Bunker-RKP-Parser/0.1"
+TEST_URL="https://www.gstatic.com/generate_204"
+
+def log(s): print(time.strftime("[%H:%M:%S]"),s,flush=True)
+def lines(path):
+    if not path.exists(): return []
+    return [x.strip() for x in path.read_text("utf-8",errors="ignore").splitlines() if x.strip() and not x.lstrip().startswith("#")]
+def http_get(url,timeout=12,limit=12_000_000):
+    req=urllib.request.Request(url,headers={"User-Agent":UA,"Accept":"*/*"})
+    with urllib.request.urlopen(req,timeout=timeout) as r: data=r.read(limit+1)
+    if len(data)>limit: raise ValueError("response exceeds size limit")
+    return data
+def decode_text(raw):
+    s=raw.decode("utf-8-sig",errors="replace").strip()
+    if not s: return ""
+    if "://" in "\n".join(s.splitlines()[:5]) or "proxies:" in s or '"outbounds"' in s: return s
+    compact=re.sub(r"\s+","",s)
+    if len(compact)>24 and re.fullmatch(r"[A-Za-z0-9+/=_-]+",compact):
+        try:
+            d=base64.b64decode(compact.replace("-","+").replace("_","/")+"="*(-len(compact)%4)).decode("utf-8",errors="replace").strip()
+            if "://" in d or "proxies:" in d or '"outbounds"' in d: return d
+        except Exception: pass
+    return s
+@dataclass
+class Node:
+    uri:str; protocol:str; host:str; port:int; name:str=""; country:str="??"; source:str=""; tcp_ms:int|None=None; engine:str=""; check_ms:int|None=None; status:str="new"
+    @property
+    def key(self):
+        base=self.uri.partition("#")[0]
+        try:
+            p=urllib.parse.urlsplit(base); q=urllib.parse.urlencode(sorted(urllib.parse.parse_qsl(p.query,keep_blank_values=True)))
+            base=urllib.parse.urlunsplit((p.scheme.lower(),p.netloc,p.path,q,""))
+        except Exception: pass
+        return hashlib.sha256(base.encode()).hexdigest()
+def vmess_fields(uri):
+    raw=uri.split("://",1)[1].split("#",1)[0]
+    obj=json.loads(base64.b64decode(raw+"="*(-len(raw)%4)))
+    host=str(obj.get("add") or obj.get("server") or ""); port=int(obj.get("port") or 0)
+    if not host or not 1<=port<=65535: raise ValueError("bad vmess endpoint")
+    return obj,host,port
+def parse_uri(uri,source=""):
+    uri=uri.strip().strip(" \t\r\n'\"<>,"); low=uri.lower()
+    if low.startswith(("ss://","shadowsocks://")) or not low.startswith(SCHEMES): return None
+    scheme=low.split("://",1)[0]; protocol="hysteria2" if scheme=="hy2" else scheme
+    try:
+        if scheme=="vmess":
+            obj,host,port=vmess_fields(uri); name=str(obj.get("ps") or "")
+        else:
+            p=urllib.parse.urlsplit(uri); host=p.hostname; port=p.port; name=urllib.parse.unquote(p.fragment or "")
+            if not host or not port: return None
+        return Node(uri,protocol,str(host),int(port),name=name,source=source) if 1<=int(port)<=65535 else None
+    except Exception: return None
+def extract_json(text):
+    try: root=json.loads(text)
+    except Exception: return []
+    found=[]
+    def walk(v):
+        if isinstance(v,dict):
+            proto=v.get("protocol")
+            if proto in ("vless","trojan"):
+                settings=v.get("settings") or {}; servers=settings.get("vnext") or settings.get("servers") or []
+                if servers:
+                    s=servers[0]; u=(s.get("users") or [{}])[0]
+                    if proto=="vless" and u.get("id"): found.append(f"vless://{u['id']}@{s.get('address')}:{s.get('port')}?encryption=none")
+                    if proto=="trojan" and u.get("password"): found.append(f"trojan://{urllib.parse.quote(str(u['password']),safe='')}@{s.get('address')}:{s.get('port')}")
+            for x in v.values(): walk(x)
+        elif isinstance(v,list):
+            for x in v: walk(x)
+    walk(root); return found
+def extract_nodes(text,source):
+    text=decode_text(text); candidates=[]
+    candidates += [x.strip() for x in text.splitlines() if x.strip().lower().startswith(SCHEMES)]
+    candidates += re.findall(r"(?i)(?:vless|vmess|trojan|hysteria2|hy2|ss)://[^\s<>\"']+",text)
+    candidates += extract_json(text)
+    if yaml and ("proxies:" in text or "proxy-providers:" in text):
+        try:
+            doc=yaml.safe_load(text); proxies=doc.get("proxies",[]) if isinstance(doc,dict) else []
+            for x in proxies if isinstance(proxies,list) else []:
+                if not isinstance(x,dict): continue
+                typ=str(x.get("type","")).lower(); host=x.get("server"); port=x.get("port")
+                if typ=="ss": continue
+                if typ=="vless":
+                    q={"encryption":"none","type":x.get("network","tcp")}
+                    if x.get("tls"): q["security"]="tls"
+                    candidates.append(f"vless://{x.get('uuid')}@{host}:{port}?{urllib.parse.urlencode(q)}")
+                elif typ=="trojan": candidates.append(f"trojan://{urllib.parse.quote(str(x.get('password','')),safe='')}@{host}:{port}")
+                elif typ=="hysteria2": candidates.append(f"hysteria2://{urllib.parse.quote(str(x.get('password','')),safe='')}@{host}:{port}")
+        except Exception: pass
+    found={}; 
+    for u in candidates:
+        n=parse_uri(u,source)
+        if n: found.setdefault(n.key,n)
+    return list(found.values())
+async def fetch_source(url,sem):
+    async with sem:
+        try: return url,decode_text(await asyncio.to_thread(http_get,url))
+        except Exception as e: log(f"[SOURCE FAIL] {url}: {e}"); return url,""
+async def collect_sources():
+    urls=list(dict.fromkeys(lines(ROOT/"sources.txt")+lines(ROOT/"tg.txt")))
+    sem=asyncio.Semaphore(12); log(f"Источников: {len(urls)}")
+    fetched=await asyncio.gather(*(fetch_source(u,sem) for u in urls if u.startswith(("http://","https://"))))
+    nodes=[]
+    for url,text in fetched: nodes.extend(extract_nodes(text,url))
+    manual=ROOT/"my_configs.txt"
+    if manual.exists(): nodes.extend(extract_nodes(manual.read_text("utf-8",errors="ignore"),"my_configs.txt"))
+    unique={}
+    for n in nodes: unique.setdefault(n.key,n)
+    log(f"Собрано: {len(nodes)} | уникальных: {len(unique)}")
+    return list(unique.values())
+def apply_filters(nodes):
+    blocked=[x.lower() for x in lines(ROOT/"blacklist.txt")]; allowed=[x.lower() for x in lines(ROOT/"whitelist.txt")]
+    out=[]
+    for n in nodes:
+        h=n.host.lower()
+        if any(x in h for x in blocked): continue
+        if allowed and not any(x in h for x in allowed): continue
+        out.append(n)
+    return out
+def tcp_probe(n,timeout):
+    try:
+        t=time.perf_counter()
+        with socket.create_connection((n.host,n.port),timeout=timeout): return int((time.perf_counter()-t)*1000)
+    except Exception: return None
+async def tcp_filter(nodes,workers,timeout):
+    sem=asyncio.Semaphore(workers)
+    async def one(n):
+        async with sem: return n,await asyncio.to_thread(tcp_probe,n,timeout)
+    pairs=await asyncio.gather(*(one(n) for n in nodes)); good=[]
+    for n,ms in pairs:
+        n.tcp_ms=ms
+        if ms is not None: good.append(n)
+    log(f"TCP: {len(good)}/{len(nodes)} доступно"); return good
+def core_path(name):
+    for p in (CORES/name,Path(shutil.which(name) or "/nonexistent")):
+        if p.exists() and os.access(p,os.X_OK): return str(p)
+    return None
+def xray_outbound(n):
+    p=urllib.parse.urlsplit(n.uri); q=urllib.parse.parse_qs(p.query); sec=(q.get("security") or ["none"])[0]; net=(q.get("type") or ["tcp"])[0]
+    stream={"network":net}
+    if sec in ("tls","reality"):
+        server=(q.get("sni") or [n.host])[0]; fp=(q.get("fp") or ["chrome"])[0]
+        if sec=="reality":
+            stream["security"]="reality"; stream["realitySettings"]={"serverName":server,"fingerprint":fp,"publicKey":(q.get("pbk") or [""])[0],"shortId":(q.get("sid") or [""])[0],"spiderX":(q.get("spx") or ["/"])[0]}
+        else:
+            stream["security"]="tls"; stream["tlsSettings"]={"serverName":server,"fingerprint":fp}
+            if q.get("alpn"): stream["tlsSettings"]["alpn"]=(q["alpn"][0]).split(",")
+    if net=="ws": stream["wsSettings"]={"path":(q.get("path") or ["/"])[0],"headers":{"Host":(q.get("host") or [""])[0]}}
+    elif net=="grpc": stream["grpcSettings"]={"serviceName":(q.get("serviceName") or [""])[0]}
+    elif net in ("httpupgrade","xhttp"): stream["httpupgradeSettings" if net=="httpupgrade" else "xhttpSettings"]={"path":(q.get("path") or ["/"])[0],"host":(q.get("host") or [""])[0]}
+    if n.protocol=="vless":
+        u={"id":urllib.parse.unquote(p.username or ""),"encryption":"none"}
+        if q.get("flow"): u["flow"]=q["flow"][0]
+        return {"tag":"proxy","protocol":"vless","settings":{"vnext":[{"address":n.host,"port":n.port,"users":[u]}]},"streamSettings":stream}
+    if n.protocol=="trojan": return {"tag":"proxy","protocol":"trojan","settings":{"servers":[{"address":n.host,"port":n.port,"password":urllib.parse.unquote(p.username or "")}]},"streamSettings":stream}
+    if n.protocol=="vmess":
+        obj,host,port=vmess_fields(n.uri)
+        return {"tag":"proxy","protocol":"vmess","settings":{"vnext":[{"address":host,"port":port,"users":[{"id":str(obj.get("id","")),"alterId":int(obj.get("aid",0)),"security":str(obj.get("scy","auto"))}]}]},"streamSettings":stream}
+    raise ValueError("Xray does not support this protocol")
+def mihomo_proxy(n):
+    p=urllib.parse.urlsplit(n.uri); q=urllib.parse.parse_qs(p.query)
+    d={"name":"bunker-node","type":n.protocol,"server":n.host,"port":n.port}
+    if n.protocol=="vless":
+        d.update({"uuid":urllib.parse.unquote(p.username or ""),"network":(q.get("type") or ["tcp"])[0],"tls":(q.get("security") or ["none"])[0] in ("tls","reality"),"client-fingerprint":(q.get("fp") or ["chrome"])[0]})
+        if (q.get("security") or [""])[0]=="reality": d["reality-opts"]={"public-key":(q.get("pbk") or [""])[0],"short-id":(q.get("sid") or [""])[0]}
+    elif n.protocol=="vmess":
+        o,_,_=vmess_fields(n.uri); d.update({"uuid":str(o.get("id","")),"alterId":int(o.get("aid",0)),"cipher":str(o.get("scy","auto")),"network":str(o.get("net","tcp")),"tls":str(o.get("tls","")).lower()=="tls"})
+    elif n.protocol=="trojan":
+        d.update({"password":urllib.parse.unquote(p.username or ""),"sni":(q.get("sni") or [n.host])[0],"skip-cert-verify":(q.get("allowInsecure") or ["0"])[0] in ("1","true")})
+    elif n.protocol=="hysteria2":
+        d.update({"password":urllib.parse.unquote(p.username or ""),"sni":(q.get("sni") or [n.host])[0]})
+        if q.get("obfs"): d["obfs"]=q["obfs"][0]; d["obfs-password"]=(q.get("obfs-password") or [""])[0]
+    if n.protocol in ("vless","vmess") and d.get("tls"): d["servername"]=(q.get("sni") or [n.host])[0]
+    if d.get("network")=="ws": d["ws-opts"]={"path":(q.get("path") or ["/"])[0],"headers":{"Host":(q.get("host") or [n.host])[0]}}
+    elif d.get("network")=="grpc": d["grpc-opts"]={"grpc-service-name":(q.get("serviceName") or [""])[0]}
+    return d
+def curl_test(port,url,timeout):
+    cmd=["curl","-k","-L","-sS","-o","/dev/null","-w","%{http_code}","--connect-timeout",str(timeout),"--max-time",str(timeout), "--socks5-hostname",f"127.0.0.1:{port}",url]
+    try:
+        p=subprocess.run(cmd,capture_output=True,text=True,timeout=timeout+2)
+        return p.returncode==0 and p.stdout.strip() in ("200","204")
+    except Exception: return False
+def run_xray(n,core,timeout,port):
+    if n.protocol not in ("vless","vmess","trojan"): return None
+    with tempfile.TemporaryDirectory(prefix="bkr_xray_") as td:
+        cfg={"log":{"loglevel":"error"},"inbounds":[{"listen":"127.0.0.1","port":port,"protocol":"socks","tag":"socks-in","settings":{"udp":True}}],"outbounds":[xray_outbound(n),{"protocol":"freedom","tag":"direct"}]}
+        f=Path(td)/"config.json"; f.write_text(json.dumps(cfg),encoding="utf-8")
+        proc=subprocess.Popen([core,"run","-c",str(f)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        try:
+            end=time.time()+timeout; start=time.perf_counter()
+            while time.time()<end:
+                if proc.poll() is not None: return None
+                if curl_test(port,TEST_URL,3): return int((time.perf_counter()-start)*1000)
+                time.sleep(.25)
+            return None
+        finally:
+            proc.terminate()
+            try: proc.wait(timeout=2)
+            except subprocess.TimeoutExpired: proc.kill()
+def run_mihomo(n,core,timeout,api_port):
+    if yaml is None: raise RuntimeError("PyYAML missing: pip install -r rkp_parser/requirements.txt")
+    with tempfile.TemporaryDirectory(prefix="bkr_mihomo_") as td:
+        name="bunker-node"; cfg={"mixed-port":api_port+1000,"external-controller":f"127.0.0.1:{api_port}","secret":"","allow-lan":False,"mode":"rule","log-level":"error","proxies":[mihomo_proxy(n)],"proxy-groups":[{"name":"BUNKER","type":"select","proxies":[name]}],"rules":["MATCH,BUNKER"]}
+        f=Path(td)/"config.yaml"; f.write_text(yaml.safe_dump(cfg,allow_unicode=True,sort_keys=False),encoding="utf-8")
+        proc=subprocess.Popen([core,"-d",td,"-f",str(f)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        try:
+            end=time.time()+timeout; start=time.perf_counter()
+            while time.time()<end:
+                if proc.poll() is not None: return None
+                try:
+                    url=urllib.parse.quote(name,safe="")
+                    req=urllib.request.Request(f"http://127.0.0.1:{api_port}/proxies/{url}/delay?url={urllib.parse.quote(TEST_URL,safe='')}&timeout={timeout*1000}")
+                    with urllib.request.urlopen(req,timeout=2) as r: obj=json.loads(r.read().decode())
+                    if int(obj.get("delay",0))>0: return int((time.perf_counter()-start)*1000)
+                except Exception: time.sleep(.3)
+            return None
+        finally:
+            proc.terminate()
+            try: proc.wait(timeout=2)
+            except subprocess.TimeoutExpired: proc.kill()
+async def check_engine(nodes,engine,workers,timeout):
+    core=core_path(engine)
+    if not core: log(f"[{engine.upper()}] Ядро не найдено: установи его в rkp_parser/cores/{engine} или PATH"); return []
+    selected=[n for n in nodes if n.protocol in (("vless","vmess","trojan") if engine=="xray" else ("vless","vmess","trojan","hysteria2"))]
+    sem=asyncio.Semaphore(workers); good=[]; index=0
+    async def one(n):
+        nonlocal index
+        async with sem:
+            i=index; index+=1
+            try:
+                if engine=="xray": ms=await asyncio.to_thread(run_xray,n,core,timeout,17890+i)
+                else: ms=await asyncio.to_thread(run_mihomo,n,core,timeout,17891+i)
+                if ms is not None: n.engine=engine; n.check_ms=ms; n.status="working"; good.append(n)
+            except Exception as e: log(f"[{engine.upper()} ERROR] {n.host}: {e}")
+    await asyncio.gather(*(one(n) for n in selected))
+    good.sort(key=lambda n:(n.check_ms or 999999,n.tcp_ms or 999999))
+    log(f"[{engine.upper()}] Рабочих: {len(good)}/{len(selected)}"); return good
+def geo_lookup(host):
+    try: ip=str(ipaddress.ip_address(host))
+    except ValueError:
+        try: ip=socket.gethostbyname(host)
+        except Exception: return "??"
+    cache=OUT/"geo_cache.json"
+    try: data=json.loads(cache.read_text("utf-8")) if cache.exists() else {}
+    except Exception: data={}
+    if ip in data: return data[ip]
+    try:
+        req=urllib.request.Request(f"http://ip-api.com/json/{ip}?fields=status,countryCode",headers={"User-Agent":UA})
+        with urllib.request.urlopen(req,timeout=3) as r: obj=json.loads(r.read().decode())
+        code=obj.get("countryCode","??") if obj.get("status")=="success" else "??"
+    except Exception: code="??"
+    data[ip]=code
+    try: cache.write_text(json.dumps(data),encoding="utf-8")
+    except Exception: pass
+    return code
+def save(verified,xray,mihomo,failed):
+    OUT.mkdir(parents=True,exist_ok=True)
+    for name,items in (("all.txt",verified),("xray.txt",xray),("mihomo.txt",mihomo),("failed.txt",failed)):
+        (OUT/name).write_text("\n".join(n.uri for n in items)+("\n" if items else ""),encoding="utf-8")
+    report={"generated_at":time.strftime("%Y-%m-%dT%H:%M:%S%z"),"working_xray":len(xray),"working_mihomo":len(mihomo),"unique_working":len(verified),"results":[asdict(n) for n in verified+failed]}
+    (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+def install_cores():
+    CORES.mkdir(parents=True,exist_ok=True); arch=os.uname().machine.lower()
+    arm=arch in ("aarch64","arm64")
+    if not arm and arch not in ("x86_64","amd64"): raise RuntimeError(f"Unsupported CPU: {arch}")
+    assets=[("XTLS/Xray-core","android-arm64-v8a.zip" if arm else "linux-64.zip","xray"),("MetaCubeX/mihomo","mihomo-android-arm64-v8-v1" if arm else "mihomo-linux-amd64-v1","mihomo")]
+    for repo,pattern,binary in assets:
+        try:
+            rel=json.loads(http_get(f"https://api.github.com/repos/{repo}/releases/latest",20,2_000_000))
+            a=next((x for x in rel.get("assets",[]) if pattern in x.get("name","") and x["name"].endswith(".zip")),None)
+            if not a: log(f"[CORE] Архив {binary} не найден"); continue
+            zpath=CORES/(binary+".zip"); zpath.write_bytes(http_get(a["browser_download_url"],60,100_000_000))
+            with zipfile.ZipFile(zpath) as z:
+                member=next((x for x in z.namelist() if Path(x).name==binary),None)
+                if not member: member=next((x for x in z.namelist() if Path(x).name.startswith(binary)),None)
+                if not member: raise RuntimeError("binary missing in archive")
+                target=CORES/binary; target.write_bytes(z.read(member)); target.chmod(0o755)
+            zpath.unlink(missing_ok=True); log(f"[CORE] Установлено: {binary}")
+        except Exception as e: log(f"[CORE FAIL] {binary}: {e}")
+async def run(args):
+    OUT.mkdir(parents=True,exist_ok=True)
+    nodes=apply_filters(await collect_sources())
+    if args.limit>0: nodes=nodes[:args.limit]
+    log(f"После фильтров: {len(nodes)}")
+    if not args.no_tcp_prefilter: nodes=await tcp_filter(nodes,args.workers,args.timeout)
+    x=[]; m=[]
+    if args.engine in ("xray","both"): x=await check_engine(nodes,"xray",args.workers,args.core_timeout)
+    if args.engine in ("mihomo","both"): m=await check_engine(nodes,"mihomo",args.workers,args.core_timeout)
+    union={}
+    for n in x+m: union.setdefault(n.key,n)
+    verified=list(union.values())
+    for n in verified: n.country=await asyncio.to_thread(geo_lookup,n.host)
+    good_keys=set(union); failed=[n for n in nodes if n.key not in good_keys]
+    save(verified,x,m,failed)
+    log(f"ГОТОВО | Xray: {len(x)} | Mihomo: {len(m)} | уникальных рабочих: {len(verified)} | результаты: {OUT}")
+def main():
+    p=argparse.ArgumentParser(description="Bunker RKP Parser — Termux")
+    p.add_argument("--engine",choices=("xray","mihomo","both"),default="both")
+    p.add_argument("--workers",type=int,default=4); p.add_argument("--timeout",type=float,default=6)
+    p.add_argument("--core-timeout",type=int,default=18); p.add_argument("--limit",type=int,default=0)
+    p.add_argument("--no-tcp-prefilter",action="store_true"); p.add_argument("--install-cores",action="store_true")
+    a=p.parse_args(); a.workers=max(1,min(a.workers,12))
+    if a.install_cores: install_cores()
+    asyncio.run(run(a))
+if __name__=="__main__":
+    try: main()
+    except KeyboardInterrupt: log("Остановлено пользователем"); sys.exit(130)
