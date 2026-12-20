@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import argparse, asyncio, base64, gzip, hashlib, ipaddress, json, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.parse, urllib.request, zipfile
+import argparse, asyncio, base64, gzip, hashlib, html, ipaddress, json, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.parse, urllib.request, zipfile
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any
@@ -70,13 +70,22 @@ def extract_json(text):
     found=[]
     def walk(v):
         if isinstance(v,dict):
-            proto=v.get("protocol")
-            if proto in ("vless","trojan"):
-                settings=v.get("settings") or {}; servers=settings.get("vnext") or settings.get("servers") or []
-                if servers:
-                    s=servers[0]; u=(s.get("users") or [{}])[0]
-                    if proto=="vless" and u.get("id"): found.append(f"vless://{u['id']}@{s.get('address')}:{s.get('port')}?encryption=none")
-                    if proto=="trojan" and u.get("password"): found.append(f"trojan://{urllib.parse.quote(str(u['password']),safe='')}@{s.get('address')}:{s.get('port')}")
+            proto=str(v.get("protocol") or v.get("type") or "").lower()
+            settings=v.get("settings") or {}
+            servers=settings.get("vnext") or settings.get("servers") or []
+            if proto in ("vless","vmess","trojan") and servers:
+                s=servers[0]; users=s.get("users") or []
+                u=users[0] if users else {}
+                host=s.get("address") or s.get("server"); port=s.get("port")
+                if host and port:
+                    if proto=="vless" and u.get("id"):
+                        found.append(f"vless://{u['id']}@{host}:{port}?encryption=none")
+                    elif proto=="trojan" and (s.get("password") or u.get("password")):
+                        pw=s.get("password") or u.get("password")
+                        found.append(f"trojan://{urllib.parse.quote(str(pw),safe='')}@{host}:{port}")
+                    elif proto=="vmess" and u.get("id"):
+                        payload={"v":"2","ps":str(v.get("tag") or "imported"),"add":host,"port":str(port),"id":str(u["id"]),"aid":int(u.get("alterId",0)),"scy":str(u.get("security","auto")),"net":"tcp","type":"none","tls":""}
+                        found.append("vmess://"+base64.b64encode(json.dumps(payload,separators=(",",":")).encode()).decode())
             for x in v.values(): walk(x)
         elif isinstance(v,list):
             for x in v: walk(x)
@@ -105,14 +114,51 @@ def extract_nodes(text,source):
         n=parse_uri(u,source)
         if n: found.setdefault(n.key,n)
     return list(found.values())
+def telegram_preview_url(value):
+    value=value.strip()
+    if value.startswith("@"): value=value[1:]
+    if value.startswith(("https://t.me/","http://t.me/")):
+        value=urllib.parse.urlsplit(value).path.strip("/")
+        if value.startswith("s/"): value=value[2:]
+        value=value.split("/")[0]
+    elif value.startswith("t.me/"):
+        value=value[5:].split("/")[0]
+    else: return None
+    if not re.fullmatch(r"[A-Za-z0-9_]{4,64}",value): return None
+    return "https://t.me/s/"+value
+def telegram_to_text(page):
+    page=html.unescape(page)
+    page=re.sub(r"<(script|style)[^>]*>.*?</\\1>"," ",page,flags=re.I|re.S)
+    return re.sub(r"<[^>]+>"," ",page)
 async def fetch_source(url,sem):
     async with sem:
-        try: return url,decode_text(await asyncio.to_thread(http_get,url))
+        try:
+            tg=telegram_preview_url(url)
+            target=tg or url
+            raw=await asyncio.to_thread(http_get,target,15,4_000_000)
+            text=raw.decode("utf-8-sig",errors="replace")
+            return url,telegram_to_text(text) if tg else decode_text(raw)
         except Exception as e: log(f"[SOURCE FAIL] {url}: {e}"); return url,""
+def extract_source_links(text):
+    found=[]
+    for u in re.findall(r"https?://[^\\s<>\\\"']+",text):
+        u=html.unescape(u).rstrip(".,);]")
+        if "t.me/" in u or u.lower().endswith((".png",".jpg",".jpeg",".webp",".mp4")): continue
+        if u not in found: found.append(u)
+    return found
 async def collect_sources():
     urls=list(dict.fromkeys(lines(ROOT/"sources.txt")+lines(ROOT/"tg.txt")))
-    sem=asyncio.Semaphore(12); log(f"Источников: {len(urls)}")
-    fetched=await asyncio.gather(*(fetch_source(u,sem) for u in urls if u.startswith(("http://","https://"))))
+    valid=[u for u in urls if u.startswith(("http://","https://","@")) or u.startswith("t.me/")]
+    sem=asyncio.Semaphore(12); log(f"Источников: {len(valid)}")
+    fetched=await asyncio.gather(*(fetch_source(u,sem) for u in valid))
+    # Public Telegram previews may contain subscription URLs; fetch those as a second bounded pass.
+    tg_text="\\n".join(text for url,text in fetched if telegram_preview_url(url))
+    discovered=extract_source_links(tg_text)[:250]
+    known=set(valid)
+    second=[u for u in discovered if u not in known]
+    if second:
+        log(f"Ссылок из Telegram: {len(second)}")
+        fetched += await asyncio.gather(*(fetch_source(u,sem) for u in second))
     nodes=[]
     for url,text in fetched: nodes.extend(extract_nodes(text,url))
     manual=ROOT/"my_configs.txt"
