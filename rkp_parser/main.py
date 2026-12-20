@@ -25,7 +25,7 @@ def http_get(url,timeout=12,limit=12_000_000):
     if len(data)>limit: raise ValueError("response exceeds size limit")
     return data
 def decode_text(raw):
-    s=(raw.decode("utf-8-sig",errors="replace") if isinstance(raw,(bytes,bytearray)) else str(raw).lstrip("\\ufeff")).strip()
+    s=(raw.decode("utf-8-sig",errors="replace") if isinstance(raw,(bytes,bytearray)) else str(raw).lstrip(chr(0xfeff))).strip()
     if not s: return ""
     if "://" in "\n".join(s.splitlines()[:5]) or "proxies:" in s or '"outbounds"' in s: return s
     compact=re.sub(r"\s+","",s)
@@ -252,6 +252,16 @@ async def check_engine(nodes,engine,workers,timeout):
     good.sort(key=lambda n:(n.check_ms or 999999,n.tcp_ms or 999999))
     log(f"[{engine.upper()}] Рабочих: {len(good)}/{len(selected)}"); return good
 def geo_lookup(host):
+    # Prefer the same offline MaxMind database used by the existing Bunker engine.
+    # It avoids per-IP public API limits and gives consistent country results.
+    try:
+        sys.path.insert(0,str(ROOT.parent))
+        from engine.geo import get_country_code
+        code=get_country_code(host)
+        if code and code not in ("UN","??"):
+            return code.upper()
+    except Exception:
+        pass
     try: ip=str(ipaddress.ip_address(host))
     except ValueError:
         try: ip=socket.gethostbyname(host)
@@ -261,9 +271,9 @@ def geo_lookup(host):
     except Exception: data={}
     if ip in data: return data[ip]
     try:
-        req=urllib.request.Request(f"http://ip-api.com/json/{ip}?fields=status,countryCode",headers={"User-Agent":UA})
-        with urllib.request.urlopen(req,timeout=3) as r: obj=json.loads(r.read().decode())
-        code=obj.get("countryCode","??") if obj.get("status")=="success" else "??"
+        req=urllib.request.Request(f"https://ipwho.is/{ip}?fields=success,country_code",headers={"User-Agent":UA})
+        with urllib.request.urlopen(req,timeout=4) as r: obj=json.loads(r.read().decode())
+        code=obj.get("country_code","??") if obj.get("success") else "??"
     except Exception: code="??"
     data[ip]=code
     try: cache.write_text(json.dumps(data),encoding="utf-8")
