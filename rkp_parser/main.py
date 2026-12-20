@@ -152,7 +152,7 @@ async def collect_sources():
     sem=asyncio.Semaphore(12); log(f"Источников: {len(valid)}")
     fetched=await asyncio.gather(*(fetch_source(u,sem) for u in valid))
     # Public Telegram previews may contain subscription URLs; fetch those as a second bounded pass.
-    tg_text="\\n".join(text for url,text in fetched if telegram_preview_url(url))
+    tg_text="\n".join(text for url,text in fetched if telegram_preview_url(url))
     discovered=extract_source_links(tg_text)[:250]
     known=set(valid)
     second=[u for u in discovered if u not in known]
@@ -198,43 +198,64 @@ def core_path(name):
         if p.exists() and os.access(p,os.X_OK): return str(p)
     return None
 def xray_outbound(n):
-    p=urllib.parse.urlsplit(n.uri); q=urllib.parse.parse_qs(p.query); sec=(q.get("security") or ["none"])[0]; net=(q.get("type") or ["tcp"])[0]
+    p=urllib.parse.urlsplit(n.uri); q=urllib.parse.parse_qs(p.query)
+    obj={}
+    if n.protocol=="vmess":
+        obj,_,_=vmess_fields(n.uri)
+    sec=(q.get("security") or (["tls"] if str(obj.get("tls","")).lower()=="tls" else ["none"]))[0]
+    net=(q.get("type") or [str(obj.get("net","tcp"))])[0]
+    server=(q.get("sni") or [str(obj.get("sni") or n.host)])[0]
+    fp=(q.get("fp") or [str(obj.get("fp") or "chrome")])[0]
     stream={"network":net}
     if sec in ("tls","reality"):
-        server=(q.get("sni") or [n.host])[0]; fp=(q.get("fp") or ["chrome"])[0]
         if sec=="reality":
-            stream["security"]="reality"; stream["realitySettings"]={"serverName":server,"fingerprint":fp,"publicKey":(q.get("pbk") or [""])[0],"shortId":(q.get("sid") or [""])[0],"spiderX":(q.get("spx") or ["/"])[0]}
+            stream["security"]="reality"
+            stream["realitySettings"]={"serverName":server,"fingerprint":fp,"publicKey":(q.get("pbk") or [""])[0],"shortId":(q.get("sid") or [""])[0],"spiderX":(q.get("spx") or ["/"])[0]}
         else:
             stream["security"]="tls"; stream["tlsSettings"]={"serverName":server,"fingerprint":fp}
-            if q.get("alpn"): stream["tlsSettings"]["alpn"]=(q["alpn"][0]).split(",")
-    if net=="ws": stream["wsSettings"]={"path":(q.get("path") or ["/"])[0],"headers":{"Host":(q.get("host") or [""])[0]}}
-    elif net=="grpc": stream["grpcSettings"]={"serviceName":(q.get("serviceName") or [""])[0]}
-    elif net in ("httpupgrade","xhttp"): stream["httpupgradeSettings" if net=="httpupgrade" else "xhttpSettings"]={"path":(q.get("path") or ["/"])[0],"host":(q.get("host") or [""])[0]}
+            alpn=(q.get("alpn") or ([str(obj.get("alpn"))] if obj.get("alpn") else []))
+            if alpn: stream["tlsSettings"]["alpn"]=alpn[0].split(",")
+            if str(obj.get("allowInsecure","0")) in ("1","true"): stream["tlsSettings"]["allowInsecure"]=True
+    if net=="ws":
+        stream["wsSettings"]={"path":(q.get("path") or [str(obj.get("path") or "/")])[0],"headers":{"Host":(q.get("host") or [str(obj.get("host") or "")])[0]}}
+    elif net=="grpc":
+        stream["grpcSettings"]={"serviceName":(q.get("serviceName") or [str(obj.get("path") or "")])[0]}
+    elif net in ("httpupgrade","xhttp"):
+        stream["httpupgradeSettings" if net=="httpupgrade" else "xhttpSettings"]={"path":(q.get("path") or [str(obj.get("path") or "/")])[0],"host":(q.get("host") or [str(obj.get("host") or "")])[0]}
     if n.protocol=="vless":
         u={"id":urllib.parse.unquote(p.username or ""),"encryption":"none"}
         if q.get("flow"): u["flow"]=q["flow"][0]
         return {"tag":"proxy","protocol":"vless","settings":{"vnext":[{"address":n.host,"port":n.port,"users":[u]}]},"streamSettings":stream}
-    if n.protocol=="trojan": return {"tag":"proxy","protocol":"trojan","settings":{"servers":[{"address":n.host,"port":n.port,"password":urllib.parse.unquote(p.username or "")}]},"streamSettings":stream}
+    if n.protocol=="trojan":
+        return {"tag":"proxy","protocol":"trojan","settings":{"servers":[{"address":n.host,"port":n.port,"password":urllib.parse.unquote(p.username or "")}]},"streamSettings":stream}
     if n.protocol=="vmess":
-        obj,host,port=vmess_fields(n.uri)
-        return {"tag":"proxy","protocol":"vmess","settings":{"vnext":[{"address":host,"port":port,"users":[{"id":str(obj.get("id","")),"alterId":int(obj.get("aid",0)),"security":str(obj.get("scy","auto"))}]}]},"streamSettings":stream}
+        return {"tag":"proxy","protocol":"vmess","settings":{"vnext":[{"address":n.host,"port":n.port,"users":[{"id":str(obj.get("id","")),"alterId":int(obj.get("aid",0)),"security":str(obj.get("scy","auto"))}]}]},"streamSettings":stream}
     raise ValueError("Xray does not support this protocol")
 def mihomo_proxy(n):
     p=urllib.parse.urlsplit(n.uri); q=urllib.parse.parse_qs(p.query)
+    obj={}
+    if n.protocol=="vmess": obj,_,_=vmess_fields(n.uri)
     d={"name":"bunker-node","type":n.protocol,"server":n.host,"port":n.port}
     if n.protocol=="vless":
         d.update({"uuid":urllib.parse.unquote(p.username or ""),"network":(q.get("type") or ["tcp"])[0],"tls":(q.get("security") or ["none"])[0] in ("tls","reality"),"client-fingerprint":(q.get("fp") or ["chrome"])[0]})
-        if (q.get("security") or [""])[0]=="reality": d["reality-opts"]={"public-key":(q.get("pbk") or [""])[0],"short-id":(q.get("sid") or [""])[0]}
+        if (q.get("security") or [""])[0]=="reality":
+            d["reality-opts"]={"public-key":(q.get("pbk") or [""])[0],"short-id":(q.get("sid") or [""])[0]}
     elif n.protocol=="vmess":
-        o,_,_=vmess_fields(n.uri); d.update({"uuid":str(o.get("id","")),"alterId":int(o.get("aid",0)),"cipher":str(o.get("scy","auto")),"network":str(o.get("net","tcp")),"tls":str(o.get("tls","")).lower()=="tls"})
+        d.update({"uuid":str(obj.get("id","")),"alterId":int(obj.get("aid",0)),"cipher":str(obj.get("scy","auto")),"network":str(obj.get("net","tcp")),"tls":str(obj.get("tls","")).lower()=="tls"})
+        if obj.get("sni"): d["servername"]=str(obj["sni"])
     elif n.protocol=="trojan":
         d.update({"password":urllib.parse.unquote(p.username or ""),"sni":(q.get("sni") or [n.host])[0],"skip-cert-verify":(q.get("allowInsecure") or ["0"])[0] in ("1","true")})
     elif n.protocol=="hysteria2":
         d.update({"password":urllib.parse.unquote(p.username or ""),"sni":(q.get("sni") or [n.host])[0]})
         if q.get("obfs"): d["obfs"]=q["obfs"][0]; d["obfs-password"]=(q.get("obfs-password") or [""])[0]
-    if n.protocol in ("vless","vmess") and d.get("tls"): d["servername"]=(q.get("sni") or [n.host])[0]
-    if d.get("network")=="ws": d["ws-opts"]={"path":(q.get("path") or ["/"])[0],"headers":{"Host":(q.get("host") or [n.host])[0]}}
-    elif d.get("network")=="grpc": d["grpc-opts"]={"grpc-service-name":(q.get("serviceName") or [""])[0]}
+    if n.protocol=="vless" and d.get("tls"): d["servername"]=(q.get("sni") or [n.host])[0]
+    net=d.get("network")
+    if net=="ws":
+        path=(q.get("path") or [str(obj.get("path") or "/")])[0]
+        host=(q.get("host") or [str(obj.get("host") or n.host)])[0]
+        d["ws-opts"]={"path":path,"headers":{"Host":host}}
+    elif net=="grpc":
+        d["grpc-opts"]={"grpc-service-name":(q.get("serviceName") or [str(obj.get("path") or "")])[0]}
     return d
 def curl_test(port,url,timeout):
     cmd=["curl","-k","-L","-sS","-o","/dev/null","-w","%{http_code}","--connect-timeout",str(timeout),"--max-time",str(timeout), "--socks5-hostname",f"127.0.0.1:{port}",url]
