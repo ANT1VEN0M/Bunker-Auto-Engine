@@ -255,6 +255,15 @@ def xray_outbound(n):
         stream["wsSettings"]={"path":(q.get("path") or [str(obj.get("path") or "/")])[0],"headers":{"Host":(q.get("host") or [str(obj.get("host") or "")])[0]}}
     elif net=="grpc":
         stream["grpcSettings"]={"serviceName":(q.get("serviceName") or [str(obj.get("path") or "")])[0]}
+    elif net=="h2":
+        stream["httpSettings"]={"path":(q.get("path") or [str(obj.get("path") or "/")])[0],"host":(q.get("host") or [str(obj.get("host") or n.host)])[0].split(",")}
+    elif net=="kcp":
+        stream["kcpSettings"]={"header":{"type":(q.get("headerType") or ["none"])[0]}}
+        if q.get("seed"): stream["kcpSettings"]["seed"]=q["seed"][0]
+    elif net=="quic":
+        stream["quicSettings"]={"security":(q.get("quicSecurity") or ["none"])[0],"key":(q.get("key") or [""])[0],"header":{"type":(q.get("headerType") or ["none"])[0]}}
+    elif net=="tcp" and q.get("headerType") and q["headerType"][0]!="none":
+        stream["tcpSettings"]={"header":{"type":q["headerType"][0]}}
     elif net in ("httpupgrade","xhttp"):
         stream["httpupgradeSettings" if net=="httpupgrade" else "xhttpSettings"]={"path":(q.get("path") or [str(obj.get("path") or "/")])[0],"host":(q.get("host") or [str(obj.get("host") or "")])[0]}
     if n.protocol=="vless":
@@ -292,6 +301,8 @@ def mihomo_proxy(n):
         d["ws-opts"]={"path":path,"headers":{"Host":host}}
     elif net=="grpc":
         d["grpc-opts"]={"grpc-service-name":(q.get("serviceName") or [str(obj.get("path") or "")])[0]}
+    elif net=="h2":
+        d["h2-opts"]={"path":(q.get("path") or [str(obj.get("path") or "/")])[0],"host":(q.get("host") or [str(obj.get("host") or n.host)])[0].split(",")}
     return d
 def curl_test(port,url,timeout):
     cmd=["curl","-k","-L","-sS","-o","/dev/null","-w","%{http_code}","--connect-timeout",str(timeout),"--max-time",str(timeout), "--socks5-hostname",f"127.0.0.1:{port}",url]
