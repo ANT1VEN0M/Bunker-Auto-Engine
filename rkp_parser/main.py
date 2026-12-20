@@ -346,68 +346,108 @@ def curl_test(port,url,timeout):
         p=subprocess.run(cmd,capture_output=True,text=True,timeout=timeout+2)
         return p.returncode==0 and p.stdout.strip() in ("200","204")
     except Exception: return False
-def run_xray(n,core,timeout,port):
-    if n.protocol not in ("vless","vmess","trojan"): return None
-    with tempfile.TemporaryDirectory(prefix="bkr_xray_") as td:
-        cfg={"log":{"loglevel":"error"},"inbounds":[{"listen":"127.0.0.1","port":port,"protocol":"socks","tag":"socks-in","settings":{"udp":True}}],"outbounds":[xray_outbound(n),{"protocol":"freedom","tag":"direct"}]}
+def run_xray_batch(nodes,core,timeout,base_port):
+    """Run one Xray process for a batch; each node gets its own SOCKS inbound."""
+    if not nodes: return []
+    with tempfile.TemporaryDirectory(prefix="bkr_xray_batch_") as td:
+        inbounds=[]; outbounds=[{"protocol":"freedom","tag":"direct"}]; rules=[]
+        ports=[]
+        for i,n in enumerate(nodes):
+            port=base_port+i; inbound_tag=f"in-{i}"; outbound_tag=f"proxy-{i}"
+            ports.append(port)
+            inbound={"listen":"127.0.0.1","port":port,"protocol":"socks","tag":inbound_tag,"settings":{"auth":"noauth","udp":False}}
+            inbounds.append(inbound)
+            outbound=xray_outbound(n); outbound["tag"]=outbound_tag; outbounds.append(outbound)
+            rules.append({"type":"field","inboundTag":[inbound_tag],"outboundTag":outbound_tag})
+        cfg={"log":{"loglevel":"error"},"inbounds":inbounds,"outbounds":outbounds,"routing":{"domainStrategy":"AsIs","rules":rules}}
         f=Path(td)/"config.json"; f.write_text(json.dumps(cfg),encoding="utf-8")
         proc=subprocess.Popen([core,"run","-c",str(f)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
-            end=time.time()+timeout; start=time.perf_counter()
-            while time.time()<end:
-                if proc.poll() is not None: return None
-                if curl_test(port,TEST_URL,3): return int((time.perf_counter()-start)*1000)
-                time.sleep(.25)
-            return None
+            def check(item):
+                i,n=item; t=time.perf_counter()
+                ok=curl_test(ports[i],TEST_URL,min(4,max(2,timeout)))
+                return (n,int((time.perf_counter()-t)*1000)) if ok else (n,None)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(nodes),32)) as pool:
+                return list(pool.map(check,enumerate(nodes)))
         finally:
             proc.terminate()
-            try: proc.wait(timeout=2)
+            try: proc.wait(timeout=3)
             except subprocess.TimeoutExpired: proc.kill()
-def run_mihomo(n,core,timeout,api_port):
+
+def run_mihomo_batch(nodes,core,timeout,api_port):
+    """Run one Mihomo process for a batch and query each proxy through its controller."""
     if yaml is None: raise RuntimeError("PyYAML missing: pip install -r rkp_parser/requirements.txt")
-    with tempfile.TemporaryDirectory(prefix="bkr_mihomo_") as td:
-        name="bunker-node"; cfg={"mixed-port":api_port+1000,"external-controller":f"127.0.0.1:{api_port}","secret":"","allow-lan":False,"mode":"rule","log-level":"error","proxies":[mihomo_proxy(n)],"proxy-groups":[{"name":"BUNKER","type":"select","proxies":[name]}],"rules":["MATCH,BUNKER"]}
+    if not nodes: return []
+    with tempfile.TemporaryDirectory(prefix="bkr_mihomo_batch_") as td:
+        proxies=[]
+        names=[]
+        for i,n in enumerate(nodes):
+            name=f"bkr-{i}"
+            proxy=mihomo_proxy(n); proxy["name"]=name
+            proxies.append(proxy); names.append(name)
+        cfg={"mixed-port":api_port+1000,"external-controller":f"127.0.0.1:{api_port}","secret":"","allow-lan":False,"mode":"rule","log-level":"error","proxies":proxies}
         f=Path(td)/"config.yaml"; f.write_text(yaml.safe_dump(cfg,allow_unicode=True,sort_keys=False),encoding="utf-8")
         proc=subprocess.Popen([core,"-d",td,"-f",str(f)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
-            end=time.time()+timeout; start=time.perf_counter()
-            while time.time()<end:
-                if proc.poll() is not None: return None
-                try:
-                    url=urllib.parse.quote(name,safe="")
-                    req=urllib.request.Request(f"http://127.0.0.1:{api_port}/proxies/{url}/delay?url={urllib.parse.quote(TEST_URL,safe='')}&timeout={timeout*1000}")
-                    with urllib.request.urlopen(req,timeout=2) as r: obj=json.loads(r.read().decode())
-                    if int(obj.get("delay",0))>0: return int((time.perf_counter()-start)*1000)
-                except Exception: time.sleep(.3)
-            return None
+            def check(item):
+                i,n=item; started=time.perf_counter()
+                url=urllib.parse.quote(names[i],safe="")
+                target=f"http://127.0.0.1:{api_port}/proxies/{url}/delay?url={urllib.parse.quote(TEST_URL,safe='')}&timeout={int(timeout*1000)}"
+                deadline=time.monotonic()+min(8,max(3,timeout))
+                while time.monotonic()<deadline and proc.poll() is None:
+                    try:
+                        req=urllib.request.Request(target)
+                        with urllib.request.urlopen(req,timeout=2) as response: obj=json.loads(response.read().decode())
+                        delay=int(obj.get("delay",0))
+                        if delay>0: return n,delay
+                    except Exception: time.sleep(.15)
+                return n,None
+            with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(nodes),32)) as pool:
+                return list(pool.map(check,enumerate(nodes)))
         finally:
             proc.terminate()
-            try: proc.wait(timeout=2)
+            try: proc.wait(timeout=3)
             except subprocess.TimeoutExpired: proc.kill()
+
 async def check_engine(nodes,engine,workers,timeout):
     core=core_path(engine)
-    if not core: log(f"[{engine.upper()}] Ядро не найдено: установи его в rkp_parser/cores/{engine} или PATH"); return []
-    selected=[n for n in nodes if n.protocol in (("vless","vmess","trojan") if engine=="xray" else ("vless","vmess","trojan","hysteria2"))]
+    if not core:
+        log(f"[{engine.upper()}] Ядро не найдено: установи его в rkp_parser/cores/{engine} или PATH")
+        return []
+    protocols=("vless","vmess","trojan") if engine=="xray" else ("vless","vmess","trojan","hysteria2")
+    selected=[n for n in nodes if n.protocol in protocols]
     total=len(selected)
-    if not total: log(f"[{engine.upper()}] Нет узлов для проверки"); return []
-    set_state(stage=engine.upper()+" check",done=0,total=total,working=0,available=0,rate=0,eta=0,detail=f"Потоки движка: {workers}")
-    sem=asyncio.Semaphore(workers); good=[]; index=0; done=0; started=time.monotonic()
-    async def one(n):
-        nonlocal index
-        async with sem:
-            i=index; index+=1
-            try:
-                if engine=="xray": ms=await asyncio.to_thread(run_xray,n,core,timeout,int(CFG.get("xray_socks_port",17890))+(i%workers))
-                else: ms=await asyncio.to_thread(run_mihomo,n,core,timeout,int(CFG.get("mihomo_api_port",17891))+(i%workers))
-                if ms is not None: n.engine=engine; n.check_ms=ms; n.status="working"; good.append(n)
-            except Exception as e: log(f"[{engine.upper()} ERROR] {n.host}: {e}")
-    tasks=[asyncio.create_task(one(n)) for n in selected]
-    for task in asyncio.as_completed(tasks):
-        await task; done+=1
+    if not total:
+        log(f"[{engine.upper()}] Нет узлов для проверки")
+        return []
+    batch_size=max(4,min(int(CFG.get("batch_size",24)),48))
+    batches=[selected[i:i+batch_size] for i in range(0,total,batch_size)]
+    good=[]; done=0; started=time.monotonic()
+    set_state(stage=engine.upper()+" batch check",done=0,total=total,working=0,available=0,rate=0,eta=0,detail=f"Один процесс на пачку | размер пачки: {batch_size}")
+    partial=OUT/f"{engine}.partial.txt"
+    partial.write_text("",encoding="utf-8")
+    for batch_no,batch in enumerate(batches):
+        try:
+            base=18000+(batch_no*batch_size)%30000 if engine=="xray" else int(CFG.get("mihomo_api_port",17891))
+            if engine=="xray":
+                results=await asyncio.to_thread(run_xray_batch,batch,core,timeout,base)
+            else:
+                results=await asyncio.to_thread(run_mihomo_batch,batch,core,timeout,base)
+            for node,ms in results:
+                done+=1
+                if ms is not None:
+                    node.engine=engine; node.check_ms=ms; node.status="working"; good.append(node)
+            # Checkpoint after every batch: completed results survive interruption.
+            partial.write_text("\n".join(n.uri for n in good)+("\n" if good else ""),encoding="utf-8")
+        except Exception as exc:
+            done+=len(batch)
+            log(f"[{engine.upper()} BATCH {batch_no+1}/{len(batches)} ERROR] {type(exc).__name__}: {exc}")
         elapsed=max(time.monotonic()-started,.001); rate=done/elapsed
-        set_state(done=done,total=total,working=len(good),rate=rate,eta=(total-done)/rate if rate else 0)
+        set_state(done=done,total=total,working=len(good),rate=rate,eta=(total-done)/rate if rate else 0,
+                  detail=f"Пачка {batch_no+1}/{len(batches)} | узлов в пачке: {len(batch)}")
     good.sort(key=lambda n:(n.check_ms or 999999,n.tcp_ms or 999999))
-    log(f"[{engine.upper()}] Рабочих: {len(good)}/{total}")
+    partial.write_text("\n".join(n.uri for n in good)+("\n" if good else ""),encoding="utf-8")
+    log(f"[{engine.upper()}] Рабочих: {len(good)}/{total}; пачек: {len(batches)}")
     return good
 def geo_lookup(host):
     # Prefer the same offline MaxMind database used by the existing Bunker engine.
