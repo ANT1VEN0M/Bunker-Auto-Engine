@@ -360,7 +360,7 @@ async def check_engine(nodes,engine,workers,timeout):
     if not total:
         log(f"[{engine.upper()}] Нет узлов для проверки"); return []
     log(f"[{engine.upper()}] Старт: {total} узлов | потоков: {workers} | таймаут: {timeout}s")
-    sem=asyncio.Semaphore(workers); good=[]; index=0; done=0; last=time.monotonic()
+    sem=asyncio.Semaphore(workers); good=[]; index=0; done=0; last=time.monotonic(); started=time.monotonic()
     async def one(n):
         nonlocal index
         async with sem:
@@ -375,8 +375,10 @@ async def check_engine(nodes,engine,workers,timeout):
     for task in asyncio.as_completed(tasks):
         await task; done+=1; now=time.monotonic()
         if done==total or done%10==0 or now-last>=2:
-            elapsed=max(0.1,now-(last if done==1 else started))
-            log(f"[{engine.upper()}] {done}/{total} ({done*100//total}%) | рабочих {len(good)} | проверено {done-done+done} | осталось {total-done}")
+            elapsed=max(0.1,now-started)
+            rate=done/elapsed
+            eta=int((total-done)/rate) if rate>0 else 0
+            log(f"[{engine.upper()}] {done}/{total} ({done*100//total}%) | рабочих {len(good)} | скорость {rate:.1f}/с | ETA ~{eta}с")
             last=now
     good.sort(key=lambda n:(n.check_ms or 999999,n.tcp_ms or 999999))
     log(f"[{engine.upper()}] Рабочих: {len(good)}/{total}"); return good
