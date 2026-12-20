@@ -220,13 +220,17 @@ async def tcp_filter(nodes,workers,timeout):
     # Hysteria2 is UDP-based: a TCP port probe would incorrectly discard it.
     udp_nodes=[n for n in nodes if n.protocol=="hysteria2"]
     tcp_nodes=[n for n in nodes if n.protocol!="hysteria2"]
-    sem=asyncio.Semaphore(workers)
+    sem=asyncio.Semaphore(workers); good=list(udp_nodes); done=0; last=time.monotonic()
     async def one(n):
         async with sem: return n,await asyncio.to_thread(tcp_probe,n,timeout)
-    pairs=await asyncio.gather(*(one(n) for n in tcp_nodes)); good=list(udp_nodes)
-    for n,ms in pairs:
-        n.tcp_ms=ms
+    tasks=[asyncio.create_task(one(n)) for n in tcp_nodes]
+    for task in asyncio.as_completed(tasks):
+        n,ms=await task; done+=1; n.tcp_ms=ms
         if ms is not None: good.append(n)
+        now=time.monotonic()
+        if done==len(tcp_nodes) or done%25==0 or now-last>=2:
+            log(f"[TCP] Проверено {done}/{len(tcp_nodes)} | доступно {len(good)} | осталось {len(tcp_nodes)-done}")
+            last=now
     log(f"TCP: {len(good)}/{len(nodes)} доступно"); return good
 def core_path(name):
     for p in (CORES/name,Path(shutil.which(name) or "/nonexistent")):
@@ -352,7 +356,11 @@ async def check_engine(nodes,engine,workers,timeout):
     core=core_path(engine)
     if not core: log(f"[{engine.upper()}] Ядро не найдено: установи его в rkp_parser/cores/{engine} или PATH"); return []
     selected=[n for n in nodes if n.protocol in (("vless","vmess","trojan") if engine=="xray" else ("vless","vmess","trojan","hysteria2"))]
-    sem=asyncio.Semaphore(workers); good=[]; index=0
+    total=len(selected)
+    if not total:
+        log(f"[{engine.upper()}] Нет узлов для проверки"); return []
+    log(f"[{engine.upper()}] Старт: {total} узлов | потоков: {workers} | таймаут: {timeout}s")
+    sem=asyncio.Semaphore(workers); good=[]; index=0; done=0; last=time.monotonic()
     async def one(n):
         nonlocal index
         async with sem:
@@ -362,9 +370,16 @@ async def check_engine(nodes,engine,workers,timeout):
                 else: ms=await asyncio.to_thread(run_mihomo,n,core,timeout,int(CFG.get("mihomo_api_port",17891))+(i%workers))
                 if ms is not None: n.engine=engine; n.check_ms=ms; n.status="working"; good.append(n)
             except Exception as e: log(f"[{engine.upper()} ERROR] {n.host}: {e}")
-    await asyncio.gather(*(one(n) for n in selected))
+        return n
+    tasks=[asyncio.create_task(one(n)) for n in selected]
+    for task in asyncio.as_completed(tasks):
+        await task; done+=1; now=time.monotonic()
+        if done==total or done%10==0 or now-last>=2:
+            elapsed=max(0.1,now-(last if done==1 else started))
+            log(f"[{engine.upper()}] {done}/{total} ({done*100//total}%) | рабочих {len(good)} | проверено {done-done+done} | осталось {total-done}")
+            last=now
     good.sort(key=lambda n:(n.check_ms or 999999,n.tcp_ms or 999999))
-    log(f"[{engine.upper()}] Рабочих: {len(good)}/{len(selected)}"); return good
+    log(f"[{engine.upper()}] Рабочих: {len(good)}/{total}"); return good
 def geo_lookup(host):
     # Prefer the same offline MaxMind database used by the existing Bunker engine.
     # It avoids per-IP public API limits and gives consistent country results.
