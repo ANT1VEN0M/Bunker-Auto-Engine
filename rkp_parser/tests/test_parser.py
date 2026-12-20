@@ -49,6 +49,21 @@ class ParserTests(unittest.TestCase):
         nodes = main.extract_nodes("vless://id@example.com:443?type=tcp\nss://ignored", "unit")
         self.assertEqual(len(nodes), 1)
 
+    def test_extract_hysteria2_from_clash_yaml(self):
+        source = """proxies:
+  - name: hy2-test
+    type: hysteria2
+    server: example.com
+    port: 443
+    password: secret
+"""
+        nodes = main.extract_nodes(source, "yaml")
+        self.assertEqual(len(nodes), 1)
+        self.assertEqual(nodes[0].protocol, "hysteria2")
+
+    def test_telegram_link_format(self):
+        self.assertEqual(main.telegram_preview_url("https://t.me/s/RKP_channel/12"), "https://t.me/s/RKP_channel")
+
     def test_hysteria2_survives_tcp_prefilter(self):
         node = main.parse_uri("hysteria2://pass@example.com:443")
         result = asyncio.run(main.tcp_filter([node], 1, 0.1))
