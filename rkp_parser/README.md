@@ -41,3 +41,8 @@ Xray и Mihomo запускаются отдельными проходами, �
 Xray и Mihomo больше не запускаются отдельным процессом для каждого узла. Каждый движок запускается один раз на пачку (по умолчанию 64 узла, настраивается через `batch_size` в `config.json`). Xray получает отдельный локальный SOCKS-вход и outbound на каждый узел; Mihomo загружает пачку прокси в один процесс и проверяет их через External Controller API. После каждой пачки рабочие URI сохраняются в `output/xray.partial.txt` или `output/mihomo.partial.txt`, чтобы частичный результат переживал остановку процесса.
 
 Это архитектурное ускорение, а не обещание конкретной скорости: фактическое время зависит от запуска ядра, DNS, удалённых серверов и сети. Первый запуск после обновления нужно проверить на телефоне.
+
+
+### Android / Termux: low-memory preset
+
+The default engine batch is now 8 nodes (configurable from 4 to 16). Xray waits for each local SOCKS inbound to become ready and launches only one curl probe per node, with at most four simultaneous curl processes. Mihomo delay checks are also limited to four concurrent requests. This preset is intentionally conservative after Android terminated the previous 64-node run with signal 9. Increase `batch_size` only after a stable device test.
