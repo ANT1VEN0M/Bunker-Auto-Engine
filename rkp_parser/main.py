@@ -376,11 +376,11 @@ def geo_lookup(host):
     try: cache.write_text(json.dumps(data),encoding="utf-8")
     except Exception: pass
     return code
-def save(verified,xray,mihomo,failed):
+def save(verified,xray,mihomo,failed,unsupported):
     OUT.mkdir(parents=True,exist_ok=True)
-    for name,items in (("all.txt",verified),("xray.txt",xray),("mihomo.txt",mihomo),("failed.txt",failed)):
+    for name,items in (("all.txt",verified),("xray.txt",xray),("mihomo.txt",mihomo),("failed.txt",failed),("unsupported.txt",unsupported)):
         (OUT/name).write_text("\n".join(n.uri for n in items)+("\n" if items else ""),encoding="utf-8")
-    report={"generated_at":time.strftime("%Y-%m-%dT%H:%M:%S%z"),"working_xray":len(xray),"working_mihomo":len(mihomo),"unique_working":len(verified),"results":[asdict(n) for n in verified+failed]}
+    report={"generated_at":time.strftime("%Y-%m-%dT%H:%M:%S%z"),"working_xray":len(xray),"working_mihomo":len(mihomo),"unique_working":len(verified),"failed":len(failed),"unsupported":len(unsupported),"results":[asdict(n) for n in verified+failed+unsupported]}
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
 def install_cores():
     CORES.mkdir(parents=True,exist_ok=True)
@@ -428,9 +428,14 @@ async def run(args):
     for n in x+m: union.setdefault(n.key,n)
     verified=list(union.values())
     for n in verified: n.country=await asyncio.to_thread(geo_lookup,n.host)
-    good_keys=set(union); failed=[n for n in nodes if n.key not in good_keys]
-    save(verified,x,m,failed)
-    log(f"ГОТОВО | Xray: {len(x)} | Mihomo: {len(m)} | уникальных рабочих: {len(verified)} | результаты: {OUT}")
+    good_keys=set(union)
+    supported=set()
+    if args.engine in ("xray","both"): supported.update(("vless","vmess","trojan"))
+    if args.engine in ("mihomo","both"): supported.update(("vless","vmess","trojan","hysteria2"))
+    failed=[n for n in nodes if n.protocol in supported and n.key not in good_keys]
+    unsupported=[n for n in nodes if n.protocol not in supported]
+    save(verified,x,m,failed,unsupported)
+    log(f"ГОТОВО | Xray: {len(x)} | Mihomo: {len(m)} | рабочих: {len(verified)} | не прошли: {len(failed)} | не поддерживаются выбранным режимом: {len(unsupported)} | результаты: {OUT}")
 def main():
     p=argparse.ArgumentParser(description="Bunker RKP Parser — Termux")
     p.add_argument("--engine",choices=("xray","mihomo","both"),default="both")
