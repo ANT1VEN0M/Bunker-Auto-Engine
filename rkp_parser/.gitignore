@@ -1,0 +1,8 @@
+cores/*
+!cores/.gitkeep
+output/*
+!output/.gitkeep
+__pycache__/
+*.pyc
+my_configs.txt
+geo_cache.json
