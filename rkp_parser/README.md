@@ -46,3 +46,8 @@ Xray и Mihomo больше не запускаются отдельным пр�
 ### Android / Termux: low-memory preset
 
 The default engine batch is now 8 nodes (configurable from 4 to 16). Xray waits for each local SOCKS inbound to become ready and launches only one curl probe per node, with at most four simultaneous curl processes. Mihomo delay checks are also limited to four concurrent requests. This preset is intentionally conservative after Android terminated the previous 64-node run with signal 9. Increase `batch_size` only after a stable device test.
+
+
+### Xray speed tuning (Termux)
+
+The Android preset uses 16 nodes per Xray process (hard cap 24), up to 8 simultaneous probes, and a 3-second HTTP probe timeout. This reduces repeated core startup and avoids long waits on unresponsive proxies while keeping batch memory bounded. A short timeout can miss slow/high-latency nodes; increase it in `run_xray_batch` if completeness matters more than speed.
