@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import argparse, asyncio, base64, gzip, hashlib, html, ipaddress, json, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.parse, urllib.request, zipfile
+import argparse, asyncio, base64, concurrent.futures, gzip, hashlib, html, ipaddress, json, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.parse, urllib.request, zipfile
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any
@@ -521,7 +521,7 @@ def main():
     p.add_argument("--no-tcp-prefilter",action="store_true"); p.add_argument("--install-cores",action="store_true")
     a=p.parse_args(); a.workers=max(1,min(a.workers,16))
     if a.install_cores: install_cores()
-    asyncio.run(run(a))
+    loop=asyncio.new_event_loop()\n    asyncio.set_event_loop(loop)\n    loop.set_default_executor(concurrent.futures.ThreadPoolExecutor(max_workers=max(32,min(int(CFG.get("tcp_workers",128)),256))))\n    try: loop.run_until_complete(run(a))\n    finally: loop.close()
 if __name__=="__main__":
     try: main()
     except KeyboardInterrupt: log("Остановлено пользователем"); sys.exit(130)
