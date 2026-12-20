@@ -11,9 +11,11 @@ except ImportError:
 
 ROOT=Path(__file__).resolve().parent
 OUT=ROOT/"output"; CORES=ROOT/"cores"
+try: CFG=json.loads((ROOT/"config.json").read_text("utf-8"))
+except Exception: CFG={}
 SCHEMES=("vless://","vmess://","trojan://","hysteria2://","hy2://")
 UA="Bunker-RKP-Parser/0.1"
-TEST_URL="https://www.gstatic.com/generate_204"
+TEST_URL=str(CFG.get("test_url","https://www.gstatic.com/generate_204"))
 
 def log(s): print(time.strftime("[%H:%M:%S]"),s,flush=True)
 def lines(path):
@@ -178,7 +180,7 @@ def extract_source_links(text):
 async def collect_sources():
     urls=list(dict.fromkeys(lines(ROOT/"sources.txt")+lines(ROOT/"tg.txt")))
     valid=[u for u in urls if u.startswith(("http://","https://","@")) or u.startswith("t.me/")]
-    sem=asyncio.Semaphore(12); log(f"Источников: {len(valid)}")
+    sem=asyncio.Semaphore(max(1,min(int(CFG.get("source_workers",12)),32))); log(f"Источников: {len(valid)}")
     fetched=await asyncio.gather(*(fetch_source(u,sem) for u in valid))
     # Public Telegram previews may contain subscription URLs; fetch those as a second bounded pass.
     tg_text="\n".join(text for url,text in fetched if telegram_preview_url(url))
@@ -341,8 +343,8 @@ async def check_engine(nodes,engine,workers,timeout):
         async with sem:
             i=index; index+=1
             try:
-                if engine=="xray": ms=await asyncio.to_thread(run_xray,n,core,timeout,17890+(i%workers))
-                else: ms=await asyncio.to_thread(run_mihomo,n,core,timeout,17891+(i%workers))
+                if engine=="xray": ms=await asyncio.to_thread(run_xray,n,core,timeout,int(CFG.get("xray_socks_port",17890))+(i%workers))
+                else: ms=await asyncio.to_thread(run_mihomo,n,core,timeout,int(CFG.get("mihomo_api_port",17891))+(i%workers))
                 if ms is not None: n.engine=engine; n.check_ms=ms; n.status="working"; good.append(n)
             except Exception as e: log(f"[{engine.upper()} ERROR] {n.host}: {e}")
     await asyncio.gather(*(one(n) for n in selected))
@@ -369,7 +371,7 @@ def geo_lookup(host):
     if ip in data: return data[ip]
     try:
         req=urllib.request.Request(f"https://ipwho.is/{ip}?fields=success,country_code",headers={"User-Agent":UA})
-        with urllib.request.urlopen(req,timeout=4) as r: obj=json.loads(r.read().decode())
+        with urllib.request.urlopen(req,timeout=float(CFG.get("geoip_timeout",4))) as r: obj=json.loads(r.read().decode())
         code=obj.get("country_code","??") if obj.get("success") else "??"
     except Exception: code="??"
     data[ip]=code
@@ -439,8 +441,8 @@ async def run(args):
 def main():
     p=argparse.ArgumentParser(description="Bunker RKP Parser — Termux")
     p.add_argument("--engine",choices=("xray","mihomo","both"),default="both")
-    p.add_argument("--workers",type=int,default=4); p.add_argument("--timeout",type=float,default=6)
-    p.add_argument("--core-timeout",type=int,default=18); p.add_argument("--limit",type=int,default=0)
+    p.add_argument("--workers",type=int,default=int(CFG.get("workers",4))); p.add_argument("--timeout",type=float,default=float(CFG.get("tcp_timeout",6)))
+    p.add_argument("--core-timeout",type=int,default=int(CFG.get("core_timeout",18))); p.add_argument("--limit",type=int,default=0)
     p.add_argument("--no-tcp-prefilter",action="store_true"); p.add_argument("--install-cores",action="store_true")
     a=p.parse_args(); a.workers=max(1,min(a.workers,12))
     if a.install_cores: install_cores()
