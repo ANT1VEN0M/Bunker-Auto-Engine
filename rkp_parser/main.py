@@ -346,20 +346,30 @@ def curl_test(port,url,timeout):
         p=subprocess.run(cmd,capture_output=True,text=True,timeout=timeout+2)
         return p.returncode==0 and p.stdout.strip() in ("200","204")
     except Exception: return False
+def build_xray_batch_config(nodes,base_port):
+    inbounds=[]; outbounds=[{"protocol":"freedom","tag":"direct"}]; rules=[]; ports=[]
+    for i,n in enumerate(nodes):
+        port=base_port+i; inbound_tag=f"in-{i}"; outbound_tag=f"proxy-{i}"
+        ports.append(port)
+        inbounds.append({"listen":"127.0.0.1","port":port,"protocol":"socks","tag":inbound_tag,"settings":{"auth":"noauth","udp":False}})
+        outbound=xray_outbound(n); outbound["tag"]=outbound_tag; outbounds.append(outbound)
+        rules.append({"type":"field","inboundTag":[inbound_tag],"outboundTag":outbound_tag})
+    return {"log":{"loglevel":"error"},"inbounds":inbounds,"outbounds":outbounds,"routing":{"domainStrategy":"AsIs","rules":rules}},ports
+
+def build_mihomo_batch_config(nodes,api_port):
+    proxies=[]; names=[]
+    for i,n in enumerate(nodes):
+        name=f"bkr-{i}"
+        proxy=mihomo_proxy(n); proxy["name"]=name
+        proxies.append(proxy); names.append(name)
+    cfg={"mixed-port":api_port+1000,"external-controller":f"127.0.0.1:{api_port}","secret":"","allow-lan":False,"mode":"rule","log-level":"error","proxies":proxies}
+    return cfg,names
+
 def run_xray_batch(nodes,core,timeout,base_port):
     """Run one Xray process for a batch; each node gets its own SOCKS inbound."""
     if not nodes: return []
     with tempfile.TemporaryDirectory(prefix="bkr_xray_batch_") as td:
-        inbounds=[]; outbounds=[{"protocol":"freedom","tag":"direct"}]; rules=[]
-        ports=[]
-        for i,n in enumerate(nodes):
-            port=base_port+i; inbound_tag=f"in-{i}"; outbound_tag=f"proxy-{i}"
-            ports.append(port)
-            inbound={"listen":"127.0.0.1","port":port,"protocol":"socks","tag":inbound_tag,"settings":{"auth":"noauth","udp":False}}
-            inbounds.append(inbound)
-            outbound=xray_outbound(n); outbound["tag"]=outbound_tag; outbounds.append(outbound)
-            rules.append({"type":"field","inboundTag":[inbound_tag],"outboundTag":outbound_tag})
-        cfg={"log":{"loglevel":"error"},"inbounds":inbounds,"outbounds":outbounds,"routing":{"domainStrategy":"AsIs","rules":rules}}
+        cfg,ports=build_xray_batch_config(nodes,base_port)
         f=Path(td)/"config.json"; f.write_text(json.dumps(cfg),encoding="utf-8")
         proc=subprocess.Popen([core,"run","-c",str(f)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
@@ -385,13 +395,7 @@ def run_mihomo_batch(nodes,core,timeout,api_port):
     if yaml is None: raise RuntimeError("PyYAML missing: pip install -r rkp_parser/requirements.txt")
     if not nodes: return []
     with tempfile.TemporaryDirectory(prefix="bkr_mihomo_batch_") as td:
-        proxies=[]
-        names=[]
-        for i,n in enumerate(nodes):
-            name=f"bkr-{i}"
-            proxy=mihomo_proxy(n); proxy["name"]=name
-            proxies.append(proxy); names.append(name)
-        cfg={"mixed-port":api_port+1000,"external-controller":f"127.0.0.1:{api_port}","secret":"","allow-lan":False,"mode":"rule","log-level":"error","proxies":proxies}
+        cfg,names=build_mihomo_batch_config(nodes,api_port)
         f=Path(td)/"config.yaml"; f.write_text(yaml.safe_dump(cfg,allow_unicode=True,sort_keys=False),encoding="utf-8")
         proc=subprocess.Popen([core,"-d",td,"-f",str(f)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
