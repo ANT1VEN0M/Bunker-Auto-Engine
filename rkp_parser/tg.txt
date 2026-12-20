@@ -1,1 +1,3 @@
-# Optional HTTP(S) subscription URLs discovered manually from Telegram posts.
+# Public Telegram channels (no login/session required; only public web previews are read).
+@RKP_channel
+@urlsources
