@@ -1,0 +1,12 @@
+{
+  "workers": 4,
+  "source_workers": 12,
+  "tcp_timeout": 6,
+  "core_timeout": 18,
+  "test_url": "https://www.gstatic.com/generate_204",
+  "geoip_timeout": 3,
+  "geoip_cache": true,
+  "exclude_protocols": ["ss", "shadowsocks"],
+  "xray_socks_port": 17890,
+  "mihomo_api_port": 17891
+}
