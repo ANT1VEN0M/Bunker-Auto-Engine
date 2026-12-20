@@ -32,7 +32,7 @@ Optional:
 - `--no-tcp-prefilter` skips the quick TCP stage
 - `--install-cores` downloads matching Termux Android or Linux ARM64/x86_64 Xray and Mihomo builds into `rkp_parser/cores`
 
-Results are written to `rkp_parser/output/`: `all.txt`, `xray.txt`, `mihomo.txt`, `report.json`, and `failed.txt`.
+Results are written to `rkp_parser/output/`: `all.txt`, `xray.txt`, `mihomo.txt`, `report.json`, `failed.txt`, and `unsupported.txt`.
 
 ## Design
 
@@ -42,6 +42,6 @@ Results are written to `rkp_parser/output/`: `all.txt`, `xray.txt`, `mihomo.txt`
 - Deduplication ignores display names and normalizes URI query ordering.
 - TCP prefilter is only a cheap reachability filter, not a proof that a tunnel works.
 - GeoIP prefers the Bunker engine's local MaxMind Country database (downloaded automatically on first use), then falls back to a public lookup with a local cache.
-- Core checks are isolated: one Xray process or one Mihomo process per candidate, with cleanup in `finally`. `both` runs the engines sequentially as separate passes.
+- Core checks are isolated: one Xray process or one Mihomo process per candidate, with cleanup in `finally`. `both` runs the engines sequentially as separate passes. Hysteria2 is kept through the TCP prefilter (UDP protocol) and is tested by Mihomo; in Xray-only mode it is reported as unsupported, not failed.
 
 Only use configuration sources you trust. Public nodes are untrusted endpoints; do not send sensitive traffic through them.
