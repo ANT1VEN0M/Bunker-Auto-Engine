@@ -1,6 +1,7 @@
 name: Bunker RKP Parser checks
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - "rkp_parser/**"
