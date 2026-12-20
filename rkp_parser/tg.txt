@@ -1,0 +1,1 @@
+# Optional HTTP(S) subscription URLs discovered manually from Telegram posts.
