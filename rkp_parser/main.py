@@ -101,13 +101,42 @@ def extract_nodes(text,source):
             for x in proxies if isinstance(proxies,list) else []:
                 if not isinstance(x,dict): continue
                 typ=str(x.get("type","")).lower(); host=x.get("server"); port=x.get("port")
-                if typ=="ss": continue
-                if typ=="vless":
+                if typ in ("ss","shadowsocks") or not host or not port: continue
+                if typ=="vmess":
+                    obj={"v":"2","ps":str(x.get("name") or "clash-import"),"add":host,"port":str(port),"id":str(x.get("uuid") or ""),"aid":int(x.get("alterId",0)),"scy":str(x.get("cipher","auto")),"net":str(x.get("network","tcp")),"type":"none","tls":"tls" if x.get("tls") else ""}
+                    ws=x.get("ws-opts") or {}; headers=ws.get("headers") or {}
+                    if ws: obj.update({"path":str(ws.get("path") or "/"),"host":str(headers.get("Host") or "")})
+                    if x.get("servername"): obj["sni"]=x["servername"]
+                    candidates.append("vmess://"+base64.b64encode(json.dumps(obj,separators=(",",":")).encode()).decode())
+                elif typ=="vless":
                     q={"encryption":"none","type":x.get("network","tcp")}
-                    if x.get("tls"): q["security"]="tls"
+                    sec=x.get("tls") or {}
+                    if sec: q["security"]="tls"
+                    reality=x.get("reality-opts") or {}
+                    if reality:
+                        q["security"]="reality"; q["pbk"]=reality.get("public-key",""); q["sid"]=reality.get("short-id","")
+                    if x.get("servername"): q["sni"]=x["servername"]
+                    if x.get("client-fingerprint"): q["fp"]=x["client-fingerprint"]
+                    ws=x.get("ws-opts") or {}; headers=ws.get("headers") or {}
+                    if ws: q["path"]=ws.get("path","/"); q["host"]=headers.get("Host","")
+                    grpc=x.get("grpc-opts") or {}
+                    if grpc: q["serviceName"]=grpc.get("grpc-service-name","")
+                    if x.get("flow"): q["flow"]=x["flow"]
                     candidates.append(f"vless://{x.get('uuid')}@{host}:{port}?{urllib.parse.urlencode(q)}")
-                elif typ=="trojan": candidates.append(f"trojan://{urllib.parse.quote(str(x.get('password','')),safe='')}@{host}:{port}")
-                elif typ=="hysteria2": candidates.append(f"hysteria2://{urllib.parse.quote(str(x.get('password','')),safe='')}@{host}:{port}")
+                elif typ=="trojan":
+                    q={}
+                    if x.get("network"): q["type"]=x["network"]
+                    if x.get("sni") or x.get("servername"): q["sni"]=x.get("sni") or x.get("servername")
+                    if x.get("skip-cert-verify"): q["allowInsecure"]="1"
+                    ws=x.get("ws-opts") or {}; headers=ws.get("headers") or {}
+                    if ws: q["path"]=ws.get("path","/"); q["host"]=headers.get("Host","")
+                    candidates.append(f"trojan://{urllib.parse.quote(str(x.get('password','')),safe='')}@{host}:{port}?{urllib.parse.urlencode(q)}")
+                elif typ=="hysteria2":
+                    q={}
+                    if x.get("sni"): q["sni"]=x["sni"]
+                    if x.get("obfs"): q["obfs"]=x["obfs"]
+                    if x.get("obfs-password"): q["obfs-password"]=x["obfs-password"]
+                    candidates.append(f"hysteria2://{urllib.parse.quote(str(x.get('password','')),safe='')}@{host}:{port}?{urllib.parse.urlencode(q)}")
         except Exception: pass
     found={}; 
     for u in candidates:
@@ -245,6 +274,7 @@ def mihomo_proxy(n):
         if obj.get("sni"): d["servername"]=str(obj["sni"])
     elif n.protocol=="trojan":
         d.update({"password":urllib.parse.unquote(p.username or ""),"sni":(q.get("sni") or [n.host])[0],"skip-cert-verify":(q.get("allowInsecure") or ["0"])[0] in ("1","true")})
+        if q.get("type"): d["network"]=q["type"][0]
     elif n.protocol=="hysteria2":
         d.update({"password":urllib.parse.unquote(p.username or ""),"sni":(q.get("sni") or [n.host])[0]})
         if q.get("obfs"): d["obfs"]=q["obfs"][0]; d["obfs-password"]=(q.get("obfs-password") or [""])[0]
