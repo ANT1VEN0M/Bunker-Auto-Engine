@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import argparse, asyncio, base64, hashlib, ipaddress, json, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.parse, urllib.request, zipfile
+import argparse, asyncio, base64, gzip, hashlib, ipaddress, json, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.parse, urllib.request, zipfile
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any
@@ -241,8 +241,8 @@ async def check_engine(nodes,engine,workers,timeout):
         async with sem:
             i=index; index+=1
             try:
-                if engine=="xray": ms=await asyncio.to_thread(run_xray,n,core,timeout,17890+i)
-                else: ms=await asyncio.to_thread(run_mihomo,n,core,timeout,17891+i)
+                if engine=="xray": ms=await asyncio.to_thread(run_xray,n,core,timeout,17890+(i%workers))
+                else: ms=await asyncio.to_thread(run_mihomo,n,core,timeout,17891+(i%workers))
                 if ms is not None: n.engine=engine; n.check_ms=ms; n.status="working"; good.append(n)
             except Exception as e: log(f"[{engine.upper()} ERROR] {n.host}: {e}")
     await asyncio.gather(*(one(n) for n in selected))
@@ -273,22 +273,37 @@ def save(verified,xray,mihomo,failed):
     report={"generated_at":time.strftime("%Y-%m-%dT%H:%M:%S%z"),"working_xray":len(xray),"working_mihomo":len(mihomo),"unique_working":len(verified),"results":[asdict(n) for n in verified+failed]}
     (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
 def install_cores():
-    CORES.mkdir(parents=True,exist_ok=True); arch=os.uname().machine.lower()
+    CORES.mkdir(parents=True,exist_ok=True)
+    arch=os.uname().machine.lower()
+    android=bool(os.environ.get("PREFIX","").startswith("/data/data/com.termux"))
     arm=arch in ("aarch64","arm64")
     if not arm and arch not in ("x86_64","amd64"): raise RuntimeError(f"Unsupported CPU: {arch}")
-    assets=[("XTLS/Xray-core","android-arm64-v8a.zip" if arm else "linux-64.zip","xray"),("MetaCubeX/mihomo","mihomo-android-arm64-v8-v1" if arm else "mihomo-linux-amd64-v1","mihomo")]
-    for repo,pattern,binary in assets:
+    if android:
+        xpat="Xray-android-arm64-v8a.zip" if arm else "Xray-android-amd64.zip"
+        mpat="mihomo-android-arm64-v8-" if arm else "mihomo-android-amd64-"
+    else:
+        xpat="Xray-linux-arm64-v8a.zip" if arm else "Xray-linux-64.zip"
+        mpat="mihomo-linux-arm64" if arm else "mihomo-linux-amd64-v1."
+    for repo,pattern,binary in (("XTLS/Xray-core",xpat,"xray"),("MetaCubeX/mihomo",mpat,"mihomo")):
         try:
             rel=json.loads(http_get(f"https://api.github.com/repos/{repo}/releases/latest",20,2_000_000))
-            a=next((x for x in rel.get("assets",[]) if pattern in x.get("name","") and x["name"].endswith(".zip")),None)
-            if not a: log(f"[CORE] Архив {binary} не найден"); continue
-            zpath=CORES/(binary+".zip"); zpath.write_bytes(http_get(a["browser_download_url"],60,100_000_000))
-            with zipfile.ZipFile(zpath) as z:
-                member=next((x for x in z.namelist() if Path(x).name==binary),None)
-                if not member: member=next((x for x in z.namelist() if Path(x).name.startswith(binary)),None)
-                if not member: raise RuntimeError("binary missing in archive")
-                target=CORES/binary; target.write_bytes(z.read(member)); target.chmod(0o755)
-            zpath.unlink(missing_ok=True); log(f"[CORE] Установлено: {binary}")
+            assets=rel.get("assets",[])
+            asset=next((x for x in assets if pattern in x.get("name","") and x["name"].endswith((".zip",".gz"))),None)
+            if not asset: raise RuntimeError(f"no matching release asset: {pattern}")
+            raw=http_get(asset["browser_download_url"],60,100_000_000)
+            target=CORES/binary
+            if asset["name"].endswith(".zip"):
+                archive=CORES/(binary+".zip"); archive.write_bytes(raw)
+                with zipfile.ZipFile(archive) as z:
+                    member=next((x for x in z.namelist() if Path(x).name in (binary,"xray","mihomo")),None)
+                    if not member: member=next((x for x in z.namelist() if Path(x).name.startswith(binary)),None)
+                    if not member: raise RuntimeError("binary missing in archive")
+                    target.write_bytes(z.read(member))
+                archive.unlink(missing_ok=True)
+            else:
+                target.write_bytes(gzip.decompress(raw))
+            target.chmod(0o755)
+            log(f"[CORE] Установлено: {binary} ({asset['name']})")
         except Exception as e: log(f"[CORE FAIL] {binary}: {e}")
 async def run(args):
     OUT.mkdir(parents=True,exist_ok=True)
