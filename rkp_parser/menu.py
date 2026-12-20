@@ -42,13 +42,13 @@ def live_run(engine):
     print("ОСТАНОВКА: CTRL+C")
     print("-"*44)
     started=time.time()
+    env=os.environ.copy(); env["BUNKER_LIVE"]="1"
     proc=subprocess.Popen(cmd,cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
-                           text=True,bufsize=1,errors="replace")
+                           text=True,bufsize=1,errors="replace",env=env)
     try:
         assert proc.stdout
         for line in proc.stdout:
-            elapsed=int(time.time()-started)
-            print(f"{DIM}{elapsed:>4}s{RESET} {line.rstrip()}",flush=True)
+            print(line,end="",flush=True)
         code=proc.wait()
         print("\n"+(GREEN+"ПРОВЕРКА ЗАВЕРШЕНА"+RESET if code==0 else "\033[1;31mОШИБКА ВЫПОЛНЕНИЯ"+RESET))
     except KeyboardInterrupt:
