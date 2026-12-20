@@ -375,15 +375,20 @@ def run_xray_batch(nodes,core,timeout,base_port):
         try:
             def check(item):
                 i,n=item; t=time.perf_counter()
-                deadline=time.monotonic()+min(8,max(4,timeout))
-                ok=False
+                # Wait until this inbound accepts connections, then run one HTTP probe.
+                deadline=time.monotonic()+5
+                ready=False
                 while time.monotonic()<deadline and proc.poll() is None:
-                    if curl_test(ports[i],TEST_URL,3):
-                        ok=True
-                        break
-                    time.sleep(.2)
+                    try:
+                        with socket.create_connection(("127.0.0.1",ports[i]),timeout=.35):
+                            ready=True
+                            break
+                    except OSError:
+                        time.sleep(.15)
+                ok=ready and curl_test(ports[i],TEST_URL,min(6,max(3,timeout)))
                 return (n,int((time.perf_counter()-t)*1000)) if ok else (n,None)
-            with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(nodes),32)) as pool:
+            # Limit curl subprocesses to four to protect Android RAM/CPU.
+            with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(nodes),4)) as pool:
                 return list(pool.map(check,enumerate(nodes)))
         finally:
             proc.terminate()
@@ -430,10 +435,10 @@ async def check_engine(nodes,engine,workers,timeout):
     if not total:
         log(f"[{engine.upper()}] Нет узлов для проверки")
         return []
-    batch_size=max(8,min(int(CFG.get("batch_size",64)),128))
+    batch_size=max(4,min(int(CFG.get("batch_size",8)),16))
     batches=[selected[i:i+batch_size] for i in range(0,total,batch_size)]
     good=[]; done=0; started=time.monotonic()
-    set_state(stage=engine.upper()+" batch check",done=0,total=total,working=0,available=0,rate=0,eta=0,detail=f"Один процесс на пачку | размер пачки: {batch_size}")
+    set_state(stage=engine.upper()+" batch check",done=0,total=total,working=0,available=len(nodes),rate=0,eta=0,detail=f"Один процесс на пачку | размер пачки: {batch_size}")
     partial=OUT/f"{engine}.partial.txt"
     partial.write_text("",encoding="utf-8")
     for batch_no,batch in enumerate(batches):
