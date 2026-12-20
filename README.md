@@ -270,9 +270,7 @@ https://cdn.jsdelivr.net/gh/ANT1VEN0M/Bunker-Auto-Engine@latest/sub/youtube_b64.
 Быстрый запуск в Termux:
 
 ```bash
-pkg install -y python curl
-python -m pip install -r rkp_parser/requirements.txt
-python rkp_parser/main.py --install-cores --engine both
+bash rkp_parser/install_termux.sh
 ```
 
 Режимы Xray и Mihomo запускаются отдельными проходами. Shadowsocks исключён; Hysteria2 не отбрасывается TCP-предфильтром, поскольку использует UDP.
