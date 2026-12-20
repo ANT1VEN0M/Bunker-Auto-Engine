@@ -25,7 +25,7 @@ def http_get(url,timeout=12,limit=12_000_000):
     if len(data)>limit: raise ValueError("response exceeds size limit")
     return data
 def decode_text(raw):
-    s=raw.decode("utf-8-sig",errors="replace").strip()
+    s=(raw.decode("utf-8-sig",errors="replace") if isinstance(raw,(bytes,bytearray)) else str(raw).lstrip("\\ufeff")).strip()
     if not s: return ""
     if "://" in "\n".join(s.splitlines()[:5]) or "proxies:" in s or '"outbounds"' in s: return s
     compact=re.sub(r"\s+","",s)
@@ -48,7 +48,7 @@ class Node:
         return hashlib.sha256(base.encode()).hexdigest()
 def vmess_fields(uri):
     raw=uri.split("://",1)[1].split("#",1)[0]
-    obj=json.loads(base64.b64decode(raw+"="*(-len(raw)%4)))
+    obj=json.loads(base64.urlsafe_b64decode(raw+"="*(-len(raw)%4)))
     host=str(obj.get("add") or obj.get("server") or ""); port=int(obj.get("port") or 0)
     if not host or not 1<=port<=65535: raise ValueError("bad vmess endpoint")
     return obj,host,port
@@ -136,10 +136,13 @@ def tcp_probe(n,timeout):
         with socket.create_connection((n.host,n.port),timeout=timeout): return int((time.perf_counter()-t)*1000)
     except Exception: return None
 async def tcp_filter(nodes,workers,timeout):
+    # Hysteria2 is UDP-based: a TCP port probe would incorrectly discard it.
+    udp_nodes=[n for n in nodes if n.protocol=="hysteria2"]
+    tcp_nodes=[n for n in nodes if n.protocol!="hysteria2"]
     sem=asyncio.Semaphore(workers)
     async def one(n):
         async with sem: return n,await asyncio.to_thread(tcp_probe,n,timeout)
-    pairs=await asyncio.gather(*(one(n) for n in nodes)); good=[]
+    pairs=await asyncio.gather(*(one(n) for n in tcp_nodes)); good=list(udp_nodes)
     for n,ms in pairs:
         n.tcp_ms=ms
         if ms is not None: good.append(n)
