@@ -17,7 +17,38 @@ SCHEMES=("vless://","vmess://","trojan://","hysteria2://","hy2://")
 UA="Bunker-RKP-Parser/0.1"
 TEST_URL=str(CFG.get("test_url","https://www.gstatic.com/generate_204"))
 
-def log(s): print(time.strftime("[%H:%M:%S]"),s,flush=True)
+LIVE = os.environ.get("BUNKER_LIVE") == "1"
+DEBUG_LOG = OUT/"debug.log"
+STATE = {"stage":"Подготовка","done":0,"total":0,"working":0,"available":0,"rate":0.0,"eta":0,"detail":""}
+def log(s):
+    OUT.mkdir(parents=True,exist_ok=True)
+    with DEBUG_LOG.open("a",encoding="utf-8") as f: f.write(time.strftime("[%H:%M:%S] ")+str(s)+"\\n")
+    if not LIVE: print(time.strftime("[%H:%M:%S]"),s,flush=True)
+def set_state(**kwargs): STATE.update(kwargs)
+def draw_panel():
+    if not LIVE: return
+    total=STATE["total"]; done=STATE["done"]; pct=(done*100/total) if total else 0
+    width=24; filled=int(width*pct/100); bar="█"*filled+"░"*(width-filled)
+    eta=max(0,int(STATE["eta"])); mm,ss=divmod(eta,60)
+    print("\\033[2J\\033[H",end="")
+    print("╔══════════════════════════════╗")
+    print("║       BUNKER RKP PARSER      ║")
+    print("║         LIVE STATUS          ║")
+    print("╚══════════════════════════════╝")
+    print(f"ЭТАП: {STATE['stage']}")
+    if total:
+        print(f"[{bar}] {pct:5.1f}%")
+        print(f"Проверено : {done:>7}/{total:<7}")
+    print(f"Рабочих   : {STATE['working']}")
+    print(f"Доступно  : {STATE['available']}")
+    print(f"Скорость  : {STATE['rate']:.1f} узл/с")
+    print(f"Осталось  : {mm:02d}:{ss:02d}")
+    if STATE["detail"]: print(STATE["detail"])
+    print("\\nCTRL+C — остановить | Логи: output/debug.log",flush=True)
+async def panel_loop():
+    while True:
+        draw_panel()
+        await asyncio.sleep(1)
 def lines(path):
     if not path.exists(): return []
     return [x.strip() for x in path.read_text("utf-8",errors="ignore").splitlines() if x.strip() and not x.lstrip().startswith("#")]
@@ -217,21 +248,22 @@ def tcp_probe(n,timeout):
         with socket.create_connection((n.host,n.port),timeout=timeout): return int((time.perf_counter()-t)*1000)
     except Exception: return None
 async def tcp_filter(nodes,workers,timeout):
-    # Hysteria2 is UDP-based: a TCP port probe would incorrectly discard it.
+    # Hysteria2 is UDP-based: retain it for the native Mihomo UDP check.
     udp_nodes=[n for n in nodes if n.protocol=="hysteria2"]
     tcp_nodes=[n for n in nodes if n.protocol!="hysteria2"]
-    sem=asyncio.Semaphore(workers); good=list(udp_nodes); done=0; last=time.monotonic()
+    tcp_workers=max(16,min(int(CFG.get("tcp_workers",128)),256))
+    sem=asyncio.Semaphore(tcp_workers); good=list(udp_nodes); done=0; started=time.monotonic()
+    set_state(stage="TCP prefilter",done=0,total=len(tcp_nodes),available=len(good),working=0,rate=0,eta=0,detail=f"Потоки TCP: {tcp_workers}")
     async def one(n):
         async with sem: return n,await asyncio.to_thread(tcp_probe,n,timeout)
     tasks=[asyncio.create_task(one(n)) for n in tcp_nodes]
     for task in asyncio.as_completed(tasks):
         n,ms=await task; done+=1; n.tcp_ms=ms
         if ms is not None: good.append(n)
-        now=time.monotonic()
-        if done==len(tcp_nodes) or done%25==0 or now-last>=2:
-            log(f"[TCP] Проверено {done}/{len(tcp_nodes)} | доступно {len(good)} | осталось {len(tcp_nodes)-done}")
-            last=now
-    log(f"TCP: {len(good)}/{len(nodes)} доступно"); return good
+        elapsed=max(time.monotonic()-started,.001); rate=done/elapsed
+        set_state(done=done,total=len(tcp_nodes),available=len(good),rate=rate,eta=(len(tcp_nodes)-done)/rate if rate else 0)
+    log(f"TCP завершён: {len(good)}/{len(nodes)} доступно")
+    return good
 def core_path(name):
     for p in (CORES/name,Path(shutil.which(name) or "/nonexistent")):
         if p.exists() and os.access(p,os.X_OK): return str(p)
@@ -357,10 +389,9 @@ async def check_engine(nodes,engine,workers,timeout):
     if not core: log(f"[{engine.upper()}] Ядро не найдено: установи его в rkp_parser/cores/{engine} или PATH"); return []
     selected=[n for n in nodes if n.protocol in (("vless","vmess","trojan") if engine=="xray" else ("vless","vmess","trojan","hysteria2"))]
     total=len(selected)
-    if not total:
-        log(f"[{engine.upper()}] Нет узлов для проверки"); return []
-    log(f"[{engine.upper()}] Старт: {total} узлов | потоков: {workers} | таймаут: {timeout}s")
-    sem=asyncio.Semaphore(workers); good=[]; index=0; done=0; last=time.monotonic(); started=time.monotonic()
+    if not total: log(f"[{engine.upper()}] Нет узлов для проверки"); return []
+    set_state(stage=engine.upper()+" check",done=0,total=total,working=0,available=0,rate=0,eta=0,detail=f"Потоки движка: {workers}")
+    sem=asyncio.Semaphore(workers); good=[]; index=0; done=0; started=time.monotonic()
     async def one(n):
         nonlocal index
         async with sem:
@@ -370,18 +401,14 @@ async def check_engine(nodes,engine,workers,timeout):
                 else: ms=await asyncio.to_thread(run_mihomo,n,core,timeout,int(CFG.get("mihomo_api_port",17891))+(i%workers))
                 if ms is not None: n.engine=engine; n.check_ms=ms; n.status="working"; good.append(n)
             except Exception as e: log(f"[{engine.upper()} ERROR] {n.host}: {e}")
-        return n
     tasks=[asyncio.create_task(one(n)) for n in selected]
     for task in asyncio.as_completed(tasks):
-        await task; done+=1; now=time.monotonic()
-        if done==total or done%10==0 or now-last>=2:
-            elapsed=max(0.1,now-started)
-            rate=done/elapsed
-            eta=int((total-done)/rate) if rate>0 else 0
-            log(f"[{engine.upper()}] {done}/{total} ({done*100//total}%) | рабочих {len(good)} | скорость {rate:.1f}/с | ETA ~{eta}с")
-            last=now
+        await task; done+=1
+        elapsed=max(time.monotonic()-started,.001); rate=done/elapsed
+        set_state(done=done,total=total,working=len(good),rate=rate,eta=(total-done)/rate if rate else 0)
     good.sort(key=lambda n:(n.check_ms or 999999,n.tcp_ms or 999999))
-    log(f"[{engine.upper()}] Рабочих: {len(good)}/{total}"); return good
+    log(f"[{engine.upper()}] Рабочих: {len(good)}/{total}")
+    return good
 def geo_lookup(host):
     # Prefer the same offline MaxMind database used by the existing Bunker engine.
     # It avoids per-IP public API limits and gives consistent country results.
@@ -451,32 +478,48 @@ def install_cores():
         except Exception as e: log(f"[CORE FAIL] {binary}: {e}")
 async def run(args):
     OUT.mkdir(parents=True,exist_ok=True)
-    nodes=apply_filters(await collect_sources())
-    if args.limit>0: nodes=nodes[:args.limit]
-    log(f"После фильтров: {len(nodes)}")
-    if not args.no_tcp_prefilter: nodes=await tcp_filter(nodes,args.workers,args.timeout)
-    x=[]; m=[]
-    if args.engine in ("xray","both"): x=await check_engine(nodes,"xray",args.workers,args.core_timeout)
-    if args.engine in ("mihomo","both"): m=await check_engine(nodes,"mihomo",args.workers,args.core_timeout)
-    union={}
-    for n in x+m: union.setdefault(n.key,n)
-    verified=list(union.values())
-    for n in verified: n.country=await asyncio.to_thread(geo_lookup,n.host)
-    good_keys=set(union)
-    supported=set()
-    if args.engine in ("xray","both"): supported.update(("vless","vmess","trojan"))
-    if args.engine in ("mihomo","both"): supported.update(("vless","vmess","trojan","hysteria2"))
-    failed=[n for n in nodes if n.protocol in supported and n.key not in good_keys]
-    unsupported=[n for n in nodes if n.protocol not in supported]
-    save(verified,x,m,failed,unsupported)
-    log(f"ГОТОВО | Xray: {len(x)} | Mihomo: {len(m)} | рабочих: {len(verified)} | не прошли: {len(failed)} | не поддерживаются выбранным режимом: {len(unsupported)} | результаты: {OUT}")
+    if LIVE:
+        DEBUG_LOG.write_text("",encoding="utf-8")
+    panel=asyncio.create_task(panel_loop()) if LIVE else None
+    try:
+        set_state(stage="Сбор источников",done=0,total=0,working=0,available=0,rate=0,eta=0,detail="Загрузка подписок и Telegram")
+        nodes=apply_filters(await collect_sources())
+        if args.limit>0: nodes=nodes[:args.limit]
+        set_state(stage="Фильтрация",done=0,total=0,detail=f"После фильтров: {len(nodes)} узлов")
+        if not args.no_tcp_prefilter: nodes=await tcp_filter(nodes,args.workers,args.timeout)
+        x=[]; m=[]
+        if args.engine in ("xray","both"): x=await check_engine(nodes,"xray",args.workers,args.core_timeout)
+        if args.engine in ("mihomo","both"): m=await check_engine(nodes,"mihomo",args.workers,args.core_timeout)
+        set_state(stage="Определение стран",done=0,total=len(x)+len(m),working=len({n.key for n in x+m}),rate=0,eta=0)
+        union={}
+        for n in x+m: union.setdefault(n.key,n)
+        verified=list(union.values())
+        for i,n in enumerate(verified,1):
+            n.country=await asyncio.to_thread(geo_lookup,n.host)
+            set_state(done=i,total=len(verified),working=len(verified),rate=0,eta=0)
+        good_keys=set(union)
+        supported=set()
+        if args.engine in ("xray","both"): supported.update(("vless","vmess","trojan"))
+        if args.engine in ("mihomo","both"): supported.update(("vless","vmess","trojan","hysteria2"))
+        failed=[n for n in nodes if n.protocol in supported and n.key not in good_keys]
+        unsupported=[n for n in nodes if n.protocol not in supported]
+        set_state(stage="Сохранение",done=0,total=0,working=len(verified),available=len(nodes),rate=0,eta=0,detail="Запись результатов")
+        save(verified,x,m,failed,unsupported)
+        set_state(stage="ЗАВЕРШЕНО",done=1,total=1,working=len(verified),available=len(nodes),rate=0,eta=0,detail=f"Xray {len(x)} | Mihomo {len(m)} | Ошибки {len(failed)}")
+        log(f"ГОТОВО | Xray: {len(x)} | Mihomo: {len(m)} | рабочих: {len(verified)} | не прошли: {len(failed)} | не поддерживаются выбранным режимом: {len(unsupported)} | результаты: {OUT}")
+        if LIVE: draw_panel()
+    finally:
+        if panel:
+            panel.cancel()
+            try: await panel
+            except asyncio.CancelledError: pass
 def main():
     p=argparse.ArgumentParser(description="Bunker RKP Parser — Termux")
     p.add_argument("--engine",choices=("xray","mihomo","both"),default="both")
-    p.add_argument("--workers",type=int,default=int(CFG.get("workers",4))); p.add_argument("--timeout",type=float,default=float(CFG.get("tcp_timeout",6)))
+    p.add_argument("--workers",type=int,default=int(CFG.get("workers",4))); p.add_argument("--timeout",type=float,default=float(CFG.get("tcp_timeout",1.5)))
     p.add_argument("--core-timeout",type=int,default=int(CFG.get("core_timeout",18))); p.add_argument("--limit",type=int,default=0)
     p.add_argument("--no-tcp-prefilter",action="store_true"); p.add_argument("--install-cores",action="store_true")
-    a=p.parse_args(); a.workers=max(1,min(a.workers,12))
+    a=p.parse_args(); a.workers=max(1,min(a.workers,16))
     if a.install_cores: install_cores()
     asyncio.run(run(a))
 if __name__=="__main__":
