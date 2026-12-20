@@ -257,3 +257,22 @@ https://cdn.jsdelivr.net/gh/ANT1VEN0M/Bunker-Auto-Engine@latest/sub/youtube_b64.
 ## 🤝 Благодарности & Источники вдохновения (Credits)
 - 📡 **Никитка ([RKPchannel / URLSources](https://t.me/urlsources))** — за наработки по чистке конфигов Xray 26, двухпроходному Happ-спуфингу и базу 253 RU-хостингов.
 - 🐈‍⬛ **Сообщество Бункера Кота ([@BUNKER_KOTA](https://t.me/BUNKER_KOTA))**
+
+
+---
+
+## 🧪 Bunker RKP Parser (Termux)
+
+Отдельный Python-модуль для сбора и проверки публичных конфигураций на Android/Termux. Он не заменяет и не смешивает существующие движки Auto-Engine.
+
+Инструкция: [rkp_parser/README.md](rkp_parser/README.md)
+
+Быстрый запуск в Termux:
+
+```bash
+pkg install -y python curl
+python -m pip install -r rkp_parser/requirements.txt
+python rkp_parser/main.py --install-cores --engine both
+```
+
+Режимы Xray и Mihomo запускаются отдельными проходами. Shadowsocks исключён; Hysteria2 не отбрасывается TCP-предфильтром, поскольку использует UDP.
