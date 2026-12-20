@@ -128,7 +128,7 @@ def telegram_preview_url(value):
     return "https://t.me/s/"+value
 def telegram_to_text(page):
     page=html.unescape(page)
-    page=re.sub(r"<(script|style)[^>]*>.*?</\\1>"," ",page,flags=re.I|re.S)
+    page=re.sub(r"<(script|style)[^>]*>.*?</\1>"," ",page,flags=re.I|re.S)
     return re.sub(r"<[^>]+>"," ",page)
 async def fetch_source(url,sem):
     async with sem:
@@ -141,7 +141,7 @@ async def fetch_source(url,sem):
         except Exception as e: log(f"[SOURCE FAIL] {url}: {e}"); return url,""
 def extract_source_links(text):
     found=[]
-    for u in re.findall(r"https?://[^\\s<>\\\"']+",text):
+    for u in re.findall(r"https?://[^\s<>\"']+",text):
         u=html.unescape(u).rstrip(".,);]")
         if "t.me/" in u or u.lower().endswith((".png",".jpg",".jpeg",".webp",".mp4")): continue
         if u not in found: found.append(u)
