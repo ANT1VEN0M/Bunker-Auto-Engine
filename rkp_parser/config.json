@@ -12,6 +12,6 @@
   ],
   "xray_socks_port": 17890,
   "mihomo_api_port": 17891,
-  "tcp_workers": 128,
-  "batch_size": 64
+  "tcp_workers": 64,
+  "batch_size": 8
 }
