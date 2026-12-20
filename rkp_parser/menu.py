@@ -29,8 +29,8 @@ def choose_engine():
     return {"1":"xray","2":"mihomo","3":"both"}.get(v)
 
 def live_run(engine):
-    raw=input("Параллельность [4, максимум 12]: ").strip() or "4"
-    try: workers=str(max(1,min(12,int(raw))))
+    raw=input("Параллельность движка [4, максимум 16]: ").strip() or "4"
+    try: workers=str(max(1,min(16,int(raw))))
     except ValueError: workers="4"
     raw=input("Лимит узлов [0 = все]: ").strip() or "0"
     try: limit=str(max(0,int(raw)))
