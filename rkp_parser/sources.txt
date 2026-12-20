@@ -1,0 +1,4 @@
+# Add one HTTP(S) subscription URL per line.
+# RKP public lists:
+https://raw.githubusercontent.com/RKPchannel/RKP_bypass_configs/refs/heads/main/whitelist.txt
+https://raw.githubusercontent.com/RKPchannel/RKP_bypass_configs/refs/heads/main/blacklist.txt
