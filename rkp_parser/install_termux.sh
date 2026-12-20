@@ -4,4 +4,7 @@ cd "$(dirname "$0")"
 pkg update -y
 pkg install -y python curl
 python -m pip install -r requirements.txt
-python main.py --install-cores --engine both "$@"
+echo
+echo "Bunker RKP Parser установлен."
+echo "Запускаю интерактивное меню..."
+python menu.py
