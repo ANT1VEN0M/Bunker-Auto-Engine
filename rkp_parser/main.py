@@ -147,7 +147,11 @@ def extract_nodes(text,source):
     return list(found.values())
 def telegram_preview_url(value):
     value=value.strip()
-    if value.startswith("@"): value=value[1:]
+    if value.startswith("@"):
+        value=value[1:]
+        if re.fullmatch(r"[A-Za-z0-9_]{4,64}",value):
+            return "https://t.me/s/"+value
+        return None
     if value.startswith(("https://t.me/","http://t.me/")):
         value=urllib.parse.urlsplit(value).path.strip("/")
         if value.startswith("s/"): value=value[2:]
