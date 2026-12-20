@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import json
 import sys
@@ -37,6 +38,21 @@ class ParserTests(unittest.TestCase):
         raw = "vless://id@example.com:443?type=tcp"
         encoded = base64.b64encode(raw.encode()).decode()
         self.assertIn("vless://", main.decode_text(encoded.encode()))
+
+    def test_decode_text_accepts_string(self):
+        self.assertEqual(main.decode_text("vless://id@example.com:443"), "vless://id@example.com:443")
+
+    def test_public_telegram_channel(self):
+        self.assertEqual(main.telegram_preview_url("@RKP_channel"), "https://t.me/s/RKP_channel")
+
+    def test_extract_nodes_from_text(self):
+        nodes = main.extract_nodes("vless://id@example.com:443?type=tcp\nss://ignored", "unit")
+        self.assertEqual(len(nodes), 1)
+
+    def test_hysteria2_survives_tcp_prefilter(self):
+        node = main.parse_uri("hysteria2://pass@example.com:443")
+        result = asyncio.run(main.tcp_filter([node], 1, 0.1))
+        self.assertEqual(len(result), 1)
 
 
 if __name__ == "__main__":
