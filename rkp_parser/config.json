@@ -1,8 +1,8 @@
 {
-  "workers": 4,
+  "workers": 8,
   "source_workers": 12,
   "tcp_timeout": 1.5,
-  "core_timeout": 18,
+  "core_timeout": 8,
   "test_url": "https://www.gstatic.com/generate_204",
   "geoip_timeout": 4,
   "geoip_cache": true,
@@ -13,5 +13,5 @@
   "xray_socks_port": 17890,
   "mihomo_api_port": 17891,
   "tcp_workers": 64,
-  "batch_size": 8
+  "batch_size": 16
 }
