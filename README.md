@@ -27,17 +27,17 @@
 ---
 
 ### 📊 Статус системы (Real-Time)
-- 🕒 **Последнее авто-обновление:** `2026-12-20 11:17:13 МСК` (`2026-12-20 08:17:13 UTC`)
-- 🟢 **Всего активных проверенных нод:** `185`
+- 🕒 **Последнее авто-обновление:** `2026-12-20 17:42:41 МСК` (`2026-12-20 14:42:41 UTC`)
+- 🟢 **Всего активных проверенных нод:** `177`
 - 👑 **Золотая выборка (TOP-25 VIP):** `40`
 - ⚡ **WARP-MASQUE (HTTP/3) & WARP+ (880):** Активные профили с client_id и CONNECT-IP в топе фидов
-- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `89`
-- 🌍 **Мировой Микс (YouTube / DPI):** `89`
-- 🤍 **Белый список (RU / BY):** `8`
-- 🏭 **Завод / Проходная (443 & 53 DNS):** `8`
-- ⚡ **Турбо-серверы (Минимальный пинг):** `89`
+- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `86`
+- 🌍 **Мировой Микс (YouTube / DPI):** `86`
+- 🤍 **Белый список (RU / BY):** `4`
+- 🏭 **Завод / Проходная (443 & 53 DNS):** `4`
+- ⚡ **Турбо-серверы (Минимальный пинг):** `86`
 - 📺 **YouTube 4K Ultra (Без буферизации):** `60`
-- 💬 **Пожарный канал для Telegram:** `17`
+- 💬 **Пожарный канал для Telegram:** `13`
 
 ---
 
@@ -148,9 +148,9 @@ https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/tg_b64.t
 ```
 
 #### 🚀 Прямые MTProto-прокси (работают внутри самого Telegram без VPN):
-- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=mobile.prxtg.top&port=443&secret=ee8ae40a2aa7554a058f3340b6449e4e666d6f62696c652e70727874672e746f70)
-- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=nyakawai.shop&port=443&secret=eeec15a78c3842e866c302c8526175a68c7975672d6c696e6b2e7275)
-- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=Speed-speed.co.uk&port=443&secret=eef0eeb0bd9adc4fd4a93994ee3b2a216b63646e2e79656b74616e65742e636f6d)
+- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=media.rabotaet.online&port=443&secret=ee12e7e5f961f258b04af168a1cba6318a6b696d612e7261626f746165742e6f6e6c696e65)
+- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=media.davay.click&port=443&secret=ee06dfdbdf271bab18c6b606484c237384796b696d612e64617661792e636c69636b)
+- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=valenki.kemerovo.online&port=443&secret=eed80703ad02e82988a4b6b4d437fe2c9c76616c656e6b692e6b656d65726f766f2e6f6e6c696e65)
 
 
 ---
@@ -257,20 +257,3 @@ https://cdn.jsdelivr.net/gh/ANT1VEN0M/Bunker-Auto-Engine@latest/sub/youtube_b64.
 ## 🤝 Благодарности & Источники вдохновения (Credits)
 - 📡 **Никитка ([RKPchannel / URLSources](https://t.me/urlsources))** — за наработки по чистке конфигов Xray 26, двухпроходному Happ-спуфингу и базу 253 RU-хостингов.
 - 🐈‍⬛ **Сообщество Бункера Кота ([@BUNKER_KOTA](https://t.me/BUNKER_KOTA))**
-
-
----
-
-## 🧪 Bunker RKP Parser (Termux)
-
-Отдельный Python-модуль для сбора и проверки публичных конфигураций на Android/Termux. Он не заменяет и не смешивает существующие движки Auto-Engine.
-
-Инструкция: [rkp_parser/README.md](rkp_parser/README.md)
-
-Быстрый запуск в Termux:
-
-```bash
-bash rkp_parser/install_termux.sh
-```
-
-Режимы Xray и Mihomo запускаются отдельными проходами. Shadowsocks исключён; Hysteria2 не отбрасывается TCP-предфильтром, поскольку использует UDP.
