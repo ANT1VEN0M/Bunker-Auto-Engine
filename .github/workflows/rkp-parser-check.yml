@@ -26,5 +26,7 @@ jobs:
         run: python -m pip install -r rkp_parser/requirements.txt
       - name: Compile parser
         run: python -m compileall -q rkp_parser
+      - name: Validate CLI help
+        run: python rkp_parser/main.py --help
       - name: Run parser tests
         run: python -m unittest discover -s rkp_parser/tests -v
