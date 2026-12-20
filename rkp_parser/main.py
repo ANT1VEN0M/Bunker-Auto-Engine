@@ -22,7 +22,7 @@ DEBUG_LOG = OUT/"debug.log"
 STATE = {"stage":"Подготовка","done":0,"total":0,"working":0,"available":0,"rate":0.0,"eta":0,"detail":""}
 def log(s):
     OUT.mkdir(parents=True,exist_ok=True)
-    with DEBUG_LOG.open("a",encoding="utf-8") as f: f.write(time.strftime("[%H:%M:%S] ")+str(s)+"\\n")
+    with DEBUG_LOG.open("a",encoding="utf-8") as f: f.write(time.strftime("[%H:%M:%S] ")+str(s)+"\n")
     if not LIVE: print(time.strftime("[%H:%M:%S]"),s,flush=True)
 def set_state(**kwargs): STATE.update(kwargs)
 def draw_panel():
@@ -30,7 +30,7 @@ def draw_panel():
     total=STATE["total"]; done=STATE["done"]; pct=(done*100/total) if total else 0
     width=24; filled=int(width*pct/100); bar="█"*filled+"░"*(width-filled)
     eta=max(0,int(STATE["eta"])); mm,ss=divmod(eta,60)
-    print("\\033[2J\\033[H",end="")
+    print("\033[2J\033[H",end="")
     print("╔══════════════════════════════╗")
     print("║       BUNKER RKP PARSER      ║")
     print("║         LIVE STATUS          ║")
@@ -44,7 +44,7 @@ def draw_panel():
     print(f"Скорость  : {STATE['rate']:.1f} узл/с")
     print(f"Осталось  : {mm:02d}:{ss:02d}")
     if STATE["detail"]: print(STATE["detail"])
-    print("\\nCTRL+C — остановить | Логи: output/debug.log",flush=True)
+    print("\nCTRL+C — остановить | Логи: output/debug.log",flush=True)
 async def panel_loop():
     while True:
         draw_panel()
