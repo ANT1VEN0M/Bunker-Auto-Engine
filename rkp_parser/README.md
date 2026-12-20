@@ -12,7 +12,7 @@ python -m pip install -r rkp_parser/requirements.txt
 python rkp_parser/main.py --help
 ```
 
-Add source URLs to `rkp_parser/sources.txt`. Optional direct links can be added to `tg.txt` only when they are HTTP(S) subscription URLs; Telegram channel scraping/authentication is not part of this first release.
+Add source URLs to `rkp_parser/sources.txt`. Add public Telegram channels as `@channelname` or `https://t.me/channelname` in `rkp_parser/tg.txt`; the parser reads public web previews without asking for a phone number or Telegram login. Subscription URLs found in those posts are fetched in a second bounded pass.
 
 ## Run
 
@@ -30,7 +30,7 @@ Optional:
 - `--timeout 8` (TCP timeout, seconds)
 - `--limit 0` (0 = unlimited)
 - `--no-tcp-prefilter` skips the quick TCP stage
-- `--install-cores` downloads matching Linux/Android ARM64 or x86_64 releases into `rkp_parser/cores`
+- `--install-cores` downloads matching Termux Android or Linux ARM64/x86_64 Xray and Mihomo builds into `rkp_parser/cores`
 
 Results are written to `rkp_parser/output/`: `all.txt`, `xray.txt`, `mihomo.txt`, `report.json`, and `failed.txt`.
 
@@ -41,7 +41,7 @@ Results are written to `rkp_parser/output/`: `all.txt`, `xray.txt`, `mihomo.txt`
 - Shadowsocks is deliberately discarded.
 - Deduplication ignores display names and normalizes URI query ordering.
 - TCP prefilter is only a cheap reachability filter, not a proof that a tunnel works.
-- GeoIP uses optional local MaxMind database when supplied; otherwise it uses a bounded public lookup fallback and caches results.
+- GeoIP prefers the Bunker engine's local MaxMind Country database (downloaded automatically on first use), then falls back to a public lookup with a local cache.
 - Core checks are isolated: one Xray process or one Mihomo process per candidate, with cleanup in `finally`. `both` runs the engines sequentially as separate passes.
 
 Only use configuration sources you trust. Public nodes are untrusted endpoints; do not send sensitive traffic through them.
