@@ -64,6 +64,31 @@ class ParserTests(unittest.TestCase):
     def test_telegram_link_format(self):
         self.assertEqual(main.telegram_preview_url("https://t.me/s/RKP_channel/12"), "https://t.me/s/RKP_channel")
 
+
+    def test_xray_batch_config_routes_each_inbound_to_own_proxy(self):
+        nodes = [
+            main.parse_uri("vless://00000000-0000-0000-0000-000000000001@one.example:443?security=tls"),
+            main.parse_uri("trojan://secret@two.example:443?sni=two.example"),
+        ]
+        config, ports = main.build_xray_batch_config(nodes, 18000)
+        self.assertEqual(ports, [18000, 18001])
+        self.assertEqual(len(config["inbounds"]), 2)
+        self.assertEqual(config["routing"]["rules"][0]["outboundTag"], "proxy-0")
+        self.assertEqual(config["routing"]["rules"][1]["outboundTag"], "proxy-1")
+        self.assertEqual(config["outbounds"][1]["tag"], "proxy-0")
+        self.assertEqual(config["outbounds"][2]["tag"], "proxy-1")
+
+    def test_mihomo_batch_config_contains_all_nodes(self):
+        nodes = [
+            main.parse_uri("vless://00000000-0000-0000-0000-000000000001@one.example:443?security=tls"),
+            main.parse_uri("hysteria2://secret@two.example:443?sni=two.example"),
+        ]
+        config, names = main.build_mihomo_batch_config(nodes, 17891)
+        self.assertEqual(names, ["bkr-0", "bkr-1"])
+        self.assertEqual(len(config["proxies"]), 2)
+        self.assertEqual(config["proxies"][0]["name"], "bkr-0")
+        self.assertEqual(config["proxies"][1]["name"], "bkr-1")
+
     def test_hysteria2_survives_tcp_prefilter(self):
         node = main.parse_uri("hysteria2://pass@example.com:443")
         result = asyncio.run(main.tcp_filter([node], 1, 0.1))
