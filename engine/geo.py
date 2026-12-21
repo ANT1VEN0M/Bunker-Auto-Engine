@@ -1,6 +1,7 @@
 import os
 import socket
 import logging
+import tempfile
 import urllib.request
 import threading
 import maxminddb
@@ -23,6 +24,59 @@ _dns_inflight = {}
 _wl_hostings_cache = None
 _lock = threading.Lock()
 
+MMDB_MAX_BYTES = 128 * 1024 * 1024
+WL_HOSTINGS_MAX_BYTES = 5 * 1024 * 1024
+
+
+def _download_atomic(url: str, dest: str, max_bytes: int, timeout: int = 30) -> bool:
+    """Download *url* into *dest* atomically with a strict size limit."""
+    if not url.startswith("https://"):
+        return False
+    directory = os.path.dirname(os.path.abspath(dest)) or "."
+    os.makedirs(directory, exist_ok=True)
+    tmp_path = None
+    try:
+        request = urllib.request.Request(url, headers={"User-Agent": "Bunker-Auto-Engine/1.0"})
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            fd, tmp_path = tempfile.mkstemp(prefix=".download-", dir=directory)
+            total = 0
+            with os.fdopen(fd, "wb") as handle:
+                while True:
+                    chunk = response.read(64 * 1024)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > max_bytes:
+                        raise ValueError(f"download exceeds {max_bytes} bytes")
+                    handle.write(chunk)
+            if total == 0:
+                raise ValueError("empty download")
+        os.replace(tmp_path, dest)
+        tmp_path = None
+        return True
+    except Exception as exc:
+        logging.warning("Failed to download %s: %s", url, exc)
+        return False
+    finally:
+        if tmp_path:
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+
+
+def _open_mmdb(path: str):
+    try:
+        return maxminddb.open_database(path)
+    except Exception as exc:
+        logging.warning("Could not open MMDB database %s: %s", os.path.basename(path), exc)
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        return None
+
+
 def init_geo():
     global _country_reader, _asn_reader
     if _country_reader is not None and _asn_reader is not None:
@@ -31,24 +85,18 @@ def init_geo():
         if _country_reader is None:
             if not os.path.exists(COUNTRY_MMDB_PATH):
                 logging.info("Downloading Country.mmdb for fast offline IP geolocation...")
-                try:
-                    urllib.request.urlretrieve(COUNTRY_MMDB_URL, COUNTRY_MMDB_PATH)
+                if _download_atomic(COUNTRY_MMDB_URL, COUNTRY_MMDB_PATH, MMDB_MAX_BYTES):
                     logging.info("Country.mmdb downloaded successfully.")
-                except Exception as e:
-                    logging.warning(f"Failed to download Country.mmdb: {e}")
             if os.path.exists(COUNTRY_MMDB_PATH):
-                _country_reader = maxminddb.open_database(COUNTRY_MMDB_PATH)
+                _country_reader = _open_mmdb(COUNTRY_MMDB_PATH)
 
         if _asn_reader is None:
             if not os.path.exists(ASN_MMDB_PATH):
                 logging.info("Downloading GeoLite2-ASN.mmdb for fast offline ASN resolution...")
-                try:
-                    urllib.request.urlretrieve(ASN_MMDB_URL, ASN_MMDB_PATH)
+                if _download_atomic(ASN_MMDB_URL, ASN_MMDB_PATH, MMDB_MAX_BYTES):
                     logging.info("GeoLite2-ASN.mmdb downloaded successfully.")
-                except Exception as e:
-                    logging.warning(f"Failed to download GeoLite2-ASN.mmdb: {e}")
             if os.path.exists(ASN_MMDB_PATH):
-                _asn_reader = maxminddb.open_database(ASN_MMDB_PATH)
+                _asn_reader = _open_mmdb(ASN_MMDB_PATH)
 
         return _country_reader, _asn_reader
 
@@ -62,11 +110,8 @@ def get_wl_hostings() -> dict[int, str]:
         
         hostings = {}
         if not os.path.exists(WL_HOSTINGS_FILE):
-            try:
-                logging.info("Fetching wl_hostings.txt from remote...")
-                urllib.request.urlretrieve(WL_HOSTINGS_URL, WL_HOSTINGS_FILE)
-            except Exception as e:
-                logging.warning(f"Failed to fetch wl_hostings.txt: {e}")
+            logging.info("Fetching wl_hostings.txt from remote...")
+            _download_atomic(WL_HOSTINGS_URL, WL_HOSTINGS_FILE, WL_HOSTINGS_MAX_BYTES)
 
         if os.path.exists(WL_HOSTINGS_FILE):
             try:

@@ -1,7 +1,11 @@
 """Small dependency-free helpers for concurrent URL collection."""
 
 import concurrent.futures
+import ipaddress
 import logging
+import socket
+import urllib.error
+import urllib.request
 from urllib.parse import urlsplit
 
 
@@ -49,3 +53,97 @@ def source_fetch_order(url):
     except (TypeError, ValueError):
         pass
     return ("happ", "standard")
+
+
+_BLOCKED_HOST_SUFFIXES = (".local", ".localhost", ".internal", ".home.arpa")
+
+
+def _is_public_ip(address: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(address.split("%", 1)[0])
+    except ValueError:
+        return False
+    if ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_multicast:
+        return False
+    if ip.is_reserved or ip.is_unspecified:
+        return False
+    return ip.is_global
+
+
+def is_public_http_url(url: str) -> bool:
+    """Validate that *url* is HTTP(S) and resolves only to public addresses.
+
+    This blocks loopback, private, link-local and metadata endpoints (SSRF).
+    DNS resolution failures are treated as unsafe: the fetch would fail anyway.
+    """
+    if not isinstance(url, str):
+        return False
+    value = url.strip()
+    if not value or any(ch.isspace() for ch in value):
+        return False
+    try:
+        parsed = urlsplit(value)
+        if parsed.scheme not in ("http", "https"):
+            return False
+        if parsed.username is not None or parsed.password is not None:
+            return False
+        host = parsed.hostname
+        if not host:
+            return False
+        port = parsed.port
+    except ValueError:
+        return False
+    host = host.rstrip(".").lower()
+    if not host or host in {"localhost", "localhost.localdomain"}:
+        return False
+    if host.endswith(_BLOCKED_HOST_SUFFIXES):
+        return False
+    try:
+        infos = socket.getaddrinfo(host, port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
+    except OSError:
+        return False
+    if not infos:
+        return False
+    addresses = set()
+    for info in infos:
+        try:
+            address = info[4][0]
+        except (IndexError, TypeError):
+            return False
+        addresses.add(address)
+    if not addresses:
+        return False
+    return all(_is_public_ip(address) for address in addresses)
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not is_public_http_url(newurl):
+            raise urllib.error.URLError("Blocked redirect to non-public address")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_SAFE_OPENER = urllib.request.build_opener(_SafeRedirectHandler)
+
+
+def safe_urlopen(req, timeout: float = 10):
+    """Open an HTTP(S) request after validating URL and redirect targets."""
+    url = req.full_url if isinstance(req, urllib.request.Request) else str(req)
+    if not is_public_http_url(url):
+        raise ValueError("Refusing to fetch non-public URL")
+    return _SAFE_OPENER.open(req, timeout=timeout)
+
+
+def read_limited_response(response, max_bytes: int) -> bytes:
+    """Read at most *max_bytes* from a response, failing if the limit is hit."""
+    chunks = []
+    total = 0
+    while True:
+        chunk = response.read(64 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise ValueError(f"Response exceeds {max_bytes} bytes")
+        chunks.append(chunk)
+    return b"".join(chunks)

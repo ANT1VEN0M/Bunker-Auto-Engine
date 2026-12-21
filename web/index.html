@@ -3,11 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#07090b">
   <title>🐈‍⬛ Bunker Auto-Engine — веб-панель</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1117'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle'%3E%F0%9F%90%88%E2%80%8D%E2%AC%9B%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <a class="skip-link" href="#mainPanels">Перейти к содержимому</a>
+  <noscript>
+    <div class="noscript-banner">Для работы панели нужен JavaScript. Включите его в браузере и обновите страницу.</div>
+  </noscript>
   <div class="wrap">
     <header class="topbar">
       <div class="brand">
@@ -21,6 +27,7 @@
         <span id="lastUpdated" class="muted"></span>
         <span id="elapsed" class="muted"></span>
         <span id="statusBadge" class="badge idle">Готов</span>
+        <button id="themeToggleBtn" class="btn small ghost theme-toggle" type="button" aria-label="Переключить тему" title="Светлая / тёмная тема">☀</button>
       </div>
     </header>
 
@@ -54,7 +61,7 @@
       <button id="tabBtnLog" class="tab" type="button" role="tab" aria-selected="false" aria-controls="tab-log" data-tab="log">📜 Журнал</button>
     </nav>
 
-    <main class="panels">
+    <main id="mainPanels" class="panels">
       <section id="tab-overview" class="tab-panel active" role="tabpanel" aria-labelledby="tabBtnOverview">
         <div class="kpi-grid">
           <div class="kpi">

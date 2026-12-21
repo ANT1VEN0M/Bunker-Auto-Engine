@@ -20,6 +20,7 @@ import logging
 import mimetypes
 import os
 import platform
+import re
 import signal
 import subprocess
 import sys
@@ -33,6 +34,7 @@ from pathlib import Path
 
 from . import cores
 from .progress import PipelineProgress
+from .sub_files import is_public_sub_path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 SUB_DIR = BASE_DIR / "sub"
@@ -43,6 +45,7 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8787
 MAX_LOG_LINES = 4000
 MAX_PREVIEW_BYTES = 200_000
+_TOKEN_QUERY_RE = re.compile(r"(?i)([?&](?:token|access_token|key|api_key)=)[^&\s\"']*")
 REQUIRED_MODULES = ("maxminddb", "requests", "urllib3", "cryptography", "yaml")
 STATIC_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -56,6 +59,28 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _as_int(value, default: int = 0) -> int:
+    if value is None or isinstance(value, bool):
+        return int(value) if isinstance(value, bool) else default
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        try:
+            return int(float(value))
+        except (TypeError, ValueError, OverflowError):
+            return default
+
+
+def _as_float(value, default: float = 0.0) -> float:
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    if result != result or result in (float("inf"), float("-inf")):
+        return default
+    return result
+
+
 def read_json(path: Path) -> dict | None:
     try:
         with path.open("r", encoding="utf-8") as handle:
@@ -66,7 +91,7 @@ def read_json(path: Path) -> dict | None:
 
 
 def list_sub_files(sub_dir: Path) -> list[dict]:
-    """Return a sorted list of files under sub/ (relative paths only)."""
+    """Return a sorted list of public feed files under sub/ (relative paths only)."""
     files: list[dict] = []
     if not sub_dir.is_dir():
         return files
@@ -76,13 +101,15 @@ def list_sub_files(sub_dir: Path) -> list[dict]:
             continue
         try:
             resolved = path.resolve()
-            resolved.relative_to(root)
+            relative = resolved.relative_to(root).as_posix()
+            if not is_public_sub_path(relative):
+                continue
             stat = path.stat()
         except (OSError, ValueError):
             continue
         files.append(
             {
-                "path": path.relative_to(sub_dir).as_posix(),
+                "path": relative,
                 "size": stat.st_size,
                 "mtime": datetime.fromtimestamp(stat.st_mtime, timezone.utc).isoformat(),
             }
@@ -91,14 +118,19 @@ def list_sub_files(sub_dir: Path) -> list[dict]:
 
 
 def resolve_under(root: Path, relative_path: str) -> Path | None:
-    """Resolve a user supplied relative path and reject escapes from root."""
+    """Resolve a user supplied relative path and reject escapes/non-feed files."""
     if not relative_path or "\x00" in relative_path:
+        return None
+    normalized_request = relative_path.replace("\\", "/")
+    if normalized_request.startswith("/") or ".." in normalized_request.split("/"):
         return None
     try:
         root_resolved = root.resolve()
         candidate = (root_resolved / relative_path).resolve()
-        candidate.relative_to(root_resolved)
+        relative = candidate.relative_to(root_resolved).as_posix()
     except (OSError, ValueError):
+        return None
+    if not is_public_sub_path(relative):
         return None
     if not candidate.is_file():
         return None
@@ -126,7 +158,7 @@ def build_overview(base_dir: Path, sub_dir: Path) -> dict:
     if isinstance(raw_feeds, dict):
         for name, item in sorted(raw_feeds.items()):
             count = item.get("count", 0) if isinstance(item, dict) else item
-            feeds.append({"name": name, "count": int(count or 0)})
+            feeds.append({"name": name, "count": _as_int(count, 0)})
 
     history = []
     raw_history = feed_history.get("entries", [])
@@ -138,10 +170,7 @@ def build_overview(base_dir: Path, sub_dir: Path) -> dict:
             counts = {}
             if isinstance(raw_counts, dict):
                 for name, value in raw_counts.items():
-                    try:
-                        counts[str(name)] = int(value or 0)
-                    except (TypeError, ValueError):
-                        counts[str(name)] = 0
+                    counts[str(name)] = _as_int(value, 0)
             history.append(
                 {
                     "generated_at": entry.get("generated_at"),
@@ -159,10 +188,10 @@ def build_overview(base_dir: Path, sub_dir: Path) -> dict:
             stages.append(
                 {
                     "name": name,
-                    "total_seconds": round(float(item.get("total_seconds") or 0.0), 4),
-                    "max_seconds": round(float(item.get("max_seconds") or 0.0), 4),
+                    "total_seconds": round(_as_float(item.get("total_seconds"), 0.0), 4),
+                    "max_seconds": round(_as_float(item.get("max_seconds"), 0.0), 4),
                     "count": item.get("count"),
-                    "failures": int(item.get("failures") or 0),
+                    "failures": _as_int(item.get("failures"), 0),
                 }
             )
     stages.sort(key=lambda item: item["total_seconds"], reverse=True)
@@ -179,7 +208,7 @@ def build_overview(base_dir: Path, sub_dir: Path) -> dict:
         },
         "manifest": {
             "generated_at": manifest.get("generated_at"),
-            "total": int(manifest.get("total") or 0),
+            "total": _as_int(manifest.get("total"), 0),
             "feeds": feeds,
         },
         "timings": {
@@ -190,7 +219,7 @@ def build_overview(base_dir: Path, sub_dir: Path) -> dict:
         },
         "quality": {
             "generated_at": quality.get("generated_at"),
-            "verified_node_count": int(quality.get("verified_node_count") or 0),
+            "verified_node_count": _as_int(quality.get("verified_node_count"), 0),
         },
         "source_health": {
             "generated_at": source_health.get("generated_at"),
@@ -475,7 +504,10 @@ class TaskManager:
 
 
 def _is_loopback_host(host: str) -> bool:
-    if host in {"localhost", ""}:
+    host = (host or "").strip()
+    if not host:
+        return False
+    if host.lower() == "localhost":
         return True
     try:
         return ipaddress.ip_address(host).is_loopback
@@ -516,7 +548,15 @@ class PanelRequestHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args) -> None:
         if self.path.startswith("/api/job") or self.path.startswith("/api/overview"):
             return
-        super().log_message(fmt, *args)
+        try:
+            message = fmt % args
+        except (TypeError, ValueError):
+            message = str(fmt)
+        message = _TOKEN_QUERY_RE.sub(r"\1***", message)
+        sys.stderr.write(
+            "%s - - [%s] %s\n"
+            % (self.address_string(), self.log_date_time_string(), message)
+        )
 
     def _authorized(self, query: dict[str, list[str]]) -> bool:
         token = self.server.token

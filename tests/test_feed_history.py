@@ -35,6 +35,14 @@ class FeedHistoryTests(unittest.TestCase):
             self.assertEqual(result["entries"][0]["counts"], {"gold": 5})
             self.assertEqual(json.loads(path.read_text(encoding="utf-8")), result)
 
+    def test_update_history_uses_atomic_replace_and_cleans_temp_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "feed_history.json"
+            feed_history.update_history(path, {"gold": 1})
+            leftovers = list(Path(tmp).glob("*.tmp"))
+            self.assertEqual(leftovers, [])
+            self.assertTrue(path.is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

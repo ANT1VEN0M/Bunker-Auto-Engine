@@ -26,7 +26,6 @@ SUPPORTED_PREFIXES = (
     "vless://",
     "vmess://",
     "trojan://",
-    "ss://",
     "hy2://",
     "hysteria2://",
 )

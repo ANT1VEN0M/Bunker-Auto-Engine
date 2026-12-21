@@ -41,13 +41,18 @@ def select_balanced_nodes(unique_configs: list[dict], max_total: int = DEFAULT_M
     Verified RU seeds go first, then the remaining budget is distributed
     round-robin between protocol buckets.  Shadowsocks is never selected.
     """
+    try:
+        max_total = max(0, int(max_total))
+    except (TypeError, ValueError):
+        max_total = 0
     selected = []
     seen = set()
 
     def key_for(node: dict) -> str:
-        return node.get("fingerprint") or node.get("raw") or (
+        key = node.get("fingerprint") or node.get("raw") or (
             f"{node.get('proto', '')}:{node.get('host', '')}:{node.get('port', '')}"
         )
+        return str(key)
 
     def add_unique(node: dict) -> bool:
         if len(selected) >= max_total:

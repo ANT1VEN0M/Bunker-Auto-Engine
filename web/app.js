@@ -74,6 +74,7 @@
     modalContent: $("modalContent"),
     modalDownload: $("modalDownload"),
     modalClose: $("modalClose"),
+    themeToggleBtn: $("themeToggleBtn"),
   };
 
   let token = sessionStorage.getItem("bunkerPanelToken") || "";
@@ -1721,8 +1722,43 @@
   els.modal.addEventListener("click", (event) => {
     if (event.target === els.modal) closeModal();
   });
+  // Theme switch: light / dark, remembered between visits.
+  function applyTheme(theme, persist = true) {
+    const normalized = theme === "light" ? "light" : "dark";
+    document.documentElement.dataset.theme = normalized;
+    if (persist) localStorage.setItem("bunkerPanelTheme", normalized);
+    if (els.themeToggleBtn) {
+      els.themeToggleBtn.textContent = normalized === "light" ? "☾" : "☀";
+      els.themeToggleBtn.title = normalized === "light" ? "Включить тёмную тему" : "Включить светлую тему";
+      els.themeToggleBtn.setAttribute("aria-pressed", normalized === "light" ? "true" : "false");
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", normalized === "light" ? "#f4f6f9" : "#07090b");
+  }
+  const savedTheme = localStorage.getItem("bunkerPanelTheme");
+  applyTheme(savedTheme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"), false);
+  if (els.themeToggleBtn) {
+    els.themeToggleBtn.addEventListener("click", () => {
+      applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+    });
+  }
+
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeModal();
+    if (event.key === "Escape") {
+      closeModal();
+      return;
+    }
+    const target = event.target;
+    const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+    if (typing) return;
+    if (event.altKey && !event.ctrlKey && !event.metaKey) {
+      const tabMap = { "1": "overview", "2": "process", "3": "files", "4": "log" };
+      const tab = tabMap[event.key];
+      if (tab) {
+        event.preventDefault();
+        activateTab(tab);
+      }
+    }
   });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {

@@ -1,7 +1,9 @@
 import os
 import json
 import base64
+import ipaddress
 import re
+import socket
 import time
 import tempfile
 import logging
@@ -9,8 +11,10 @@ import threading
 import urllib.request
 import subprocess
 import concurrent.futures
+from functools import lru_cache
 from urllib.parse import parse_qs, unquote
 from .cores import XRAY_BIN, SINGBOX_BIN, binary_works, ensure_xray, ensure_singbox
+from .fetch_utils import _is_public_ip
 from .geo import get_country_code
 from .xray_batch_utils import retain_valid_xray_groups
 from .probe_utils import is_http_204, wait_for_local_listeners
@@ -120,6 +124,45 @@ def _run_core_check(cmd: list[str], timeout: float = 15.0) -> tuple[int, str]:
         return 127, str(exc)
 
 
+_BLOCKED_OUTBOUND_SUFFIXES = (".local", ".localhost", ".internal", ".home.arpa")
+
+
+@lru_cache(maxsize=2048)
+def _is_safe_outbound_host(host: str) -> bool:
+    """Reject loopback/private/link-local node hosts before handing them to cores.
+
+    Scraped configurations are untrusted input: a node pointing at 127.0.0.1,
+    a LAN address or the cloud metadata endpoint would turn the local Xray /
+    sing-box listener into an SSRF pivot.
+    """
+    if not isinstance(host, str):
+        return False
+    value = host.strip().strip("[]").rstrip(".").lower()
+    if not value or any(ch.isspace() for ch in value):
+        return False
+    if "/" in value or "@" in value or ":" in value and value.count(":") == 1:
+        return False
+    if value in {"localhost", "localhost.localdomain"} or value.endswith(_BLOCKED_OUTBOUND_SUFFIXES):
+        return False
+    try:
+        ipaddress.ip_address(value.split("%", 1)[0])
+    except ValueError:
+        pass
+    else:
+        return _is_public_ip(value)
+    try:
+        infos = socket.getaddrinfo(value, None, type=socket.SOCK_STREAM)
+    except OSError:
+        return False
+    addresses = []
+    for info in infos:
+        try:
+            addresses.append(info[4][0])
+        except (IndexError, TypeError):
+            return False
+    return bool(addresses) and all(_is_public_ip(address) for address in addresses)
+
+
 def _probe_timeout() -> float:
     try:
         return max(0.3, float(os.environ.get("BUNKER_PROBE_TIMEOUT", "1.5") or 1.5))
@@ -157,6 +200,8 @@ def uri_to_outbound(uri: str, tag: str) -> dict | None:
             uuid, host, port_str, rest = match.groups()
             port = int(port_str)
             if not (1 <= port <= 65535):
+                return None
+            if not _is_safe_outbound_host(host):
                 return None
 
             query_str = rest.split("#", 1)[0]
@@ -246,6 +291,9 @@ def uri_to_outbound(uri: str, tag: str) -> dict | None:
             port = int(data.get("port", 0))
             if not (1 <= port <= 65535):
                 return None
+            vmess_host = data.get("add")
+            if not isinstance(vmess_host, str) or not _is_safe_outbound_host(vmess_host):
+                return None
 
             stream = {"network": net, "security": "tls" if sec == "tls" else "none"}
             if sec == "tls":
@@ -283,6 +331,8 @@ def uri_to_outbound(uri: str, tag: str) -> dict | None:
             password, host, port_str, rest = match.groups()
             port = int(port_str)
             if not (1 <= port <= 65535):
+                return None
+            if not _is_safe_outbound_host(host):
                 return None
 
             query_str = rest.split("#", 1)[0]
@@ -349,6 +399,8 @@ def uri_to_outbound(uri: str, tag: str) -> dict | None:
             host = parts[0].strip("[]")
             port = int(parts[1])
             if not (1 <= port <= 65535):
+                return None
+            if not _is_safe_outbound_host(host):
                 return None
 
             return {
@@ -537,6 +589,8 @@ def _build_singbox_batch_config(items: list[tuple[int, dict]]) -> tuple[dict | N
         host = host.strip("[]")
         port = int(port_str)
         if not (1 <= port <= 65535):
+            continue
+        if not _is_safe_outbound_host(host):
             continue
 
         q_str = rest.split("#", 1)[0].lstrip("?")

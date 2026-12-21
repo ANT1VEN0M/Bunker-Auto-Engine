@@ -17,7 +17,13 @@ import logging
 import time
 import concurrent.futures
 from .source_monitor import build_source_record, build_source_report
-from .fetch_utils import fetch_unique_http_urls, source_fetch_order
+from .fetch_utils import (
+    fetch_unique_http_urls,
+    is_public_http_url,
+    read_limited_response,
+    safe_urlopen,
+    source_fetch_order,
+)
 import re
 import random
 import yaml
@@ -35,6 +41,27 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 # Google Drive API credentials must never be committed to this public repository.
 # Configure GOOGLE_DRIVE_API_KEY as a GitHub Actions repository secret.
 _GOOGLE_DRIVE_API_KEY = os.environ.get("GOOGLE_DRIVE_API_KEY", "").strip()
+
+MAX_SUBSCRIPTION_BYTES = 8 * 1024 * 1024
+MAX_README_BYTES = 1 * 1024 * 1024
+MAX_TELEGRAM_BYTES = 2 * 1024 * 1024
+
+
+def _source_label(url: str) -> str:
+    """Return a log-safe source label without path, query or credentials."""
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        host = parsed.hostname or ""
+        return host[:120] or "unknown-source"
+    except ValueError:
+        return "unknown-source"
+
+
+def _fetch_error_label(error: Exception) -> str:
+    status = getattr(error, "code", None)
+    if isinstance(status, int):
+        return f"{type(error).__name__} HTTP {status}"
+    return type(error).__name__
 
 
 def _google_drive_media_url(file_id: str) -> str:
@@ -616,18 +643,26 @@ def extract_configs_from_content(content: str) -> list[str]:
                     configs.append(line)
     return configs
 
-def fetch_url_content(url: str, headers: dict[str, str], timeout: int = 10) -> str:
+def fetch_url_content(
+    url: str,
+    headers: dict[str, str],
+    timeout: int = 10,
+    max_bytes: int = MAX_SUBSCRIPTION_BYTES,
+) -> str:
+    if not is_public_http_url(url):
+        raise ValueError("Refusing to fetch non-public URL")
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="ignore").strip()
+    with safe_urlopen(req, timeout=timeout) as resp:
+        raw = read_limited_response(resp, max_bytes)
+        return raw.decode("utf-8", errors="ignore").strip()
 
 def fetch_mehdirzfx_aggregator() -> list[str]:
     configs = []
     try:
         readme_url = "https://raw.githubusercontent.com/mehdirzfx/v2ray-sub/main/README.md"
         req = urllib.request.Request(readme_url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            md = resp.read().decode("utf-8", errors="ignore")
+        with safe_urlopen(req, timeout=12) as resp:
+            md = read_limited_response(resp, MAX_README_BYTES).decode("utf-8", errors="ignore")
             blocks = re.findall(r"```[^\n]*\n(.*?)```", md, re.DOTALL)
             links = []
             for b in blocks:
@@ -653,7 +688,7 @@ def fetch_mehdirzfx_aggregator() -> list[str]:
                         pass
         logging.info(f"mehdirzfx aggregator returned {len(configs)} total configs.")
     except Exception as e:
-        logging.warning(f"Failed aggregating mehdirzfx: {e}")
+        logging.warning("Failed aggregating mehdirzfx: %s", _fetch_error_label(e))
     return configs
 
 def fetch_single_source(url: str, diagnostics: list[dict] | None = None) -> list[str]:
@@ -669,7 +704,13 @@ def fetch_single_source(url: str, diagnostics: list[dict] | None = None) -> list
     url = clean_source_url(url)
     url = fix_github_raw_url(url)
 
-    if "mehdirzfx" in url:
+    try:
+        parsed_source = urllib.parse.urlsplit(url)
+        source_host = (parsed_source.hostname or "").lower()
+    except ValueError:
+        source_host = ""
+
+    if source_host == "mehdirzfx.github.io":
         try:
             configs = fetch_mehdirzfx_aggregator()
             record_attempt("aggregator", "ok" if configs else "empty", len(configs))
@@ -677,6 +718,12 @@ def fetch_single_source(url: str, diagnostics: list[dict] | None = None) -> list
         except Exception as e:
             record_attempt("aggregator", "error", error=e)
             raise
+
+    if not is_public_http_url(url):
+        error = ValueError("Refusing to fetch non-public or invalid URL")
+        record_attempt("validate", "error", error=error)
+        logging.warning("Skipping unsafe source URL (%s)", _source_label(url))
+        return []
 
     standard_headers = {
         "User-Agent": "v2rayNG/1.8.5 (Linux; Android 14)",
@@ -689,12 +736,20 @@ def fetch_single_source(url: str, diagnostics: list[dict] | None = None) -> list
             configs = extract_configs_from_content(content)
             if configs:
                 record_attempt("standard", "ok", len(configs))
-                logging.info(f"[Standard-Pass] Fetched {len(configs)} configs from {url[:50]}...")
+                logging.info(
+                    "[Standard-Pass] Fetched %s configs from %s",
+                    len(configs),
+                    _source_label(url),
+                )
                 return configs
             record_attempt("standard", "empty")
         except Exception as e:
             record_attempt("standard", "error", error=e)
-            logging.warning(f"Failed fetching {url[:50]}: {e}")
+            logging.warning(
+                "Failed fetching %s: %s",
+                _source_label(url),
+                _fetch_error_label(e),
+            )
         return []
 
     def try_happ() -> list[str]:
@@ -710,7 +765,11 @@ def fetch_single_source(url: str, diagnostics: list[dict] | None = None) -> list
             configs = extract_configs_from_content(content)
             if configs:
                 record_attempt("happ", "ok", len(configs))
-                logging.info(f"[Happ-Pass] Fetched {len(configs)} configs from {url[:50]}...")
+                logging.info(
+                    "[Happ-Pass] Fetched %s configs from %s",
+                    len(configs),
+                    _source_label(url),
+                )
                 return configs
             record_attempt("happ", "empty")
         except Exception as e:
@@ -739,9 +798,13 @@ def scrape_telegram_public_channels(health_records: list[dict] | None = None) ->
         return []
     try:
         with open(tg_file, "r", encoding="utf-8") as f:
-            channels = [
+            raw_channels = [
                 clean_source_url(line).replace("https://t.me/", "").replace("@", "").strip("/")
                 for line in f if clean_source_url(line) and not clean_source_url(line).startswith("#")
+            ]
+            channels = [
+                ch for ch in raw_channels
+                if re.fullmatch(r"[A-Za-z0-9_]{3,64}", ch)
             ]
     except Exception:
         return []
@@ -761,8 +824,8 @@ def scrape_telegram_public_channels(health_records: list[dict] | None = None) ->
                 url,
                 headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
             )
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                page_html = resp.read().decode("utf-8", errors="ignore")
+            with safe_urlopen(req, timeout=8) as resp:
+                page_html = read_limited_response(resp, MAX_TELEGRAM_BYTES).decode("utf-8", errors="ignore")
                 uris = re.findall(r'(vless://[^\s\"<>]+|trojan://[^\s\"<>]+|ss://[^\s\"<>]+|hy2://[^\s\"<>]+|hysteria2://[^\s\"<>]+|happ://[^\s\"<>]+|v2raytun://[^\s\"<>]+|incy://[^\s\"<>]+)', page_html)
                 for uri in uris:
                     custom = extract_all_custom_protocols(uri)
@@ -831,7 +894,11 @@ def scrape_all_sources() -> list[str]:
             except Exception as e:
                 source_failures += 1
                 source_health.append(build_source_record(url, "error", 0, e, attempts, elapsed_seconds=source_elapsed))
-                logging.warning(f"Source failed; continuing with remaining feeds ({url[:70]}): {e}")
+                logging.warning(
+                    "Source failed; continuing with remaining feeds (%s): %s",
+                    _source_label(url),
+                    _fetch_error_label(e),
+                )
                 continue
             source_health.append(
                 build_source_record(url, "ok" if configs else "empty", len(configs), attempts=attempts, elapsed_seconds=source_elapsed)

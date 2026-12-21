@@ -189,7 +189,17 @@ def run_pipeline() -> bool:
     # 7. DEEP XRAY & SING-BOX CORE VERIFICATION (Real HTTP 204 Traffic Test)
     # Tests candidates through actual Xray Core & sing-box and records only successful HTTP 204 probes.
     stage_started = time.perf_counter()
-    real_working = deep_check_nodes(alive, batch_size=40, max_verified=350)
+    try:
+        deep_batch_size = max(1, int(os.environ.get("BUNKER_DEEP_BATCH_SIZE", "40") or 40))
+    except ValueError:
+        deep_batch_size = 40
+    try:
+        deep_max_verified = max(1, int(os.environ.get("BUNKER_MAX_VERIFIED", "350") or 350))
+    except ValueError:
+        deep_max_verified = 350
+    real_working = deep_check_nodes(
+        alive, batch_size=deep_batch_size, max_verified=deep_max_verified
+    )
     deep_elapsed = time.perf_counter() - stage_started
     metrics.stage("deep_check_wall", deep_elapsed, len(alive))
     logging.info(f"Stage timing: deep verification completed in {deep_elapsed:.2f}s.")

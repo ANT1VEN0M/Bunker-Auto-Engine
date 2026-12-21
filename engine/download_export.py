@@ -13,6 +13,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from .sub_files import is_public_sub_path
+
 
 def _is_android_like(env: dict | None = None) -> bool:
     values = os.environ if env is None else env
@@ -94,7 +96,11 @@ def export_subscriptions(sub_dir: str | os.PathLike, dest: str | os.PathLike | N
 
     copied = 0
     for item in source.iterdir():
+        if item.is_symlink():
+            continue
         if item.is_file():
+            if not is_public_sub_path(item.name):
+                continue
             try:
                 shutil.copy2(item, target / item.name)
                 copied += 1
@@ -108,17 +114,20 @@ def export_subscriptions(sub_dir: str | os.PathLike, dest: str | os.PathLike | N
                 logging.warning("Could not create %s: %s", proto_target, exc)
                 continue
             for proto_item in item.iterdir():
-                if proto_item.is_file():
-                    try:
-                        shutil.copy2(proto_item, proto_target / proto_item.name)
-                        copied += 1
-                    except OSError as exc:
-                        logging.warning(
-                            "Could not copy protocols/%s to %s: %s",
-                            proto_item.name,
-                            proto_target,
-                            exc,
-                        )
+                if proto_item.is_symlink() or not proto_item.is_file():
+                    continue
+                if not is_public_sub_path(f"protocols/{proto_item.name}"):
+                    continue
+                try:
+                    shutil.copy2(proto_item, proto_target / proto_item.name)
+                    copied += 1
+                except OSError as exc:
+                    logging.warning(
+                        "Could not copy protocols/%s to %s: %s",
+                        proto_item.name,
+                        proto_target,
+                        exc,
+                    )
     if copied:
         logging.info("Subscription feeds exported to Download: %s (%d files)", target, copied)
     return target

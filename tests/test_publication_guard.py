@@ -21,6 +21,22 @@ class PublicationGuardTests(unittest.TestCase):
             self.assertEqual(result["gold.txt"], 2)
             self.assertEqual(json.loads(output.read_text())["gold.txt"], 2)
 
+    def test_count_configs_ignores_shadowsocks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "feed.txt"
+            path.write_text(
+                "vless://one\nss://legacy\nSS://upper\nhy2://fast\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(publication_guard.count_configs(path), 2)
+
+    def test_count_configs_handles_missing_and_empty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "missing.txt"
+            self.assertEqual(publication_guard.count_configs(path), 0)
+            path.write_text("", encoding="utf-8")
+            self.assertEqual(publication_guard.count_configs(path), 0)
+
     def test_blocks_catastrophic_drop_and_allows_small_variation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
