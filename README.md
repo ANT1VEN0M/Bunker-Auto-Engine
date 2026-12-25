@@ -29,17 +29,17 @@
 ---
 
 ### 📊 Статус системы (Real-Time)
-- 🕒 **Последнее авто-обновление:** `2026-12-25 19:40:30 МСК` (`2026-12-25 16:40:30 UTC`)
-- 🟢 **Всего активных проверенных нод:** `182`
+- 🕒 **Последнее авто-обновление:** `2026-12-26 00:42:19 МСК` (`2026-12-25 21:42:19 UTC`)
+- 🟢 **Всего активных проверенных нод:** `205`
 - 👑 **Золотая выборка (TOP-25 VIP):** `40`
 - ⚡ **WARP-MASQUE (HTTP/3) & WARP+ (880):** Активные профили с client_id и CONNECT-IP в топе фидов
-- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `73`
-- 🌍 **Мировой Микс (YouTube / DPI):** `73`
-- 🤍 **Белый список (RU / BY):** `4`
-- 🏭 **Завод / Проходная (443 & 53 DNS):** `4`
-- ⚡ **Турбо-серверы (Минимальный пинг):** `73`
+- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `91`
+- 🌍 **Мировой Микс (YouTube / DPI):** `91`
+- 🤍 **Белый список (RU / BY):** `6`
+- 🏭 **Завод / Проходная (443 & 53 DNS):** `6`
+- ⚡ **Турбо-серверы (Минимальный пинг):** `91`
 - 📺 **YouTube 4K Ultra (Без буферизации):** `60`
-- 💬 **Пожарный канал для Telegram:** `19`
+- 💬 **Пожарный канал для Telegram:** `20`
 
 ---
 
@@ -48,10 +48,6 @@
 ```bash
 python3 -m engine.web_panel
 ```
-### 📥 Дополнительная локальная база TitanVPN
-
-Парсер автоматически подхватывает необязательный файл `engine/titanvpn.txt` при каждом запуске. В него можно положить дополнительные URI-конфигурации; источник обрабатывается отдельно от `user_contrib.txt`. Shadowsocks (`ss://` / `shadowsocks://`) пропускается, точные повторы внутри файла удаляются, поддерживаемые строки передаются в общий конвейер проверки. Сам файл базы не включён в репозиторий: скачайте очищенную базу из вложения к изменению и поместите её в `engine/titanvpn.txt`.
-
 Открой в браузере `http://127.0.0.1:8787`. Кнопка **«Подготовить ядра»** сама скачает Xray-core и sing-box под архитектуру (x86_64 / arm64 / armv7), включая Termux + proot Ubuntu (для Android выбирается отдельная сборка sing-box, уже установленные ядра в `PATH` переиспользуются). Движок проверяет до 100 000 кандидатов, Hysteria 2 проходит глубокую проверку через sing-box, Shadowsocks исключён. Для доступа с другого устройства: `python3 -m engine.web_panel --host 0.0.0.0 --token <секрет>`. Подробная инструкция: [docs/WEB_PANEL.md](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/blob/main/docs/WEB_PANEL.md).
 
 ---
@@ -154,9 +150,9 @@ https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/tg_b64.t
 ```
 
 #### 🚀 Прямые MTProto-прокси (работают внутри самого Telegram без VPN):
-- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdncoast.com&port=443&secret=eea0802366dd565a104bdfb2f9e390c2d4686f66662e7275)
-- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdnmarina.com&port=443&secret=ee1cb0e93889a416870dfa31b58f59f4bd686f66662e7275)
-- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdnlagoon.com&port=443&secret=ee60ebbcabdb276d7f300c633af3ae2449686f66662e7275)
+- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=megaconnect.click&port=443&secret=eeec15a78c3842e866c302c8526175a68c7975672d6c696e6b2e7275)
+- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdnlagoon.com&port=443&secret=ee60ebbcabdb276d7f300c633af3ae2449686f66662e7275)
+- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdnmarina.com&port=443&secret=ee1cb0e93889a416870dfa31b58f59f4bd686f66662e7275)
 
 
 ---
