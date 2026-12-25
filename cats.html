@@ -261,6 +261,48 @@
     .board-row.current { color: #fbbf24; font-weight: 700; }
     .board-row span:last-child { color: var(--muted); }
     .board-row.current span:last-child { color: #fbbf24; }
+    .name-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+      max-width: 280px;
+      text-align: left;
+    }
+    .name-box label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .name-box input {
+      background: #141416;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+      text-align: center;
+    }
+    .name-box input:focus {
+      border-color: rgba(239, 68, 68, 0.7);
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18);
+    }
+    .player-stats {
+      width: 100%;
+      max-width: 330px;
+      font-size: 11px;
+      color: #d4d4d8;
+      background: rgba(239, 68, 68, 0.06);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: 10px;
+      padding: 7px 10px;
+      line-height: 1.5;
+    }
+    .player-stats.hidden { display: none; }
 
     .btn {
       display: inline-flex;
@@ -365,6 +407,11 @@
         <div class="overlay-emoji" aria-hidden="true">🐈‍⬛📦</div>
         <h2>Защити бункер!</h2>
         <p>Двигай кота пальцем или стрелками ← →. Лови полезные пакеты, уклоняйся от красных блокировок.</p>
+        <div class="name-box">
+          <label for="playerName">Имя игрока</label>
+          <input id="playerName" type="text" maxlength="16" placeholder="Бункерный кот" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="player-stats hidden" id="playerStats"></div>
         <div class="legend" aria-hidden="true">
           <div class="legend-item"><span class="legend-dot good">V</span> Пакет +10</div>
           <div class="legend-item"><span class="legend-dot gold">★</span> Золотой +25</div>
@@ -406,7 +453,7 @@
       <button class="btn btn-ghost" id="soundBtn" type="button">🔊 Звук: вкл</button>
       <button class="btn btn-ghost" id="themeBtn" type="button">🎄 НГ: выкл</button>
     </div>
-    <p class="hint">Управление: палец по экрану, мышь или стрелки ← →. Пробел — пауза. События: ⚡ разгон, 🐌 замедление и 🧱 стена-фаервол — успей встать в проём. Всё работает офлайн, рекорды хранятся только на этом устройстве.</p>
+    <p class="hint">Управление: палец по экрану, мышь или стрелки ← →. Пробел — пауза. События: ⚡ разгон, 🐌 замедление и 🧱 стена-фаервол — успей встать в проём. 🎄 НГ-тема добавляет снег, гирлянду, колпак и мелодию. Всё работает офлайн, имя, рекорды и статистика хранятся только на этом устройстве.</p>
 
     <div class="footer">
       🐈‍⬛ Бункерные коты • <a href="./">Bunker VPN</a> • <a href="https://t.me/BUNKER_KOTA" target="_blank" rel="noopener">@BUNKER_KOTA</a>
@@ -442,11 +489,15 @@
       const overText = document.getElementById("overText");
       const startBoard = document.getElementById("startBoard");
       const overBoard = document.getElementById("overBoard");
+      const playerNameInput = document.getElementById("playerName");
+      const playerStats = document.getElementById("playerStats");
 
       const STORAGE_BEST = "bunker_cats_best_v1";
       const STORAGE_SOUND = "bunker_cats_sound_v1";
       const STORAGE_THEME = "bunker_cats_theme_v1";
       const STORAGE_BOARD = "bunker_cats_board_v1";
+      const STORAGE_NAME = "bunker_cats_name_v1";
+      const STORAGE_STATS = "bunker_cats_stats_v1";
       const VIEW_W = 420;
       const VIEW_H = 560;
       const GROUND_Y = VIEW_H - 58;
@@ -470,13 +521,78 @@
         themeOn = localStorage.getItem(STORAGE_THEME) === "on";
       } catch (e) { themeOn = false; }
 
+      function cleanName(v) {
+        return String(v || "").replace(/\s+/g, " ").trim().slice(0, 16);
+      }
+
+      let playerName = "";
+      try {
+        playerName = cleanName(localStorage.getItem(STORAGE_NAME) || "");
+      } catch (e) { playerName = ""; }
+      playerNameInput.value = playerName;
+
+      let statsByName = {};
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_STATS) || "{}");
+        if (raw && typeof raw === "object" && !Array.isArray(raw)) statsByName = raw;
+      } catch (e) { statsByName = {}; }
+
+      function saveStats() {
+        try { localStorage.setItem(STORAGE_STATS, JSON.stringify(statsByName)); } catch (e) {}
+      }
+
+      function getPlayerStats(name) {
+        const s = statsByName[name];
+        return {
+          games: Math.max(0, Math.floor(Number(s && s.games) || 0)),
+          totalScore: Math.max(0, Math.floor(Number(s && s.totalScore) || 0)),
+          bestScore: Math.max(0, Math.floor(Number(s && s.bestScore) || 0)),
+          bestWave: Math.max(1, Math.floor(Number(s && s.bestWave) || 1)),
+          totalCaught: Math.max(0, Math.floor(Number(s && s.totalCaught) || 0))
+        };
+      }
+
+      function updatePlayerStatsEntry(name, score, wave, caught) {
+        const s = getPlayerStats(name);
+        s.games += 1;
+        s.totalScore += Math.max(0, score);
+        s.bestScore = Math.max(s.bestScore, score);
+        s.bestWave = Math.max(s.bestWave, wave);
+        s.totalCaught += Math.max(0, caught);
+        statsByName[name] = s;
+        saveStats();
+      }
+
+      function renderPlayerStats() {
+        if (!playerStats) return;
+        const name = cleanName(playerNameInput && playerNameInput.value);
+        if (!name) {
+          playerStats.classList.add("hidden");
+          playerStats.textContent = "";
+          return;
+        }
+        const s = getPlayerStats(name);
+        playerStats.classList.remove("hidden");
+        if (!s.games) {
+          playerStats.textContent = `${name} · статистика появится после первой игры`;
+        } else {
+          playerStats.textContent = `${name} · игр: ${s.games} · лучший счёт: ${s.bestScore} · лучшая волна: ${s.bestWave} · всего очков: ${s.totalScore}`;
+        }
+      }
+
+      function savePlayerName() {
+        playerName = cleanName(playerNameInput && playerNameInput.value) || "Кот";
+        try { localStorage.setItem(STORAGE_NAME, playerName); } catch (e) {}
+        renderPlayerStats();
+      }
+
       let board = [];
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_BOARD) || "[]");
         if (Array.isArray(raw)) {
           board = raw
             .filter((r) => r && Number.isFinite(r.score) && r.score > 0)
-            .map((r) => ({ score: Math.floor(r.score), wave: Math.max(1, Math.floor(r.wave || 1)), ts: Number(r.ts) || 0 }))
+            .map((r) => ({ name: cleanName(r.name) || "Кот", score: Math.floor(r.score), wave: Math.max(1, Math.floor(r.wave || 1)), ts: Number(r.ts) || 0 }))
             .sort((a, b) => b.score - a.score)
             .slice(0, 5);
         }
@@ -486,9 +602,9 @@
         try { localStorage.setItem(STORAGE_BOARD, JSON.stringify(board)); } catch (e) {}
       }
 
-      function addBoardEntry(score, wave) {
+      function addBoardEntry(score, wave, name) {
         if (!(score > 0)) return -1;
-        const entry = { score, wave, ts: Date.now() };
+        const entry = { name: cleanName(name) || "Кот", score, wave, ts: Date.now() };
         board.push(entry);
         board.sort((a, b) => b.score - a.score || b.ts - a.ts);
         board = board.slice(0, 5);
@@ -520,7 +636,7 @@
           row.className = "board-row" + (current && entry.ts === current ? " current" : "");
           const left = document.createElement("span");
           const medal = ["🥇", "🥈", "🥉"][i] || `${i + 1}.`;
-          left.textContent = `${medal} ${entry.score} очк.`;
+          left.textContent = `${medal} ${entry.name || "Кот"} — ${entry.score}`;
           const right = document.createElement("span");
           right.textContent = `волна ${entry.wave}${formatBoardDate(entry.ts) ? " · " + formatBoardDate(entry.ts) : ""}`;
           row.appendChild(left);
@@ -534,6 +650,7 @@
         renderBoard(overBoard, currentTs);
       }
       renderBoards();
+      renderPlayerStats();
 
       function updateThemeLabel() {
         themeBtn.textContent = themeOn ? "🎄 НГ: вкл" : "🎄 НГ: выкл";
@@ -557,6 +674,7 @@
       }
 
       let audioCtx = null;
+      let audioUnlocked = false;
       function beep(freq, dur, type, gainValue) {
         if (!soundOn) return;
         try {
@@ -581,6 +699,69 @@
         soundBtn.textContent = soundOn ? "🔊 Звук: вкл" : "🔇 Звук: выкл";
       }
       updateSoundLabel();
+
+      // 🎄 Новогодняя мелодия (Jingle Bells, WebAudio без внешних файлов)
+      const N = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G3: 196.0, G4: 392.0, A4: 440.0, B4: 493.88, C5: 523.25 };
+      const NY_MELODY = [
+        [N.E4, 1], [N.E4, 1], [N.E4, 2],
+        [N.E4, 1], [N.E4, 1], [N.E4, 2],
+        [N.E4, 1], [N.G4, 1], [N.C4, 1.5], [N.D4, 0.5], [N.E4, 4],
+        [N.F4, 1], [N.F4, 1], [N.F4, 1], [N.F4, 1],
+        [N.F4, 1], [N.E4, 1], [N.E4, 1], [N.E4, 1],
+        [N.E4, 1], [N.D4, 1], [N.D4, 1], [N.E4, 1], [N.D4, 2], [N.G4, 2],
+        [N.E4, 1], [N.E4, 1], [N.E4, 2],
+        [N.E4, 1], [N.E4, 1], [N.E4, 2],
+        [N.E4, 1], [N.G4, 1], [N.C4, 1.5], [N.D4, 0.5], [N.E4, 4],
+        [N.F4, 1], [N.F4, 1], [N.F4, 1], [N.F4, 1],
+        [N.F4, 1], [N.E4, 1], [N.E4, 1], [N.E4, 1],
+        [N.G4, 1], [N.G4, 1], [N.F4, 1], [N.D4, 1], [N.C4, 4]
+      ];
+      const MELODY_BEAT = 0.25;
+      let melodyIdx = 0;
+      let melodyNextAt = 0;
+      let melodyRunning = false;
+
+      function melodyNote(freq, dur) {
+        if (!soundOn) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const t0 = audioCtx.currentTime;
+          osc.type = "triangle";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.02, t0 + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        } catch (e) {}
+      }
+
+      function updateMelody(now) {
+        const shouldPlay = themeOn && soundOn && audioUnlocked && state !== "paused" && state !== "over";
+        if (!shouldPlay) {
+          melodyRunning = false;
+          return;
+        }
+        if (!melodyRunning) {
+          melodyRunning = true;
+          melodyIdx = 0;
+          melodyNextAt = now;
+        }
+        if (now >= melodyNextAt) {
+          const note = NY_MELODY[melodyIdx % NY_MELODY.length];
+          const dur = note[1] * MELODY_BEAT;
+          melodyNote(note[0], dur * 0.9);
+          melodyIdx += 1;
+          melodyNextAt = now + dur * 1000;
+        }
+      }
 
       let state = "menu"; // menu | playing | paused | over
 
@@ -679,6 +860,8 @@
       }
 
       function startGame() {
+        audioUnlocked = true;
+        savePlayerName();
         resetGame();
         state = "playing";
         startOverlay.classList.add("hidden");
@@ -697,11 +880,13 @@
           try { localStorage.setItem(STORAGE_BEST, String(best)); } catch (e) {}
         }
         updateHud();
-        const currentTs = addBoardEntry(game.score, game.wave);
+        updatePlayerStatsEntry(playerName, game.score, game.wave, game.caught);
+        const currentTs = addBoardEntry(game.score, game.wave, playerName);
         const bestTs = currentTs >= 0 && board[currentTs] ? board[currentTs].ts : null;
         renderBoards(bestTs);
+        renderPlayerStats();
         overTitle.textContent = isRecord ? "🏆 Новый рекорд!" : "Кот устал…";
-        overText.textContent = `Очки: ${game.score} · волна ${game.wave} · поймано ${game.caught} · лучшая серия x${Math.max(1, game.bestCombo)}`;
+        overText.textContent = `${playerName} · очки: ${game.score} · волна ${game.wave} · поймано ${game.caught} · лучшая серия x${Math.max(1, game.bestCombo)}`;
         overOverlay.classList.remove("hidden");
         beep(220, 0.2, "sawtooth", 0.04);
         beep(160, 0.28, "sawtooth", 0.03);
@@ -939,6 +1124,14 @@
       });
 
       window.addEventListener("keydown", (e) => {
+        const target = e.target;
+        if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+          if (e.key === "Enter" && state === "menu") {
+            e.preventDefault();
+            startGame();
+          }
+          return;
+        }
         if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") {
           game.keys.left = true;
           if (state === "playing" || state === "menu") e.preventDefault();
@@ -960,6 +1153,8 @@
         }
       });
       window.addEventListener("keyup", (e) => {
+        const target = e.target;
+        if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
         if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") {
           game.keys.left = false;
         } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "в" || e.key === "В") {
@@ -982,15 +1177,25 @@
       });
       soundBtn.addEventListener("click", () => {
         soundOn = !soundOn;
+        audioUnlocked = true;
         try { localStorage.setItem(STORAGE_SOUND, soundOn ? "on" : "off"); } catch (e) {}
         updateSoundLabel();
         if (soundOn) beep(660, 0.06, "square", 0.03);
       });
       themeBtn.addEventListener("click", () => {
         themeOn = !themeOn;
+        audioUnlocked = true;
         try { localStorage.setItem(STORAGE_THEME, themeOn ? "on" : "off"); } catch (e) {}
         updateThemeLabel();
         beep(themeOn ? 784 : 392, 0.08, "triangle", 0.03);
+      });
+      playerNameInput.addEventListener("input", () => {
+        const n = cleanName(playerNameInput.value);
+        if (n) {
+          playerName = n;
+          try { localStorage.setItem(STORAGE_NAME, n); } catch (e) {}
+        }
+        renderPlayerStats();
       });
       shareBtn.addEventListener("click", () => {
         const text = `🐈‍⬛ Я набрал ${game.score} очков в «Бункерных котах»! Попробуй побить рекорд:`;
@@ -1686,6 +1891,7 @@
         const t = now / 1000;
 
         update(dt, t);
+        updateMelody(now);
         resizeCanvas();
         render(t);
 
