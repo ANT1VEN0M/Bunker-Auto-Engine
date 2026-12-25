@@ -744,7 +744,7 @@ def generate_readme(
 > 🧪 Глубокая проверка Xray: при ошибке пакета повторно проверяются группы серверов, а не каждый узел по отдельности: [методика](https://github.com/ANT1VEN0M/Bunker-Auto-Engine/blob/main/docs/XRAY_BATCH_VALIDATION.md).
 
 > **Автоматический генератор подписок для BunkerVPN, Karing, Streisand, v2rayNG, Happ, NekoBox, Shadowrocket, Hiddify и v2rayN.**  
-> Обновляется каждый час на GitHub Actions. **89 проверенных источников** (включая Pozor Bond LexaVercelbot матрицы), глубокая фильтрация через реальное ядро **Xray Core (HTTP 204 real traffic)**, дедупликация и встроенный **Cloudflare WARP+ (порт 880) & WARP-MASQUE (HTTP/3)**.
+> Обновляется дважды в час (каждые 30 минут) через GitHub Actions. **89 проверенных источников** (включая Pozor Bond LexaVercelbot матрицы), глубокая фильтрация через реальное ядро **Xray Core (HTTP 204 real traffic)**, дедупликация и встроенный **Cloudflare WARP+ (порт 880) & WARP-MASQUE (HTTP/3)**.
 
 ---
 
