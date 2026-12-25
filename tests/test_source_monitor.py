@@ -32,6 +32,31 @@ class SourceMonitorTests(unittest.TestCase):
         self.assertNotIn("TOKEN", str(record))
         self.assertNotIn("SECRET", str(record))
 
+    def test_classifies_total_transport_failure_as_error(self):
+        from engine.source_monitor import classify_source_status
+
+        self.assertEqual(
+            classify_source_status(0, [
+                {"status": "error"},
+                {"status": "error"},
+            ]),
+            "error",
+        )
+        self.assertEqual(
+            classify_source_status(0, [
+                {"status": "error"},
+                {"status": "empty"},
+            ]),
+            "empty",
+        )
+        self.assertEqual(
+            classify_source_status(3, [
+                {"status": "error"},
+                {"status": "ok"},
+            ]),
+            "ok",
+        )
+
     def test_report_counts_statuses(self):
         report = build_source_report([
             {"source_id": "a", "host": "a.example", "status": "ok", "configs": 4},
