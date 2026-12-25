@@ -29,18 +29,36 @@ def sanitize_google_drive_url(url: str, api_key: str | None = None) -> str:
     if host not in _DRIVE_FILES_HOSTS or not parsed.path.startswith("/drive/v3/files/"):
         return value
 
+    file_id = parsed.path[len("/drive/v3/files/"):].strip("/")
     if api_key is None:
         api_key = os.environ.get("GOOGLE_DRIVE_API_KEY", "")
     key = (api_key or "").strip()
 
-    query = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
-    query = [(name, item) for name, item in query if name.lower() != "key"]
     if key:
+        query = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+        query = [(name, item) for name, item in query if name.lower() != "key"]
         query.append(("key", key))
+        return urllib.parse.urlunsplit((
+            parsed.scheme,
+            parsed.netloc,
+            parsed.path,
+            urllib.parse.urlencode(query),
+            parsed.fragment,
+        ))
+
+    # Public Drive files can be downloaded without an API key; use the
+    # user-content endpoint when GOOGLE_DRIVE_API_KEY is not configured.
+    if not file_id or "/" in file_id:
+        return value
+    public_query = urllib.parse.urlencode({
+        "id": file_id,
+        "export": "download",
+        "confirm": "t",
+    })
     return urllib.parse.urlunsplit((
-        parsed.scheme,
-        parsed.netloc,
-        parsed.path,
-        urllib.parse.urlencode(query),
+        "https",
+        "drive.usercontent.google.com",
+        "/download",
+        public_query,
         parsed.fragment,
     ))

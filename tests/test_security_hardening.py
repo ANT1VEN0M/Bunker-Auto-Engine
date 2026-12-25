@@ -199,9 +199,19 @@ class GoogleDriveKeyHardeningTests(unittest.TestCase):
             result = scraper.sanitize_google_drive_url(self.DRIVE_URL)
         self.assertEqual(
             result,
-            "https://www.googleapis.com/drive/v3/files/demo?alt=media#?providerid=x",
+            "https://drive.usercontent.google.com/download"
+            "?id=demo&export=download&confirm=t#?providerid=x",
         )
         self.assertNotIn("LEAKED_VALUE", result)
+
+    def test_drive_media_url_uses_public_fallback_without_key(self):
+        with patch.object(scraper, "_GOOGLE_DRIVE_API_KEY", ""):
+            result = scraper._google_drive_media_url("demo")
+        self.assertEqual(
+            result,
+            "https://drive.usercontent.google.com/download"
+            "?id=demo&export=download&confirm=t",
+        )
 
     def test_non_drive_urls_are_not_rewritten(self):
         url = "https://example.com/feed?key=keep"
