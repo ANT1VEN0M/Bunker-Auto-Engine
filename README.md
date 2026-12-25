@@ -18,10 +18,10 @@
 Для быстрого подключения без ручного ввода ссылок используйте наш официальный портал:  
 👉 **[https://ant1ven0m.github.io/Bunker-Auto-Engine/](https://ant1ven0m.github.io/Bunker-Auto-Engine/)**
 
-* 🍏 **iOS (iPhone/iPad):** автоматическое добавление в приложение **Karing** в 1 клик.
-* 💻 **Windows (ПК):** фирменный клиент **[BunkerVPN для Windows v1.0.21](https://github.com/ANT1VEN0M/BunkerVPN-Windows)** (Game Booster, Full-Cone UDP, Discord Voice & Brawl Stars Fix, TUN, Виджет сервисов ТСПУ, URL Test, Автосортировка по пингу, 1-Click Автообновление).
-* 🤖 **Android:** фирменный клиент **[BunkerVPN v1.4.16](https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.16)** (Мульти-зеркальный In-App загрузчик без зависания на 0%, 1-Click запуск туннеля, фикс Firefox в Root-режиме, стелс bkr0, каталог YouTube 4K).
-* 📡 **Мониторинг сети:** утилита **[Bunker URL Test v1.1.10 Universal](https://github.com/ANT1VEN0M/Bunker-Url-Test)** (Live Network Monitor доступности сервисов и цензуры ТСПУ для Android: Edge-to-Edge UI, параллельные проверки 7 встроенных сервисов (включая Cloudflare, Gstatic и Firefox), постоянная цифровая подпись до 2054 г.).
+* 🍏 **iOS (iPhone/iPad):** автоматическое добавление в приложение **Karing** в 1 клик. Встроенный **Инспектор & Конвертер** разбирает VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, Happ, NapsternetV, Dark Tunnel, OpenVPN и qWDTT/WDTT, а для основных протоколов умеет экспортировать готовый профиль **Mihomo / Clash YAML**.
+* 💻 **Windows (ПК):** фирменный клиент **[BunkerVPN для Windows v1.0.25](https://github.com/ANT1VEN0M/BunkerVPN-Windows)** (Game Booster, Full-Cone UDP, Discord Voice & Brawl Stars Fix, TUN, Виджет сервисов ТСПУ, URL Test, Автосортировка по пингу, 1-Click Автообновление).
+* 🤖 **Android:** фирменный клиент **[BunkerVPN v1.4.17](https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.17)** (Мульти-зеркальный In-App загрузчик без зависания на 0%, 1-Click запуск туннеля, фикс Firefox в Root-режиме, стелс bkr0, каталог YouTube 4K; чёрная AMOLED-тема по умолчанию, без фиолетовой палитры).
+* 📡 **Мониторинг сети:** утилита **[Bunker URL Test v1.1.11 Universal](https://github.com/ANT1VEN0M/Bunker-Url-Test/releases/tag/v1.1.11)** (Live Network Monitor доступности сервисов и цензуры ТСПУ для Android: проверки на OkHttp, синхронизация виджета и плитки QS, чёрно-красная палитра; новая подпись — при переходе со старой версии нужна переустановка).
 * 🎮 **BunkerPing v0.5.2:** [Android и Desktop](https://github.com/ANT1VEN0M/BunkerPing/releases/tag/v0.5.2) — оптимизация WARP / WireGuard / MASQUE под игровые профили.
 * 💖 **Поддержать Бункер Кота:** [СБП перевод в 1 клик (Озон Банк)](https://finance.ozon.ru/apps/sbp/ozonbankpay/01a1daa7-59df-7009-9fee-796763044ce6) • [Telegram Boost](https://t.me/boost/BUNKER_KOTA)
 

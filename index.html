@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Bunker VPN — Подключение для iPhone, ПК и Android</title>
   <meta name="description" content="Бесплатный VPN-клиент и универсальный генератор подписок Bunker VPN для iOS, Windows, macOS и Android.">
-  <meta name="theme-color" content="#07090e">
+  <meta name="theme-color" content="#070708">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
@@ -19,20 +19,20 @@
 
   <style>
     :root {
-      --bg: #07090e;
-      --card-bg: #0d121c;
-      --card-border: #1a2333;
-      --accent: #38bdf8;
-      --accent-hover: #0284c7;
-      --discord: #a855f7;
-      --discord-hover: #9333ea;
-      --telegram: #0088cc;
-      --telegram-hover: #0077b5;
+      --bg: #070708;
+      --card-bg: #111113;
+      --card-border: #26262a;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --discord: #ef4444;
+      --discord-hover: #dc2626;
+      --telegram: #dc2626;
+      --telegram-hover: #b91c1c;
       --success: #10b981;
       --warning: #f59e0b;
       --danger: #ef4444;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
+      --text-main: #fafafa;
+      --text-muted: #a1a1aa;
       --radius: 14px;
     }
 
@@ -68,8 +68,8 @@
       display: none;
       align-items: center;
       justify-content: space-between;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(168, 85, 247, 0.12));
-      border: 1px solid rgba(56, 189, 248, 0.25);
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.12), rgba(239, 68, 68, 0.12));
+      border: 1px solid rgba(239, 68, 68, 0.25);
       border-radius: var(--radius);
       padding: 10px 14px;
       font-size: 13px;
@@ -84,12 +84,12 @@
       align-items: center;
       gap: 6px;
       padding: 6px 14px;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(168, 85, 247, 0.12));
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.12), rgba(239, 68, 68, 0.12));
+      border: 1px solid rgba(239, 68, 68, 0.35);
       border-radius: 999px;
       font-size: 11.5px;
-      color: #38bdf8;
-      box-shadow: 0 0 15px rgba(56, 189, 248, 0.15);
+      color: #ef4444;
+      box-shadow: 0 0 15px rgba(239, 68, 68, 0.15);
       cursor: pointer;
       user-select: none;
       transition: color 0.18s ease-out, background-color 0.18s ease-out, box-shadow 0.18s ease-out, transform 0.18s ease-out;
@@ -98,8 +98,8 @@
     }
     .winter-badge:hover {
       transform: translateY(-1px);
-      box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
-      border-color: rgba(56, 189, 248, 0.6);
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.35);
+      border-color: rgba(239, 68, 68, 0.6);
     }
     #snow-canvas {
       position: fixed;
@@ -184,7 +184,7 @@
       display: none;
     }
     .feed-pill {
-      background: #121824;
+      background: #18181b;
       border: 1px solid var(--card-border);
       color: var(--text-muted);
       padding: 7px 12px;
@@ -199,12 +199,12 @@
       gap: 5px;
     }
     .feed-pill.active {
-      background: rgba(56, 189, 248, 0.16);
+      background: rgba(239, 68, 68, 0.16);
       border-color: var(--accent);
       color: var(--text-main);
     }
     .feed-pill.active.discord-pill {
-      background: rgba(168, 85, 247, 0.16);
+      background: rgba(239, 68, 68, 0.16);
       border-color: var(--discord);
     }
     .feed-pill.gold-pill {
@@ -241,8 +241,8 @@
       font-size: 10px;
       font-weight: 600;
       color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.25);
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.25);
       padding: 2px 7px;
       border-radius: 6px;
     }
@@ -266,7 +266,7 @@
     }
     .btn-primary {
       background: var(--accent);
-      color: #041019;
+      color: #ffffff;
     }
     .btn-primary:active {
       background: var(--accent-hover);
@@ -281,12 +281,12 @@
       transform: scale(0.98);
     }
     .btn-secondary {
-      background: #141b27;
+      background: #18181b;
       color: var(--text-main);
       border: 1px solid var(--card-border);
     }
     .btn-secondary:active {
-      background: #1a2333;
+      background: #26262a;
       transform: scale(0.98);
     }
 
@@ -308,14 +308,14 @@
     .sub-url {
       font-family: monospace;
       font-size: 10px;
-      color: #64748b;
+      color: #a1a1aa;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       user-select: all;
     }
     .copy-btn {
-      background: #1e293b;
+      background: #26262a;
       color: var(--accent);
       border: none;
       padding: 6px 10px;
@@ -327,7 +327,7 @@
       transition: background 0.15s;
     }
     .copy-btn:active {
-      background: #334155;
+      background: #3f3f46;
     }
 
     .steps {
@@ -347,7 +347,7 @@
       width: 17px;
       height: 17px;
       border-radius: 50%;
-      background: #1e293b;
+      background: #26262a;
       color: var(--accent);
       display: flex;
       align-items: center;
@@ -444,7 +444,7 @@
     .footer {
       text-align: center;
       font-size: 11px;
-      color: #8a9bb0;
+      color: #8b8b93;
       padding-top: 8px;
       line-height: 1.6;
     }
@@ -458,8 +458,8 @@
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%) translateY(100px);
-      background: #10b981;
-      color: #041019;
+      background: #ef4444;
+      color: #ffffff;
       padding: 9px 18px;
       border-radius: 20px;
       font-size: 12.5px;
@@ -545,16 +545,16 @@
 
     <!-- Quick Action Bar -->
     <div style="display:flex; gap:5px;">
-      <button onclick="scrollToPing()" class="btn btn-secondary" style="font-size:11px; padding:9px 4px; flex:1; border-color:rgba(56,189,248,0.3);">
+      <button onclick="scrollToPing()" class="btn btn-secondary" style="font-size:11px; padding:9px 4px; flex:1; border-color:rgba(239,68,68,0.3);">
         ⚡ Пинг
       </button>
-      <a href="https://t.me/proxy?server=opeenhostings.co.uk&port=443&secret=eef0eeb0bd9adc4fd4a93994ee3b2a216b63646e2e79656b74616e65742e636f6d" onclick="connectMTProto(event)" class="btn btn-secondary" style="font-size:11px; padding:9px 4px; flex:1; border-color:rgba(0,136,204,0.3); color:#38bdf8;">
+      <a href="https://t.me/proxy?server=opeenhostings.co.uk&port=443&secret=eef0eeb0bd9adc4fd4a93994ee3b2a216b63646e2e79656b74616e65742e636f6d" onclick="connectMTProto(event)" class="btn btn-secondary" style="font-size:11px; padding:9px 4px; flex:1; border-color:rgba(239,68,68,0.3); color:#ef4444;">
         💬 TG Прокси
       </a>
       <button onclick="scrollToRouters()" class="btn btn-secondary" style="font-size:11px; padding:9px 4px; flex:1; border-color:rgba(16,185,129,0.3); color:#10b981;">
         📡 Роутеры
       </button>
-      <button onclick="openConverterModal()" class="btn btn-secondary" style="font-size:11px; padding:9px 4px; flex:1; border-color:rgba(168,85,247,0.35); color:#c084fc;">
+      <button onclick="openConverterModal()" class="btn btn-secondary" style="font-size:11px; padding:9px 4px; flex:1; border-color:rgba(239,68,68,0.35); color:#f87171;">
         🔄 Конвертер
       </button>
       <button onclick="openQrModal()" class="btn btn-secondary" style="font-size:11px; padding:9px 4px; flex:1;">
@@ -609,7 +609,7 @@
         <a href="https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.25/BunkerVPN-Windows-v1.0.25-Portable.zip" class="btn btn-secondary" style="font-size:12px; padding:8px 12px; flex:1; min-width: 140px;" onclick="triggerHaptic('selection')">
           🧰 Портативная версия (ZIP)
         </a>
-        <a href="https://spare-democracy-brought-freedom.trycloudflare.com/vnc.html?autoconnect=true&resize=scale" target="_blank" class="btn btn-secondary" style="font-size:12px; padding:8px 12px; flex:1; min-width: 140px; border-color: rgba(6,182,212,0.4); color: #06b6d4;" onclick="triggerHaptic('selection')">
+        <a href="https://spare-democracy-brought-freedom.trycloudflare.com/vnc.html?autoconnect=true&resize=scale" target="_blank" class="btn btn-secondary" style="font-size:12px; padding:8px 12px; flex:1; min-width: 140px; border-color: rgba(239,68,68,0.4); color: #ef4444;" onclick="triggerHaptic('selection')">
           🎮 Веб-виртуалка (в браузере)
         </a>
         <a id="btn-hiddify" href="#" class="btn btn-secondary" style="font-size:12px; padding:8px 12px; flex:1; min-width: 140px;" onclick="handleFeedClick()">
@@ -618,7 +618,7 @@
         <a href="Bunker_AntiDPI_v1.0.zip" class="btn btn-secondary" style="font-size:12px; padding:8px 12px; flex:1; min-width: 140px; border-color: rgba(234,179,8,0.5); color: #eab308;" onclick="triggerHaptic('selection')">
           🛡️ Bunker Anti-DPI v1.0 (YouTube &amp; Discord без VPN)
         </a>
-        <a href="Bunker_NetMerge_v1.0.zip" class="btn btn-secondary" style="font-size:12px; padding:8px 12px; flex:1; min-width: 140px; border-color: rgba(168,85,247,0.5); color: #c084fc;" onclick="triggerHaptic('selection')">
+        <a href="Bunker_NetMerge_v1.0.zip" class="btn btn-secondary" style="font-size:12px; padding:8px 12px; flex:1; min-width: 140px; border-color: rgba(239,68,68,0.5); color: #f87171;" onclick="triggerHaptic('selection')">
           🚀 Bunker Net-Merge v1.0 (Склейка Wi-Fi + Кабель + Модем)
         </a>
       </div>
@@ -644,27 +644,27 @@
     </div>
 
     <!-- 3. Android Client -->
-    <div class="card" id="card-android" style="border-color: rgba(56, 189, 248, 0.45); background: linear-gradient(145deg, rgba(13, 18, 28, 0.95) 0%, rgba(15, 23, 42, 0.9) 100%);">
+    <div class="card" id="card-android" style="border-color: rgba(239, 68, 68, 0.45); background: linear-gradient(145deg, rgba(13, 18, 28, 0.95) 0%, rgba(15, 23, 42, 0.9) 100%);">
       <div class="card-title">
         <span>🤖 Bunker VPN для Android</span>
-        <span class="tag" style="background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4);">v1.4.16 • Свежий релиз</span>
+        <span class="tag" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4);">v1.4.17 • Свежий релиз</span>
       </div>
 
       <div style="display:flex; flex-direction:column; gap:8px;">
         <div style="display:flex; gap:8px;">
-          <a href="https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN/releases/download/v1.4.16/BunkerVPN-arm64-v8a.apk" class="btn btn-primary" style="flex:1.4; text-align:center; font-weight:700;" onclick="triggerHaptic('impact')">
-            ⬇️ Скачать ARM64 (v1.4.16)
+          <a href="https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN/releases/download/v1.4.17/BunkerVPN-arm64-v8a.apk" class="btn btn-primary" style="flex:1.4; text-align:center; font-weight:700;" onclick="triggerHaptic('impact')">
+            ⬇️ Скачать ARM64 (v1.4.17)
           </a>
-          <a href="https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN/releases/download/v1.4.16/BunkerVPN-universal.apk" class="btn btn-secondary" style="flex:1; text-align:center; font-size:12px;" onclick="triggerHaptic('impact')">
+          <a href="https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN/releases/download/v1.4.17/BunkerVPN-universal.apk" class="btn btn-secondary" style="flex:1; text-align:center; font-size:12px;" onclick="triggerHaptic('impact')">
             📦 Universal APK
           </a>
         </div>
         <div style="display:flex; gap:8px;">
-          <a href="https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.16" target="_blank" class="btn btn-secondary" style="flex:1; text-align:center; font-size:11.5px; border-color:rgba(56,189,248,0.3); color:#38bdf8;">
-            ⭐ Релиз v1.4.16 на GitHub
+          <a href="https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.17" target="_blank" class="btn btn-secondary" style="flex:1; text-align:center; font-size:11.5px; border-color:rgba(239,68,68,0.3); color:#ef4444;">
+            ⭐ Релиз v1.4.17 на GitHub
           </a>
-          <a href="https://ghfast.top/https://github.com/ANT1VEN0M/Bunker-Url-Test/releases/download/v1.1.10/Bunker-Url-Test-v1.1.10-universal.apk" class="btn btn-secondary" style="flex:1; text-align:center; font-size:11.5px;">
-            📡 URL Test v1.1.10
+          <a href="https://ghfast.top/https://github.com/ANT1VEN0M/Bunker-Url-Test/releases/download/v1.1.11/Bunker-Url-Test-v1.1.11-universal.apk" class="btn btn-secondary" style="flex:1; text-align:center; font-size:11.5px;">
+            📡 URL Test v1.1.11
           </a>
         </div>
         <div style="display:flex; gap:8px; margin-top:8px;">
@@ -678,10 +678,10 @@
       </div>
 
       <p style="font-size:11.5px; color:var(--text-muted); line-height:1.45; margin-top:10px;">
-        ⚡ <b>BunkerVPN v1.4.16:</b><br>
+        ⚡ <b>BunkerVPN v1.4.17:</b><br>
         • Доступны ARM64 и Universal APK.<br>
-        • Скачивание через CDN-зеркало для сетей с ограниченным доступом к GitHub.<br>
-        • История изменений и актуальные файлы доступны на странице релиза.
+        • Удалена фиолетовая тема, по умолчанию — чёрная AMOLED-палитра.<br>
+        • Если Android сообщит о конфликте подписи, удалите старую версию перед установкой (данные сохраните заранее).
       </p>
     </div>
 
@@ -755,7 +755,7 @@
     </div>
 
     <!-- 5. FEATURE 1: LIVE PING & NETWORK CHECKER -->
-    <div class="card" id="card-ping" style="border-color: rgba(56, 189, 248, 0.35);">
+    <div class="card" id="card-ping" style="border-color: rgba(239, 68, 68, 0.35);">
       <div class="card-title">
         <span>⚡ Замер пинга и качества сети</span>
         <span class="tag" style="color:var(--accent);">Live Test</span>
@@ -768,23 +768,23 @@
         </div>
         <div class="ping-stats-row">
           <span style="color:var(--text-muted);">Дата-центр / Узел:</span>
-          <span style="font-weight:600; color:#38bdf8;" id="ping-node">Европа / Cloudflare</span>
+          <span style="font-weight:600; color:#ef4444;" id="ping-node">Европа / Cloudflare</span>
         </div>
         <div class="ping-status" id="ping-status">
           Нажмите кнопку ниже для замера реального пинга и готовности к Discord и YouTube.
         </div>
       </div>
 
-      <button id="btn-run-ping" onclick="runPingTest()" class="btn btn-secondary" style="border-color:rgba(56,189,248,0.3);">
+      <button id="btn-run-ping" onclick="runPingTest()" class="btn btn-secondary" style="border-color:rgba(239,68,68,0.3);">
         🚀 Запустить тест пинга
       </button>
     </div>
 
     <!-- 6. FEATURE 2: 1-CLICK MTPROTO TELEGRAM PROXY -->
-    <div class="card" style="border-color: rgba(0, 136, 204, 0.35);">
+    <div class="card" style="border-color: rgba(239, 68, 68, 0.35);">
       <div class="card-title">
         <span>💬 Аварийный MTProto Прокси</span>
-        <span class="tag" style="background:rgba(0,136,204,0.15); border-color:rgba(0,136,204,0.3); color:#38bdf8;">Без VPN</span>
+        <span class="tag" style="background:rgba(239,68,68,0.15); border-color:rgba(239,68,68,0.3); color:#ef4444;">Без VPN</span>
       </div>
 
       <p style="font-size:11.5px; color:var(--text-muted); line-height:1.4;">
@@ -942,10 +942,10 @@
     </div>
 
     <!-- 8. TELEGRAM PLUGINS (Bunker Chat Translator) -->
-    <div class="card" id="card-plugins" style="border-color: rgba(168, 85, 247, 0.4);">
+    <div class="card" id="card-plugins" style="border-color: rgba(239, 68, 68, 0.4);">
       <div class="card-title">
         <span>🧩 Плагины Бункера для Telegram</span>
-        <span class="tag" style="background:rgba(168,85,247,0.15); border-color:rgba(168,85,247,0.3); color:#c084fc;">Extera / Nimarko / Ayu</span>
+        <span class="tag" style="background:rgba(239,68,68,0.15); border-color:rgba(239,68,68,0.3); color:#f87171;">Extera / Nimarko / Ayu</span>
       </div>
 
       <p style="font-size:11.5px; color:var(--text-muted); line-height:1.4;">
@@ -978,14 +978,14 @@
       </div>
 
       <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px;">
-        <a href="https://finance.ozon.ru/apps/sbp/ozonbankpay/01a1daa7-59df-7009-9fee-796763044ce6" target="_blank" class="btn btn-primary" style="background: linear-gradient(135deg, #005bff, #00d2ff); color: #fff; font-weight: 700; border: none; box-shadow: 0 4px 14px rgba(0, 91, 255, 0.35); text-decoration: none;" onclick="triggerHaptic('impact')">
+        <a href="https://finance.ozon.ru/apps/sbp/ozonbankpay/01a1daa7-59df-7009-9fee-796763044ce6" target="_blank" class="btn btn-primary" style="background: linear-gradient(135deg, #ef4444, #991b1b); color: #fff; font-weight: 700; border: none; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35); text-decoration: none;" onclick="triggerHaptic('impact')">
           💳 Перевести по СБП (Озон Банк в 1 клик)
         </a>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <a href="https://t.me/boost/BUNKER_KOTA" target="_blank" class="btn btn-secondary" style="flex: 1; min-width: 140px; font-size: 12px; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;" onclick="triggerHaptic('selection')">
+          <a href="https://t.me/boost/BUNKER_KOTA" target="_blank" class="btn btn-secondary" style="flex: 1; min-width: 140px; font-size: 12px; border-color: rgba(239, 68, 68, 0.4); color: #ef4444;" onclick="triggerHaptic('selection')">
             🚀 Прокачать канал (Telegram Boost)
           </a>
-          <a href="https://t.me/k0tlux" target="_blank" class="btn btn-secondary" style="flex: 1; min-width: 140px; font-size: 12px; border-color: rgba(168, 85, 247, 0.4); color: #c084fc;" onclick="triggerHaptic('selection')">
+          <a href="https://t.me/k0tlux" target="_blank" class="btn btn-secondary" style="flex: 1; min-width: 140px; font-size: 12px; border-color: rgba(239, 68, 68, 0.4); color: #f87171;" onclick="triggerHaptic('selection')">
             💎 Крипта / Связь (@k0tlux)
           </a>
         </div>
@@ -1010,16 +1010,16 @@
     </div>
 
     <!-- 10. Взаимопиар и Реклама -->
-    <div class="card" style="background: linear-gradient(135deg, rgba(16,185,129,0.06), rgba(6,182,212,0.04)); border-color: rgba(16,185,129,0.3); margin-top:12px;">
-      <div class="card-title" style="font-size:14px; color:#10b981;">
+    <div class="card" style="background: linear-gradient(135deg, rgba(239,68,68,0.08), rgba(153,27,27,0.05)); border-color: rgba(239,68,68,0.3); margin-top:12px;">
+      <div class="card-title" style="font-size:14px; color:#ef4444;">
         <span>⚡ Взаимопиар и Реклама | Бункер Кота</span>
-        <span class="tag" style="background:rgba(16,185,129,0.2); color:#10b981;">Открыто</span>
+        <span class="tag" style="background:rgba(239,68,68,0.2); color:#f87171;">Открыто</span>
       </div>
       <div style="font-size:12px; color:#cbd5e1; line-height:1.6; margin-top:8px;">
         🐈‍⬛ Ищем интересные Telegram-каналы для взаимного продвижения и сотрудничества! Открыты к разным тематикам, новым знакомствам и взаимовыгодным предложениям.
       </div>
       <div style="margin-top:10px; padding:10px; background:rgba(0,0,0,0.4); border-radius:8px; border:1px solid rgba(255,255,255,0.06); font-size:12px;">
-        <div style="font-weight:700; color:#38bdf8; margin-bottom:6px;">💰 ПРАЙС НА РЕКЛАМУ:</div>
+        <div style="font-weight:700; color:#ef4444; margin-bottom:6px;">💰 ПРАЙС НА РЕКЛАМУ:</div>
         <div>▫️ 1 рекламный пост — <b>50 ₽</b></div>
         <div>▫️ 2 рекламных поста — <b>80 ₽</b></div>
         <div>▫️ 3 рекламных поста — <b>120 ₽</b></div>
@@ -1027,7 +1027,7 @@
         <div style="margin-top:4px; color:#94a3b8; font-size:11px;">🤝 Взаимопиар: условия обсуждаются индивидуально.</div>
       </div>
       <div style="margin-top:10px;">
-        <a href="https://t.me/k0tlux" target="_blank" class="btn btn-primary" style="background:linear-gradient(135deg, #10b981, #06b6d4); font-size:12px; text-decoration:none; display:flex; align-items:center; justify-content:center;">
+        <a href="https://t.me/k0tlux" target="_blank" class="btn btn-primary" style="background:linear-gradient(135deg, #ef4444, #991b1b); font-size:12px; text-decoration:none; display:flex; align-items:center; justify-content:center;">
           📩 Заказать рекламу / ВП у @k0tlux
         </a>
       </div>
@@ -1049,7 +1049,7 @@
       <a href="https://t.me/BUNKER_KOTA" target="_blank">Канал @BUNKER_KOTA</a> • 
       <a href="https://t.me/k0tlux" target="_blank">Создатель @k0tlux</a> • 
       <a href="https://github.com/ANT1VEN0M/BunkerVPN-Windows" target="_blank">ПК Windows v1.0.25</a> • 
-      <a href="https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.16" target="_blank">Android v1.4.16</a> • 
+      <a href="https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.17" target="_blank">Android v1.4.17</a> • 
       <a href="https://finance.ozon.ru/apps/sbp/ozonbankpay/01a1daa7-59df-7009-9fee-796763044ce6" target="_blank" style="color:#fb7185; font-weight:600;">💖 Поддержать Бункер</a>
     </div>
   </div>
@@ -1084,10 +1084,10 @@
       </div>
 
       <p style="font-size:11px; color:var(--text-muted); line-height:1.4; margin-bottom:10px;">
-        Вставьте ссылку или <b>загрузите файл (.npvt, .dark, .ovpn)</b>. Поддерживаются: <b>VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, NapsternetV (.npvt), Dark Tunnel (.dt), OpenVPN (.ovpn), Happ (crypt1-4), qWDTT/WDTT</b>.
+        Вставьте ссылку или <b>загрузите файл (.npvt, .dark, .ovpn)</b>. Поддерживаются: <b>VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, NapsternetV (.npvt), Dark Tunnel (.dt), OpenVPN (.ovpn), Happ (crypt1-4), qWDTT/WDTT</b>. Для VLESS, VMess, Trojan, Shadowsocks и Hysteria 2 доступен экспорт в <b>Mihomo / Clash YAML</b>.
       </p>
 
-      <textarea id="converter-input" placeholder="Вставьте ссылку, текст конфига или загрузите файл..." style="width:100%; height:75px; background:#0c1017; border:1px solid var(--card-border); border-radius:10px; color:var(--text-main); font-family:monospace; font-size:11px; padding:8px; resize:none; outline:none; margin-bottom:10px; box-sizing:border-box;"></textarea>
+      <textarea id="converter-input" placeholder="Вставьте ссылку, текст конфига или загрузите файл..." style="width:100%; height:75px; background:#0e0e10; border:1px solid var(--card-border); border-radius:10px; color:var(--text-main); font-family:monospace; font-size:11px; padding:8px; resize:none; outline:none; margin-bottom:10px; box-sizing:border-box;"></textarea>
 
       <div style="display:flex; gap:6px; margin-bottom:12px;">
         <button onclick="inspectAndConvertConfig()" class="btn btn-primary" style="flex:1.2; padding:10px 8px; font-size:12px;">
@@ -1096,14 +1096,14 @@
         <button onclick="pasteClipboardToConverter()" class="btn btn-secondary" style="padding:10px 8px; font-size:12px;">
           📋 Вставить
         </button>
-        <button onclick="triggerFileInput()" class="btn btn-secondary" style="padding:10px 8px; font-size:12px; border-color:rgba(168,85,247,0.35); color:#c084fc;">
+        <button onclick="triggerFileInput()" class="btn btn-secondary" style="padding:10px 8px; font-size:12px; border-color:rgba(239,68,68,0.35); color:#f87171;">
           📁 Файл
         </button>
         <input type="file" id="converter-file-input" style="display:none;" accept=".npvt,.npvs,.dark,.dt,.ovpn,.conf,.json,.txt" onchange="handleConverterFileUpload(event)">
       </div>
 
       <!-- Result Card -->
-      <div id="converter-result-box" style="display:none; background:#0c1017; border:1px solid var(--card-border); border-radius:12px; padding:12px; margin-bottom:6px;">
+      <div id="converter-result-box" style="display:none; background:#0e0e10; border:1px solid var(--card-border); border-radius:12px; padding:12px; margin-bottom:6px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <span class="tag" id="conv-proto-badge" style="color:var(--accent); font-weight:700;">VLESS</span>
           <span style="font-size:11px; color:var(--text-muted);" id="conv-sec-badge">Reality XTLS</span>
@@ -1113,7 +1113,7 @@
         <div style="font-size:11px; color:var(--text-muted); font-family:monospace; word-break:break-all; margin-bottom:8px;" id="conv-host-port">1.2.3.4 : 443</div>
 
         <!-- Inspector details grid -->
-        <div id="conv-details-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:5px; background:#07090e; border:1px solid #1a2234; border-radius:8px; padding:8px; margin-bottom:10px; font-size:10.5px;">
+        <div id="conv-details-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:5px; background:#070708; border:1px solid #2a2a2e; border-radius:8px; padding:8px; margin-bottom:10px; font-size:10.5px;">
         </div>
 
         <!-- Format switch buttons -->
@@ -1123,8 +1123,8 @@
           </div>
         </div>
 
-        <div style="font-size:10px; color:var(--text-muted); margin-bottom:4px; font-weight:600;">РЕЗУЛЬТАТ (URI):</div>
-        <div style="background:#07090e; border:1px solid #1a2234; border-radius:8px; padding:8px; font-family:monospace; font-size:10px; max-height:55px; overflow-y:auto; word-break:break-all; color:#38bdf8; margin-bottom:10px;" id="conv-output-uri">
+        <div style="font-size:10px; color:var(--text-muted); margin-bottom:4px; font-weight:600;">РЕЗУЛЬТАТ (URI / YAML):</div>
+        <div style="background:#070708; border:1px solid #2a2a2e; border-radius:8px; padding:8px; font-family:monospace; font-size:10px; max-height:140px; overflow-y:auto; word-break:break-all; color:#ef4444; margin-bottom:10px; white-space:pre-wrap;" id="conv-output-uri">
           vless://...
         </div>
 
@@ -1228,8 +1228,8 @@
       tg.ready();
       tg.expand();
       try {
-        tg.setHeaderColor('#07090e');
-        tg.setBackgroundColor('#07090e');
+        tg.setHeaderColor('#070708');
+        tg.setBackgroundColor('#070708');
       } catch (e) {}
 
       // Personalization
@@ -2004,6 +2004,255 @@ PersistentKeepalive = 25
       }
     }
 
+    function yamlScalar(value) {
+      if (typeof value === "boolean" || typeof value === "number") return String(value);
+      return JSON.stringify(String(value));
+    }
+
+    function yamlLines(obj, indent) {
+      const pad = " ".repeat(indent);
+      const out = [];
+      Object.entries(obj).forEach(([key, value]) => {
+        if (value === undefined || value === null) return;
+        if (Array.isArray(value)) {
+          if (!value.length) return;
+          out.push(pad + key + ":");
+          value.forEach(item => {
+            if (item && typeof item === "object") {
+              const sub = yamlLines(item, indent + 4);
+              if (sub.length) {
+                out.push(" ".repeat(indent + 2) + "- " + sub[0].trimStart());
+                out.push(...sub.slice(1));
+              }
+            } else {
+              out.push(" ".repeat(indent + 2) + "- " + yamlScalar(item));
+            }
+          });
+        } else if (typeof value === "object") {
+          const sub = yamlLines(value, indent + 2);
+          if (sub.length) {
+            out.push(pad + key + ":");
+            out.push(...sub);
+          }
+        } else {
+          out.push(pad + key + ": " + yamlScalar(value));
+        }
+      });
+      return out;
+    }
+
+    function getUriName(u, fallback) {
+      if (!u.hash) return fallback;
+      try {
+        return decodeURIComponent(u.hash.replace(/^#/, "")) || fallback;
+      } catch (e) {
+        return u.hash.replace(/^#/, "") || fallback;
+      }
+    }
+
+    function addTransportOpts(proxy, network, path, hostHeader, serviceName) {
+      if (network === "ws") {
+        proxy["ws-opts"] = { path: path || "/" };
+        if (hostHeader) proxy["ws-opts"].headers = { Host: hostHeader };
+      } else if (network === "grpc") {
+        if (serviceName || path) proxy["grpc-opts"] = { "grpc-service-name": serviceName || path };
+      } else if (network === "h2" || network === "http") {
+        proxy["h2-opts"] = { path: path || "/" };
+        if (hostHeader) proxy["h2-opts"].host = hostHeader.split(",").map(s => s.trim()).filter(Boolean);
+      } else if (network === "xhttp") {
+        proxy["xhttp-opts"] = { path: path || "/" };
+        if (hostHeader) proxy["xhttp-opts"].host = hostHeader;
+      }
+    }
+
+    function buildMihomoProxy(rawUri) {
+      try {
+        const uri = rawUri.trim();
+        const lower = uri.toLowerCase();
+
+        if (lower.startsWith("vless://")) {
+          const u = new URL(uri);
+          const p = u.searchParams;
+          if (!u.hostname || !u.username) return null;
+          const network = (p.get("type") || p.get("network") || "tcp").toLowerCase();
+          const security = (p.get("security") || "").toLowerCase();
+          const name = getUriName(u, "Bunker VLESS");
+          const proxy = {
+            name,
+            type: "vless",
+            server: u.hostname.replace(/^\[|\]$/g, ""),
+            port: Number(u.port || 443),
+            uuid: decodeURIComponent(u.username),
+            udp: true,
+            network,
+            tls: security === "tls" || security === "reality"
+          };
+          const flow = p.get("flow");
+          if (flow) proxy.flow = flow;
+          const sni = p.get("sni") || p.get("serverName") || p.get("peer");
+          if (sni) proxy.servername = sni;
+          const fp = p.get("fp") || p.get("fingerprint");
+          if (security === "reality") {
+            proxy["client-fingerprint"] = fp || "chrome";
+            const pbk = p.get("pbk") || p.get("publicKey");
+            if (pbk) {
+              proxy["reality-opts"] = { "public-key": pbk };
+              const sid = p.get("sid") || p.get("shortId");
+              if (sid) proxy["reality-opts"]["short-id"] = sid;
+            }
+          } else if (fp) {
+            proxy["client-fingerprint"] = fp;
+          }
+          const alpn = p.get("alpn");
+          if (alpn) proxy.alpn = alpn.split(",").map(s => s.trim()).filter(Boolean);
+          addTransportOpts(proxy, network, p.get("path") || "", p.get("host") || "", p.get("serviceName") || "");
+          if (p.get("allowInsecure") === "1" || p.get("insecure") === "1") proxy["skip-cert-verify"] = true;
+          return proxy;
+        }
+
+        if (lower.startsWith("vmess://")) {
+          const j = JSON.parse(safeB64Decode(uri.slice(8)));
+          if (!j.add || !j.id) return null;
+          const network = (j.net || "tcp").toLowerCase();
+          const proxy = {
+            name: j.ps || "Bunker VMess",
+            type: "vmess",
+            server: j.add,
+            port: Number(j.port || 443),
+            uuid: j.id,
+            alterId: Number(j.aid || 0),
+            cipher: j.scy || "auto",
+            udp: true,
+            network,
+            tls: String(j.tls || "").toLowerCase() === "tls"
+          };
+          const sni = j.sni || j.servername;
+          if (sni) proxy.servername = sni;
+          if (j.alpn) proxy.alpn = Array.isArray(j.alpn) ? j.alpn : String(j.alpn).split(",").map(s => s.trim()).filter(Boolean);
+          if (j.fp) proxy["client-fingerprint"] = j.fp;
+          addTransportOpts(proxy, network, j.path || "", j.host || "", j.path || "");
+          if (String(j.allowInsecure || j.insecure || "").toLowerCase() === "true" || j.allowInsecure === 1) proxy["skip-cert-verify"] = true;
+          return proxy;
+        }
+
+        if (lower.startsWith("trojan://")) {
+          const u = new URL(uri);
+          const p = u.searchParams;
+          if (!u.hostname || !u.username) return null;
+          const network = (p.get("type") || "tcp").toLowerCase();
+          const proxy = {
+            name: getUriName(u, "Bunker Trojan"),
+            type: "trojan",
+            server: u.hostname.replace(/^\[|\]$/g, ""),
+            port: Number(u.port || 443),
+            password: decodeURIComponent(u.username),
+            udp: true,
+            sni: p.get("sni") || p.get("peer") || u.hostname.replace(/^\[|\]$/g, ""),
+            "skip-cert-verify": p.get("allowInsecure") === "1" || p.get("insecure") === "1"
+          };
+          if (network !== "tcp") proxy.network = network;
+          const fp = p.get("fp") || p.get("fingerprint");
+          if (fp) proxy["client-fingerprint"] = fp;
+          const pbk = p.get("pbk") || p.get("publicKey");
+          if (pbk) {
+            proxy["reality-opts"] = { "public-key": pbk };
+            const sid = p.get("sid") || p.get("shortId");
+            if (sid) proxy["reality-opts"]["short-id"] = sid;
+          }
+          const alpn = p.get("alpn");
+          if (alpn) proxy.alpn = alpn.split(",").map(s => s.trim()).filter(Boolean);
+          addTransportOpts(proxy, network, p.get("path") || "", p.get("host") || "", p.get("serviceName") || "");
+          return proxy;
+        }
+
+        if (lower.startsWith("ss://")) {
+          let body = uri.slice(5);
+          let name = "Bunker Shadowsocks";
+          const hashIdx = body.indexOf("#");
+          if (hashIdx >= 0) {
+            const frag = body.slice(hashIdx + 1);
+            try { name = decodeURIComponent(frag) || name; } catch (e) { name = frag || name; }
+            body = body.slice(0, hashIdx);
+          }
+          body = body.split("?")[0];
+          let creds = "";
+          let hostPort = "";
+          if (body.includes("@")) {
+            const at = body.lastIndexOf("@");
+            creds = body.slice(0, at);
+            hostPort = body.slice(at + 1);
+            try { creds = decodeURIComponent(creds); } catch (e) {}
+            if (!creds.includes(":")) creds = safeB64Decode(creds);
+          } else {
+            const decoded = safeB64Decode(body);
+            const at = decoded.lastIndexOf("@");
+            if (at < 0) return null;
+            creds = decoded.slice(0, at);
+            hostPort = decoded.slice(at + 1);
+          }
+          const sep = creds.indexOf(":");
+          const hp = hostPort.match(/^\[([^\]]+)\]:(\d+)$/) || hostPort.match(/^([^:]+):(\d+)$/);
+          if (sep < 0 || !hp) return null;
+          return {
+            name,
+            type: "ss",
+            server: hp[1],
+            port: Number(hp[2]),
+            cipher: creds.slice(0, sep),
+            password: creds.slice(sep + 1),
+            udp: true
+          };
+        }
+
+        if (lower.startsWith("hy2://") || lower.startsWith("hysteria2://")) {
+          const u = new URL(uri.replace(/^hysteria2:\/\//i, "hy2://"));
+          const p = u.searchParams;
+          if (!u.hostname) return null;
+          const password = decodeURIComponent(u.username || "") || p.get("password") || p.get("auth") || "";
+          const proxy = {
+            name: getUriName(u, "Bunker Hysteria 2"),
+            type: "hysteria2",
+            server: u.hostname.replace(/^\[|\]$/g, ""),
+            port: Number(u.port || 443),
+            password,
+            udp: true
+          };
+          const sni = p.get("sni") || p.get("peer") || p.get("servername");
+          if (sni) proxy.sni = sni;
+          if (p.get("insecure") === "1" || p.get("allowInsecure") === "1") proxy["skip-cert-verify"] = true;
+          const obfs = p.get("obfs");
+          if (obfs && obfs !== "none") {
+            proxy.obfs = obfs;
+            const obfsPass = p.get("obfs-password") || p.get("obfsPassword");
+            if (obfsPass) proxy["obfs-password"] = obfsPass;
+          }
+          const alpn = p.get("alpn");
+          if (alpn) proxy.alpn = alpn.split(",").map(s => s.trim()).filter(Boolean);
+          return proxy;
+        }
+      } catch (e) {
+        console.warn("Mihomo YAML build failed:", e);
+      }
+      return null;
+    }
+
+    function buildMihomoProfile(rawUri) {
+      const proxy = buildMihomoProxy(rawUri);
+      if (!proxy) return "";
+      const profile = {
+        "mixed-port": 7890,
+        "allow-lan": false,
+        "mode": "rule",
+        "log-level": "warning",
+        "proxies": [proxy],
+        "proxy-groups": [
+          { name: "PROXY", type: "select", proxies: [proxy.name] }
+        ],
+        "rules": ["MATCH,PROXY"]
+      };
+      return yamlLines(profile, 0).join("\n") + "\n";
+    }
+
     function switchConvertedFormat(fmtKey) {
       triggerHaptic('selection');
       if (currentFormats[fmtKey]) {
@@ -2032,13 +2281,13 @@ PersistentKeepalive = 25
       document.querySelectorAll('#conv-format-pills button').forEach(b => {
         b.style.borderColor = 'var(--card-border)';
         b.style.color = 'var(--text-muted)';
-        b.style.background = '#121824';
+        b.style.background = '#18181b';
       });
       const activeBtn = document.getElementById("conv-pill-" + fmtKey);
       if (activeBtn) {
         activeBtn.style.borderColor = 'var(--accent)';
         activeBtn.style.color = '#fff';
-        activeBtn.style.background = 'rgba(56, 189, 248, 0.2)';
+        activeBtn.style.background = 'rgba(239, 68, 68, 0.2)';
       }
       showToast("Формат переключен!");
     }
@@ -2564,6 +2813,11 @@ PersistentKeepalive = 25
       }
 
       lastConvertedUri = parsed.cleanUri;
+      const mihomoYaml = (!parsed.formats || !parsed.formats.length) ? buildMihomoProfile(parsed.cleanUri) : "";
+      if (mihomoYaml) {
+        currentFormats["mihomo_yaml"] = mihomoYaml;
+        parsed.formats = [{ id: "mihomo_yaml", label: "🧩 Mihomo / Clash YAML" }];
+      }
       document.getElementById("conv-proto-badge").innerText = parsed.proto;
       document.getElementById("conv-sec-badge").innerText = parsed.sec;
       document.getElementById("conv-name").innerText = parsed.name;
@@ -2601,11 +2855,11 @@ PersistentKeepalive = 25
           if (f.id === (parsed.activeFormat || 'qwdtt')) {
             btn.style.borderColor = "var(--accent)";
             btn.style.color = "#fff";
-            btn.style.background = "rgba(56, 189, 248, 0.2)";
+            btn.style.background = "rgba(239, 68, 68, 0.2)";
           } else {
             btn.style.borderColor = "var(--card-border)";
             btn.style.color = "var(--text-muted)";
-            btn.style.background = "#121824";
+            btn.style.background = "#18181b";
           }
           btn.innerText = f.label;
           btn.onclick = () => switchConvertedFormat(f.id);
@@ -2752,7 +3006,7 @@ PersistentKeepalive = 25
           y: Math.random() * h,
           r: Math.random() * 2.5 + 1,
           d: Math.random() + 0.5,
-          color: Math.random() > 0.3 ? 'rgba(255, 255, 255, 0.7)' : 'rgba(56, 189, 248, 0.6)',
+          color: Math.random() > 0.3 ? 'rgba(255, 255, 255, 0.7)' : 'rgba(239, 68, 68, 0.6)',
           tilt: Math.random() * 10 - 5
         });
       }
