@@ -9,3 +9,9 @@ engine/GeoLite2-ASN.mmdb
 venv/
 .DS_Store
 .runtime/
+config.py
+.env
+.env.*
+!.env.example
+*.session
+*.zip

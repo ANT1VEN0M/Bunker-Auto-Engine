@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Bunker VPN — Подключение для iPhone, ПК и Android</title>
   <meta name="description" content="Бесплатный VPN-клиент и универсальный генератор подписок Bunker VPN для iOS, Windows, macOS и Android.">
   <meta name="theme-color" content="#07090e">
@@ -92,7 +92,7 @@
       box-shadow: 0 0 15px rgba(56, 189, 248, 0.15);
       cursor: pointer;
       user-select: none;
-      transition: all 0.2s ease;
+      transition: color 0.18s ease-out, background-color 0.18s ease-out, box-shadow 0.18s ease-out, transform 0.18s ease-out;
       margin-top: 6px;
       margin-bottom: 2px;
     }
@@ -193,7 +193,7 @@
       font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color 0.18s ease-out, color 0.18s ease-out, transform 0.18s ease-out, box-shadow 0.18s ease-out;
       display: flex;
       align-items: center;
       gap: 5px;
@@ -261,7 +261,7 @@
       text-decoration: none;
       cursor: pointer;
       border: none;
-      transition: all 0.15s ease;
+      transition: background-color 0.18s ease-out, color 0.18s ease-out, transform 0.18s ease-out, box-shadow 0.18s ease-out;
       text-align: center;
     }
     .btn-primary {
@@ -375,6 +375,7 @@
       font-size: 12px;
     }
     .ping-value {
+      font-variant-numeric: tabular-nums;
       font-size: 20px;
       font-weight: 800;
       color: var(--text-main);
@@ -443,7 +444,7 @@
     .footer {
       text-align: center;
       font-size: 11px;
-      color: #475569;
+      color: #8a9bb0;
       padding-top: 8px;
       line-height: 1.6;
     }
@@ -471,7 +472,16 @@
     #toast.show {
       transform: translateX(-50%) translateY(0);
     }
-  </style>
+  
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
 </head>
 <body>
   <canvas id="snow-canvas"></canvas>
@@ -491,7 +501,7 @@
         <span class="dot"></span> Подписки • Проверенные конфигурации • Hysteria 2, Reality &amp; WireGuard
       </div>
       <div class="winter-badge" onclick="toggleSnow()">
-        ❄️ <b>ЗИМНИЙ БУНКЕР 2027</b> • До Нового Года: <span id="ny-countdown">36 дней</span> 🎄 <span id="snow-status-label" style="opacity:0.8; font-size:10px;">[Снег: ВКЛ]</span>
+        ❄️ <b>ЗИМНИЙ БУНКЕР 2027</b> • До Нового Года: <span id="ny-countdown" style="font-variant-numeric: tabular-nums;">36 дней</span> 🎄 <span id="snow-status-label" style="opacity:0.8; font-size:10px;">[Снег: ВКЛ]</span>
       </div>
       <h1>Бункер VPN</h1>
       <p class="subtitle">Универсальный портал авто-подключения без рекламы и ограничений.</p>
@@ -588,15 +598,15 @@
     <div class="card" id="card-desktop">
       <div class="card-title">
         <span>💻 Windows 10 & 11 (PC Edition)</span>
-        <span class="tag" style="background:rgba(0,230,118,0.15); color:#00e676; border-color:rgba(0,230,118,0.3);">PC v1.0.21 • актуальный релиз</span>
+        <span class="tag" style="background:rgba(0,230,118,0.15); color:#00e676; border-color:rgba(0,230,118,0.3);">PC v1.0.25 • актуальный релиз</span>
       </div>
 
-      <a href="https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.21/BunkerVPN-Windows-v1.0.21-Setup.exe" class="btn btn-primary" onclick="triggerHaptic('impact')">
-        🪟 Скачать BunkerVPN для Windows (Setup v1.0.21)
+      <a href="https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.25/BunkerVPN-Windows-v1.0.25-Setup.exe" class="btn btn-primary" onclick="triggerHaptic('impact')">
+        🪟 Скачать BunkerVPN для Windows (Setup v1.0.25)
       </a>
 
       <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
-        <a href="https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.21/BunkerVPN-Windows-v1.0.21-Portable.zip" class="btn btn-secondary" style="font-size:12px; padding:8px 12px; flex:1; min-width: 140px;" onclick="triggerHaptic('selection')">
+        <a href="https://ghfast.top/https://github.com/ANT1VEN0M/BunkerVPN-Windows/releases/download/v1.0.25/BunkerVPN-Windows-v1.0.25-Portable.zip" class="btn btn-secondary" style="font-size:12px; padding:8px 12px; flex:1; min-width: 140px;" onclick="triggerHaptic('selection')">
           🧰 Портативная версия (ZIP)
         </a>
         <a href="https://spare-democracy-brought-freedom.trycloudflare.com/vnc.html?autoconnect=true&resize=scale" target="_blank" class="btn btn-secondary" style="font-size:12px; padding:8px 12px; flex:1; min-width: 140px; border-color: rgba(6,182,212,0.4); color: #06b6d4;" onclick="triggerHaptic('selection')">
@@ -1038,7 +1048,7 @@
       Бункер Кота • 2026 • Свободный и быстрый интернет<br>
       <a href="https://t.me/BUNKER_KOTA" target="_blank">Канал @BUNKER_KOTA</a> • 
       <a href="https://t.me/k0tlux" target="_blank">Создатель @k0tlux</a> • 
-      <a href="https://github.com/ANT1VEN0M/BunkerVPN-Windows" target="_blank">ПК Windows v1.0.21</a> • 
+      <a href="https://github.com/ANT1VEN0M/BunkerVPN-Windows" target="_blank">ПК Windows v1.0.25</a> • 
       <a href="https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.16" target="_blank">Android v1.4.16</a> • 
       <a href="https://finance.ozon.ru/apps/sbp/ozonbankpay/01a1daa7-59df-7009-9fee-796763044ce6" target="_blank" style="color:#fb7185; font-weight:600;">💖 Поддержать Бункер</a>
     </div>
@@ -2680,7 +2690,7 @@ PersistentKeepalive = 25
     }
 
     // Winter Snowfall & New Year Countdown
-    let snowActive = localStorage.getItem('bunker_snow') !== 'off';
+    let snowActive = localStorage.getItem('bunker_snow') !== 'off' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let snowAnimationId = null;
 
     function initWinter() {

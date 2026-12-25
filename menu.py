@@ -116,13 +116,14 @@ try:
     )
     CONFIG_LOADED = True
 except ImportError:
-    API_ID = None
-    API_HASH = None
-    SESSION_NAME = "session"
-    TG_MTProto_SERVER = None
-    TG_MTProto_PORT = None
-    TG_MTProto_SECRET = None
-    CONFIG_LOADED = False
+    # Fallback: переменные окружения (config.py намеренно не трекается в git).
+    API_ID = int(os.environ["BUNKER_TG_API_ID"]) if os.environ.get("BUNKER_TG_API_ID", "").isdigit() else None
+    API_HASH = os.environ.get("BUNKER_TG_API_HASH") or None
+    SESSION_NAME = os.environ.get("BUNKER_TG_SESSION_NAME") or "session"
+    TG_MTProto_SERVER = os.environ.get("BUNKER_TG_MTPROTO_SERVER") or None
+    TG_MTProto_PORT = int(os.environ["BUNKER_TG_MTPROTO_PORT"]) if os.environ.get("BUNKER_TG_MTPROTO_PORT", "").isdigit() else None
+    TG_MTProto_SECRET = os.environ.get("BUNKER_TG_MTPROTO_SECRET") or None
+    CONFIG_LOADED = bool(API_ID and API_HASH)
 
 # ============================================================
 # 1. ЗАГРУЗКА/СОХРАНЕНИЕ НАСТРОЕК (config.json)

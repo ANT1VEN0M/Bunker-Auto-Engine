@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>404 — Аварийный Протокол Бункера | Bunker VPN</title>
   <meta name="theme-color" content="#05070a">
   <link rel="icon" href="https://raw.githubusercontent.com/ANT1VEN0M/BunkerVPN/main/V2rayNG/app/src/main/res/drawable/ic_lock_24dp.xml">
@@ -20,7 +20,7 @@
       --accent: #38bdf8;
       --success: #10b981;
       --text: #f8fafc;
-      --muted: #64748b;
+      --muted: #8a9bb0;
     }
 
     * {
@@ -152,6 +152,7 @@
       font-weight: 600;
     }
     .countdown-timer {
+      font-variant-numeric: tabular-nums;
       color: var(--accent);
       font-size: 15px;
       font-weight: 800;
@@ -170,7 +171,7 @@
       text-decoration: none;
       cursor: pointer;
       border: none;
-      transition: all 0.15s ease;
+      transition: background-color 0.18s ease-out, color 0.18s ease-out, transform 0.18s ease-out, box-shadow 0.18s ease-out;
       text-align: center;
     }
     .btn-primary {
@@ -206,7 +207,7 @@
 
     .footer {
       font-size: 11px;
-      color: #475569;
+      color: #8a9bb0;
       text-align: center;
       margin-top: 14px;
     }
@@ -234,7 +235,16 @@
     #toast.show {
       transform: translateX(-50%) translateY(0);
     }
-  </style>
+  
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
 </head>
 <body>
 
