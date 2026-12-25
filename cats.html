@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>🐈‍⬛ Бункерные коты — мини-игра | Bunker VPN</title>
-  <meta name="description" content="Мини-игра «Бункерные коты»: ловите пакеты, уклоняйтесь от блокировок и защищайте бункер. Работает офлайн, без рекламы и слежки.">
+  <meta name="description" content="Мини-игра «Бункерные коты»: ловите пакеты, уклоняйтесь от блокировок и защищайте бункер. Общая таблица рекордов, без рекламы и слежки.">
   <meta name="theme-color" content="#070708">
   <meta name="color-scheme" content="dark">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -142,7 +142,6 @@
       border: 1px solid var(--border);
       background: #0b0b0d;
       box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
-      touch-action: none;
       user-select: none;
       -webkit-user-select: none;
     }
@@ -159,9 +158,8 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 12px;
-      padding: 22px 20px;
+      justify-content: flex-start;
+      padding: 0;
       text-align: center;
       background: rgba(7, 7, 8, 0.86);
       backdrop-filter: blur(6px);
@@ -169,6 +167,18 @@
       transition: opacity 0.2s ease;
       z-index: 2;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    .overlay-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      margin: auto 0;
+      padding: 22px 20px;
     }
     .overlay.hidden {
       opacity: 0;
@@ -190,6 +200,15 @@
       color: var(--muted);
       line-height: 1.5;
       max-width: 320px;
+    }
+    .overlay p.event-note {
+      max-width: 330px;
+      font-size: 11px;
+      line-height: 1.45;
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      border-radius: 9px;
+      padding: 7px 10px;
     }
     .legend {
       display: grid;
@@ -344,6 +363,8 @@
 
     .controls {
       display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
       gap: 8px;
     }
     .controls .btn {
@@ -368,9 +389,33 @@
       color: var(--accent);
       text-decoration: none;
     }
+    @media (max-width: 640px) {
+      body { padding: 10px 10px 22px; }
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: rgba(7, 7, 8, 0.97);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+      .overlay-inner {
+        gap: 11px;
+        padding: max(18px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      }
+      .overlay-emoji { font-size: 36px; }
+      .overlay h2 { font-size: 22px; }
+      .controls .btn {
+        flex: 1 1 auto;
+        padding: 10px 8px;
+        font-size: 11.5px;
+      }
+      .hint { font-size: 10.5px; }
+      .footer { font-size: 10.5px; }
+    }
     @media (max-width: 360px) {
       .hud-value { font-size: 14px; }
-      .legend { grid-template-columns: 1fr; }
+      .controls .btn { font-size: 10.5px; }
     }
     @media (prefers-reduced-motion: reduce) {
       * { transition-duration: 0.001ms !important; }
@@ -384,7 +429,7 @@
         <div class="brand-icon" aria-hidden="true">🐈‍⬛</div>
         <div>
           <h1>Бункерные коты</h1>
-          <p>Охота за пакетами · без сети и слежки</p>
+          <p>Охота за пакетами · без рекламы и слежки</p>
         </div>
       </div>
       <a class="back-link" href="./">← Бункер</a>
@@ -413,49 +458,55 @@
       <canvas id="game" width="420" height="560" aria-label="Игровое поле: кот ловит пакеты и уклоняется от блокировок"></canvas>
 
       <div class="overlay" id="startOverlay">
-        <div class="overlay-emoji" aria-hidden="true">🐈‍⬛📦</div>
-        <h2>Защити бункер!</h2>
-        <p>Двигай кота пальцем или стрелками ← →. Лови полезные пакеты, уклоняйся от красных блокировок.</p>
-        <div class="name-box">
-          <label for="playerName">Имя игрока</label>
-          <input id="playerName" type="text" maxlength="16" placeholder="Бункерный кот" autocomplete="off" spellcheck="false">
+        <div class="overlay-inner">
+          <div class="overlay-emoji" aria-hidden="true">🐈‍⬛📦</div>
+          <h2>Защити бункер!</h2>
+          <p>Двигай кота пальцем или стрелками ← →. Лови полезные пакеты, уклоняйся от красных блокировок.</p>
+          <div class="name-box">
+            <label for="playerName">Имя игрока</label>
+            <input id="playerName" type="text" maxlength="16" placeholder="Бункерный кот" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="player-stats hidden" id="playerStats"></div>
+          <button class="btn btn-primary" id="startBtn" type="button">▶ Играть</button>
+          <div class="legend" aria-hidden="true">
+            <div class="legend-item"><span class="legend-dot good">V</span> Пакет +10</div>
+            <div class="legend-item"><span class="legend-dot gold">★</span> Золотой +25</div>
+            <div class="legend-item"><span class="legend-dot bolt">⚡</span> Турбо +15</div>
+            <div class="legend-item"><span class="legend-dot fish">🐟</span> Рыбка +жизнь</div>
+            <div class="legend-item"><span class="legend-dot shield">🛡</span> Щит 6 сек</div>
+            <div class="legend-item"><span class="legend-dot rocket">🚀</span> Ускорение кота</div>
+            <div class="legend-item"><span class="legend-dot magnet">🧲</span> Магнит 6 сек</div>
+            <div class="legend-item"><span class="legend-dot gift">🎁</span> Подарок +50</div>
+            <div class="legend-item"><span class="legend-dot freeze">❄️</span> Заморозка 5 сек</div>
+            <div class="legend-item"><span class="legend-dot bad">✕</span> Блокировка −жизнь</div>
+          </div>
+          <p class="event-note">
+            ⚡ <b>Разгон ×2</b> · 🐌 <b>Замедление</b> · 🧱 <b>Фаервол</b> — сверху падает стена с проёмом, успей встать в него!
+          </p>
+          <div class="leaderboard global-board hidden" id="startGlobalBoard" aria-label="Общая таблица рекордов"></div>
+          <div class="leaderboard hidden" id="startBoard" aria-label="Таблица рекордов устройства"></div>
         </div>
-        <div class="player-stats hidden" id="playerStats"></div>
-        <div class="legend" aria-hidden="true">
-          <div class="legend-item"><span class="legend-dot good">V</span> Пакет +10</div>
-          <div class="legend-item"><span class="legend-dot gold">★</span> Золотой +25</div>
-          <div class="legend-item"><span class="legend-dot bolt">⚡</span> Турбо +15</div>
-          <div class="legend-item"><span class="legend-dot fish">🐟</span> Рыбка +жизнь</div>
-          <div class="legend-item"><span class="legend-dot shield">🛡</span> Щит 6 сек</div>
-          <div class="legend-item"><span class="legend-dot rocket">🚀</span> Ускорение кота</div>
-          <div class="legend-item"><span class="legend-dot magnet">🧲</span> Магнит 6 сек</div>
-          <div class="legend-item"><span class="legend-dot gift">🎁</span> Подарок +50</div>
-          <div class="legend-item"><span class="legend-dot freeze">❄️</span> Заморозка 5 сек</div>
-          <div class="legend-item"><span class="legend-dot bad">✕</span> Блокировка −жизнь</div>
-        </div>
-        <p style="font-size:11px; color:var(--muted); line-height:1.45; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); border-radius:9px; padding:7px 10px;">
-          ⚡ <b>Разгон ×2</b> · 🐌 <b>Замедление</b> · 🧱 <b>Фаервол</b> — сверху падает стена с проёмом, успей встать в него!
-        </p>
-        <div class="leaderboard global-board hidden" id="startGlobalBoard" aria-label="Общая таблица рекордов"></div>
-        <div class="leaderboard hidden" id="startBoard" aria-label="Таблица рекордов устройства"></div>
-        <button class="btn btn-primary" id="startBtn" type="button">▶ Играть</button>
       </div>
 
       <div class="overlay hidden" id="overOverlay">
-        <div class="overlay-emoji" aria-hidden="true">🐾</div>
-        <h2 id="overTitle">Кот устал…</h2>
-        <p id="overText">Но бункер держится!</p>
-        <div class="leaderboard global-board hidden" id="overGlobalBoard" aria-label="Общая таблица рекордов"></div>
-        <div class="leaderboard hidden" id="overBoard" aria-label="Таблица рекордов устройства"></div>
-        <button class="btn btn-primary" id="retryBtn" type="button">↻ Ещё раз</button>
-        <button class="btn btn-ghost" id="shareBtn" type="button">📤 Похвастаться в Telegram</button>
+        <div class="overlay-inner">
+          <div class="overlay-emoji" aria-hidden="true">🐾</div>
+          <h2 id="overTitle">Кот устал…</h2>
+          <p id="overText">Но бункер держится!</p>
+          <button class="btn btn-primary" id="retryBtn" type="button">↻ Ещё раз</button>
+          <button class="btn btn-ghost" id="shareBtn" type="button">📤 Похвастаться в Telegram</button>
+          <div class="leaderboard global-board hidden" id="overGlobalBoard" aria-label="Общая таблица рекордов"></div>
+          <div class="leaderboard hidden" id="overBoard" aria-label="Таблица рекордов устройства"></div>
+        </div>
       </div>
 
       <div class="overlay hidden" id="pauseOverlay">
-        <div class="overlay-emoji" aria-hidden="true">⏸️</div>
-        <h2>Пауза</h2>
-        <p>Кот решил передохнуть и проверить подписки.</p>
-        <button class="btn btn-primary" id="resumeBtn" type="button">▶ Продолжить</button>
+        <div class="overlay-inner">
+          <div class="overlay-emoji" aria-hidden="true">⏸️</div>
+          <h2>Пауза</h2>
+          <p>Кот решил передохнуть и проверить подписки.</p>
+          <button class="btn btn-primary" id="resumeBtn" type="button">▶ Продолжить</button>
+        </div>
       </div>
     </main>
 
