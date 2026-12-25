@@ -249,7 +249,9 @@ class TaskManager:
         }
         self._lock = threading.RLock()
         self._process: subprocess.Popen | None = None
-        self._stop_requested = False
+        self._starting = False
+        self._start_complete = threading.Event()
+        self._start_complete.set()        self._stop_requested = False
         self._status = "idle"
         self._kind: str | None = None
         self._returncode: int | None = None
@@ -319,8 +321,10 @@ class TaskManager:
         if kind not in self.commands:
             return False, f"Unknown task kind: {kind}"
         with self._lock:
-            if self._process is not None and self._process.poll() is None:
+            if self._starting or (self._process is not None and self._process.poll() is None):
                 return False, "Another task is already running"
+            self._starting = True
+            self._start_complete.clear()
             self._status = "running"
             self._kind = kind
             self._returncode = None
@@ -354,6 +358,8 @@ class TaskManager:
             )
         except OSError as exc:
             with self._lock:
+                self._starting = False
+                self._start_complete.set()
                 self._status = "failed"
                 self._returncode = None
                 self._finished_at = utc_now()
@@ -364,6 +370,8 @@ class TaskManager:
 
         with self._lock:
             self._process = process
+            self._starting = False
+            self._start_complete.set()
         self._append_log(f"▶ Запуск задачи: {kind} (PID {process.pid})")
         thread = threading.Thread(
             target=self._watch_process, args=(process,), daemon=True
@@ -412,6 +420,10 @@ class TaskManager:
 
     def stop(self) -> tuple[bool, str]:
         with self._lock:
+            starting = self._starting
+        if starting and not self._start_complete.wait(timeout=10):
+            return False, "Task is still starting; retry stop"
+        with self._lock:
             process = self._process
             if process is None or process.poll() is not None:
                 return False, "No running task"
@@ -444,6 +456,10 @@ class TaskManager:
                 pass
 
     def shutdown(self) -> None:
+        with self._lock:
+            starting = self._starting
+        if starting:
+            self._start_complete.wait(timeout=10)
         with self._lock:
             process = self._process
             if process is None or process.poll() is not None:
@@ -483,7 +499,8 @@ class TaskManager:
                 entries = list(self._logs)[-limit:]
             else:
                 entries = [item for item in self._logs if item["seq"] > since][-limit:]
-            running = self._process is not None and self._process.poll() is None
+            starting = self._starting
+            running = starting or (self._process is not None and self._process.poll() is None)
             progress = None
             if self._kind == "pipeline" and self._progress.started_at is not None:
                 progress = self._progress.to_dict()
@@ -492,6 +509,7 @@ class TaskManager:
                 "kind": self._kind,
                 "returncode": self._returncode,
                 "running": running,
+                "starting": starting,
                 "stopping": self._stop_requested and running,
                 "started_at": self._started_at,
                 "finished_at": self._finished_at,
