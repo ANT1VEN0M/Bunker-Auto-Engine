@@ -986,6 +986,7 @@ https://cdn.jsdelivr.net/gh/ANT1VEN0M/Bunker-Auto-Engine@latest/sub/youtube_b64.
 ---
 
 ## 🤝 Благодарности & Источники вдохновения (Credits)
+- 🌑 **[@titandarkness](https://t.me/titandarkness) (Titan Darkness)** — главный спонсор Бункера Кота по ресурсам, благодаря которому создано большинство проектов.
 - 📡 **Никитка ([RKPchannel / URLSources](https://t.me/urlsources))** — за наработки по чистке конфигов Xray 26, двухпроходному Happ-спуфингу и базу 253 RU-хостингов.
 - 🐈‍⬛ **Сообщество Бункера Кота ([@BUNKER_KOTA](https://t.me/BUNKER_KOTA))**
 """
