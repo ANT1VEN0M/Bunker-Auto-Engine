@@ -461,7 +461,7 @@
         <div class="overlay-inner">
           <div class="overlay-emoji" aria-hidden="true">🐈‍⬛📦</div>
           <h2>Защити бункер!</h2>
-          <p>Двигай кота пальцем или стрелками ← →. Лови полезные пакеты, уклоняйся от красных блокировок.</p>
+          <p>Двигай кота пальцем или стрелками ← →. Лови полезные пакеты, уклоняйся от красных блокировок — с каждой волной их всё больше.</p>
           <div class="name-box">
             <label for="playerName">Имя игрока</label>
             <input id="playerName" type="text" maxlength="16" placeholder="Бункерный кот" autocomplete="off" spellcheck="false">
@@ -981,7 +981,7 @@
         wave: 1,
         elapsed: 0,
         spawnTimer: 0,
-        spawnInterval: 0.95,
+        spawnInterval: 0.85,
         speedMul: 1,
         combo: 0,
         bestCombo: 0,
@@ -1006,24 +1006,29 @@
       };
 
       const ITEM_TYPES = {
-        packet: { color: "#ef4444", dark: "#b91c1c", label: "V", points: 10, radius: 16, weight: 46, speed: 1.0 },
-        gold: { color: "#fbbf24", dark: "#d97706", label: "★", points: 25, radius: 17, weight: 10, speed: 1.15 },
-        bolt: { color: "#fafafa", dark: "#d4d4d8", label: "⚡", points: 15, radius: 15, weight: 15, speed: 1.45 },
-        fish: { color: "#fbcfe8", dark: "#f472b6", label: "🐟", points: 0, radius: 15, weight: 5, speed: 0.95 },
-        shield: { color: "#3f3f46", dark: "#f87171", label: "🛡", points: 5, radius: 15, weight: 6, speed: 0.9 },
-        rocket: { color: "#fafafa", dark: "#a1a1aa", label: "🚀", points: 10, radius: 15, weight: 5, speed: 1.3 },
-        magnet: { color: "#f87171", dark: "#b91c1c", label: "🧲", points: 10, radius: 15, weight: 5, speed: 1.0 },
-        gift: { color: "#ef4444", dark: "#fbbf24", label: "🎁", points: 50, radius: 16, weight: 4, speed: 1.05 },
-        freeze: { color: "#e0f2fe", dark: "#38bdf8", label: "❄️", points: 5, radius: 15, weight: 4, speed: 0.95 },
-        bad: { color: "#27272a", dark: "#ef4444", label: "✕", points: 0, radius: 16, weight: 22, speed: 1.05 }
+        packet: { color: "#ef4444", dark: "#b91c1c", label: "V", points: 10, radius: 16, weight: 30, speed: 1.0 },
+        gold: { color: "#fbbf24", dark: "#d97706", label: "★", points: 25, radius: 17, weight: 6, speed: 1.15 },
+        bolt: { color: "#fafafa", dark: "#d4d4d8", label: "⚡", points: 15, radius: 15, weight: 8, speed: 1.45 },
+        fish: { color: "#fbcfe8", dark: "#f472b6", label: "🐟", points: 0, radius: 15, weight: 3, speed: 0.95 },
+        shield: { color: "#3f3f46", dark: "#f87171", label: "🛡", points: 5, radius: 15, weight: 3, speed: 0.9 },
+        rocket: { color: "#fafafa", dark: "#a1a1aa", label: "🚀", points: 10, radius: 15, weight: 3, speed: 1.3 },
+        magnet: { color: "#f87171", dark: "#b91c1c", label: "🧲", points: 10, radius: 15, weight: 2, speed: 1.0 },
+        gift: { color: "#ef4444", dark: "#fbbf24", label: "🎁", points: 50, radius: 16, weight: 2, speed: 1.05 },
+        freeze: { color: "#e0f2fe", dark: "#38bdf8", label: "❄️", points: 5, radius: 15, weight: 3, speed: 0.95 },
+        bad: { color: "#27272a", dark: "#ef4444", label: "✕", points: 0, radius: 16, weight: 40, speed: 1.12 }
       };
+
+      function itemWeight(name, t) {
+        if (name !== "bad") return t.weight;
+        return Math.min(85, t.weight + (game.wave - 1) * 6);
+      }
 
       function pickType() {
         const entries = Object.entries(ITEM_TYPES);
-        const total = entries.reduce((sum, [, t]) => sum + t.weight, 0);
+        const total = entries.reduce((sum, [name, t]) => sum + itemWeight(name, t), 0);
         let roll = Math.random() * total;
         for (const [name, t] of entries) {
-          roll -= t.weight;
+          roll -= itemWeight(name, t);
           if (roll <= 0) return name;
         }
         return "packet";
@@ -1035,7 +1040,7 @@
         game.wave = 1;
         game.elapsed = 0;
         game.spawnTimer = 0.4;
-        game.spawnInterval = 0.95;
+        game.spawnInterval = 0.85;
         game.speedMul = 1;
         game.combo = 0;
         game.bestCombo = 0;
@@ -1045,7 +1050,7 @@
         game.scoreBoostTime = 0;
         game.slowTime = 0;
         game.freezeTime = 0;
-        game.eventTimer = 11 + Math.random() * 5;
+        game.eventTimer = 8 + Math.random() * 4;
         game.wall = null;
         game.shake = 0;
         game.flash = 0;
@@ -1174,20 +1179,20 @@
 
       function triggerEvent() {
         const roll = Math.random();
-        if (roll < 0.28) {
+        if (roll < 0.16) {
           // 🐌 Замедление: все предметы падают медленнее
-          game.slowTime = 6;
-          game.eventTimer = 14 + Math.random() * 6;
+          game.slowTime = 5;
+          game.eventTimer = 12 + Math.random() * 4;
           addFloater(VIEW_W / 2, 96, "🐌 ЗАМЕДЛЕНИЕ", "#a1a1aa");
           beep(260, 0.2, "sine", 0.03);
-        } else if (roll < 0.62) {
+        } else if (roll < 0.78) {
           // 🧱 Стена-фаервол с проёмом
           spawnWall();
-          game.eventTimer = 15 + Math.random() * 7;
+          game.eventTimer = 12 + Math.random() * 5;
         } else {
-          // ⚡ Разгон: очки x2 на 6 секунд
-          game.scoreBoostTime = 6;
-          game.eventTimer = 14 + Math.random() * 6;
+          // ⚡ Разгон: очки x2 на 5 секунд
+          game.scoreBoostTime = 5;
+          game.eventTimer = 12 + Math.random() * 4;
           addFloater(VIEW_W / 2, 96, "⚡ РАЗГОН ×2", "#fafafa");
           beep(880, 0.08, "square", 0.035);
           beep(1180, 0.1, "square", 0.03);
@@ -1195,7 +1200,7 @@
       }
 
       function spawnWall() {
-        const gapW = Math.max(108, 150 - (game.wave - 1) * 5);
+        const gapW = Math.max(96, 140 - (game.wave - 1) * 6);
         const margin = 34;
         const gapX = margin + gapW / 2 + Math.random() * (VIEW_W - margin * 2 - gapW);
         game.wall = {
@@ -1203,7 +1208,7 @@
           h: 34,
           gapX,
           gapW,
-          vy: 115 + Math.min(70, game.wave * 8),
+          vy: 125 + Math.min(85, game.wave * 9),
           hit: false
         };
         addFloater(VIEW_W / 2, 96, "🧱 ФАЕРВОЛ", "#f87171");
@@ -1947,11 +1952,11 @@
         if (state !== "playing") return;
 
         game.elapsed += dt;
-        const nextWave = 1 + Math.floor(game.elapsed / 22);
+        const nextWave = 1 + Math.floor(game.elapsed / 20);
         if (nextWave !== game.wave) {
           game.wave = nextWave;
-          game.spawnInterval = Math.max(0.42, 0.95 - (game.wave - 1) * 0.075);
-          game.speedMul = Math.min(2.1, 1 + (game.wave - 1) * 0.1);
+          game.spawnInterval = Math.max(0.36, 0.85 - (game.wave - 1) * 0.07);
+          game.speedMul = Math.min(2.3, 1 + (game.wave - 1) * 0.12);
           addFloater(VIEW_W / 2, 120, `ВОЛНА ${game.wave}`, "#f87171");
           beep(600, 0.1, "triangle", 0.03);
           updateHud();
