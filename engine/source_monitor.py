@@ -6,6 +6,20 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 
+def classify_source_status(config_count: int, attempts=None) -> str:
+    """Classify a completed source fetch without hiding total transport failures."""
+    if config_count > 0:
+        return "ok"
+    statuses = [
+        item.get("status")
+        for item in (attempts or [])
+        if isinstance(item, dict) and item.get("status") in {"ok", "empty", "error"}
+    ]
+    if statuses and all(status == "error" for status in statuses):
+        return "error"
+    return "empty"
+
+
 def build_source_record(url: str, status: str, config_count: int = 0, error=None, attempts=None, elapsed_seconds: float | None = None) -> dict:
     # Never persist source paths, query strings, credentials, or subscription tokens.
     normalized = (url or "").strip()

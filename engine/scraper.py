@@ -16,7 +16,7 @@ import base64
 import logging
 import time
 import concurrent.futures
-from .source_monitor import build_source_record, build_source_report
+from .source_monitor import build_source_record, build_source_report, classify_source_status
 from .fetch_utils import (
     fetch_unique_http_urls,
     is_public_http_url,
@@ -900,8 +900,26 @@ def scrape_all_sources() -> list[str]:
                     _fetch_error_label(e),
                 )
                 continue
+            source_status = classify_source_status(len(configs), attempts)
+            if source_status == "error":
+                source_failures += 1
+                source_health.append(
+                    build_source_record(
+                        url,
+                        "error",
+                        0,
+                        RuntimeError("All configured fetch attempts failed"),
+                        attempts,
+                        elapsed_seconds=source_elapsed,
+                    )
+                )
+                logging.warning(
+                    "All fetch methods failed for source (%s); continuing with remaining feeds.",
+                    _source_label(url),
+                )
+                continue
             source_health.append(
-                build_source_record(url, "ok" if configs else "empty", len(configs), attempts=attempts, elapsed_seconds=source_elapsed)
+                build_source_record(url, source_status, len(configs), attempts=attempts, elapsed_seconds=source_elapsed)
             )
             if configs:
                 all_configs.extend(configs)
