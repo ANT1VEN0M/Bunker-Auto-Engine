@@ -6,6 +6,7 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+from unittest.mock import patch
 from pathlib import Path
 
 from engine import web_panel
@@ -171,6 +172,36 @@ class TaskManagerTests(unittest.TestCase):
             self.assertEqual(progress["metrics"]["selected"], 20)
             self.assertEqual(progress["metrics"]["verified"], 2)
             self.assertEqual(progress["metrics"]["selection"]["Hy2"], 4)
+
+    def test_reserves_task_slot_while_process_is_starting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            command = [sys.executable, "-u", "-c", "print('started')"]
+            manager = web_panel.TaskManager(Path(tmp), Path(tmp) / ".runtime", {"pipeline": command})
+            entered = threading.Event()
+            release = threading.Event()
+            original_popen = web_panel.subprocess.Popen
+
+            def delayed_popen(*args, **kwargs):
+                entered.set()
+                if not release.wait(timeout=5):
+                    raise RuntimeError("test timed out waiting to release Popen")
+                return original_popen(*args, **kwargs)
+
+            result = []
+            with patch.object(web_panel.subprocess, "Popen", side_effect=delayed_popen):
+                starter = threading.Thread(target=lambda: result.append(manager.start("pipeline")))
+                starter.start()
+                self.assertTrue(entered.wait(timeout=2))
+                snapshot = manager.snapshot()
+                self.assertTrue(snapshot["starting"])
+                self.assertTrue(snapshot["running"])
+                self.assertFalse(manager.start("pipeline")[0])
+                release.set()
+                starter.join(timeout=3)
+
+            self.assertFalse(starter.is_alive())
+            self.assertEqual(result, [(True, "started")])
+            self.wait_for_status(manager, {"success"})
 
     def test_rejects_second_task_and_can_stop_running_task(self):
         with tempfile.TemporaryDirectory() as tmp:
