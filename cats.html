@@ -243,6 +243,10 @@
       text-align: left;
     }
     .leaderboard.hidden { display: none; }
+    .leaderboard.global-board {
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.06);
+    }
     .leaderboard-title {
       font-size: 9px;
       text-transform: uppercase;
@@ -250,6 +254,11 @@
       color: var(--muted);
       font-weight: 700;
       margin-bottom: 4px;
+    }
+    .board-status {
+      font-size: 10px;
+      color: var(--muted);
+      line-height: 1.4;
     }
     .board-row {
       display: flex;
@@ -427,7 +436,8 @@
         <p style="font-size:11px; color:var(--muted); line-height:1.45; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); border-radius:9px; padding:7px 10px;">
           ⚡ <b>Разгон ×2</b> · 🐌 <b>Замедление</b> · 🧱 <b>Фаервол</b> — сверху падает стена с проёмом, успей встать в него!
         </p>
-        <div class="leaderboard hidden" id="startBoard" aria-label="Таблица рекордов"></div>
+        <div class="leaderboard global-board hidden" id="startGlobalBoard" aria-label="Общая таблица рекордов"></div>
+        <div class="leaderboard hidden" id="startBoard" aria-label="Таблица рекордов устройства"></div>
         <button class="btn btn-primary" id="startBtn" type="button">▶ Играть</button>
       </div>
 
@@ -435,7 +445,8 @@
         <div class="overlay-emoji" aria-hidden="true">🐾</div>
         <h2 id="overTitle">Кот устал…</h2>
         <p id="overText">Но бункер держится!</p>
-        <div class="leaderboard hidden" id="overBoard" aria-label="Таблица рекордов"></div>
+        <div class="leaderboard global-board hidden" id="overGlobalBoard" aria-label="Общая таблица рекордов"></div>
+        <div class="leaderboard hidden" id="overBoard" aria-label="Таблица рекордов устройства"></div>
         <button class="btn btn-primary" id="retryBtn" type="button">↻ Ещё раз</button>
         <button class="btn btn-ghost" id="shareBtn" type="button">📤 Похвастаться в Telegram</button>
       </div>
@@ -453,7 +464,7 @@
       <button class="btn btn-ghost" id="soundBtn" type="button">🔊 Звук: вкл</button>
       <button class="btn btn-ghost" id="themeBtn" type="button">🎄 НГ: выкл</button>
     </div>
-    <p class="hint">Управление: палец по экрану, мышь или стрелки ← →. Пробел — пауза. События: ⚡ разгон, 🐌 замедление и 🧱 стена-фаервол — успей встать в проём. 🎄 НГ-тема добавляет снег, гирлянду, колпак и мелодию. Всё работает офлайн, имя, рекорды и статистика хранятся только на этом устройстве.</p>
+    <p class="hint">Управление: палец по экрану, мышь или стрелки ← →. Пробел — пауза. События: ⚡ разгон, 🐌 замедление и 🧱 стена-фаервол — успей встать в проём. 🎄 НГ-тема добавляет снег, гирлянду, колпак и мелодию. 🏆 Общая таблица для всех котят: имя, лучший счёт и волна сохраняются в API Bunker без IP и телеметрии. Без сети показываются локальные рекорды и статистика устройства.</p>
 
     <div class="footer">
       🐈‍⬛ Бункерные коты • <a href="./">Bunker VPN</a> • <a href="https://t.me/BUNKER_KOTA" target="_blank" rel="noopener">@BUNKER_KOTA</a>
@@ -489,6 +500,8 @@
       const overText = document.getElementById("overText");
       const startBoard = document.getElementById("startBoard");
       const overBoard = document.getElementById("overBoard");
+      const startGlobalBoard = document.getElementById("startGlobalBoard");
+      const overGlobalBoard = document.getElementById("overGlobalBoard");
       const playerNameInput = document.getElementById("playerName");
       const playerStats = document.getElementById("playerStats");
 
@@ -498,6 +511,9 @@
       const STORAGE_BOARD = "bunker_cats_board_v1";
       const STORAGE_NAME = "bunker_cats_name_v1";
       const STORAGE_STATS = "bunker_cats_stats_v1";
+      const GLOBAL_API = "https://titandarkness.xyz/api/cats";
+      const GLOBAL_LIMIT = 10;
+      const GLOBAL_TIMEOUT_MS = 6000;
       const VIEW_W = 420;
       const VIEW_H = 560;
       const GROUND_Y = VIEW_H - 58;
@@ -522,7 +538,7 @@
       } catch (e) { themeOn = false; }
 
       function cleanName(v) {
-        return String(v || "").replace(/\s+/g, " ").trim().slice(0, 16);
+        return String(v || "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 16);
       }
 
       let playerName = "";
@@ -619,6 +635,80 @@
         } catch (e) { return ""; }
       }
 
+      let localCurrentTs = null;
+      let fetchSeq = 0;
+      let globalBoard = [];
+      let globalBoardState = "loading";
+
+      function sanitizeGlobalEntries(raw) {
+        if (!Array.isArray(raw)) return [];
+        const out = [];
+        for (let i = 0; i < raw.length && out.length < GLOBAL_LIMIT; i++) {
+          const r = raw[i];
+          if (!r || typeof r !== "object") continue;
+          const name = cleanName(r.name);
+          const score = Math.floor(Number(r.score));
+          const waveRaw = Math.floor(Number(r.wave || 1));
+          if (!name || !Number.isFinite(score) || score <= 0) continue;
+          out.push({ name, score, wave: Number.isFinite(waveRaw) ? Math.max(1, Math.min(999, waveRaw)) : 1 });
+        }
+        return out;
+      }
+
+      function fetchWithTimeout(url, options) {
+        if (typeof fetch !== "function") return Promise.reject(new Error("fetch unavailable"));
+        const opts = Object.assign({}, options || {});
+        if (typeof AbortController !== "function") return fetch(url, opts);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), GLOBAL_TIMEOUT_MS);
+        opts.signal = controller.signal;
+        return fetch(url, opts).then((res) => { clearTimeout(timer); return res; }, (err) => { clearTimeout(timer); throw err; });
+      }
+
+      function renderGlobalBoard(el, maxRows) {
+        if (!el) return;
+        el.textContent = "";
+        if (!globalBoard.length) {
+          if (globalBoardState === "loading" || globalBoardState === "ready") {
+            el.classList.remove("hidden");
+            const title = document.createElement("div");
+            title.className = "leaderboard-title";
+            title.textContent = "🏆 Общая таблица · все котята";
+            el.appendChild(title);
+            const status = document.createElement("div");
+            status.className = "board-status";
+            status.textContent = globalBoardState === "loading" ? "Загружаю результаты…" : "Пока нет рекордов — стань первым!";
+            el.appendChild(status);
+          } else {
+            el.classList.add("hidden");
+          }
+          return;
+        }
+        el.classList.remove("hidden");
+        const title = document.createElement("div");
+        title.className = "leaderboard-title";
+        title.textContent = "🏆 Общая таблица · все котята";
+        el.appendChild(title);
+        const myName = cleanName(playerNameInput ? playerNameInput.value : playerName).toLowerCase();
+        globalBoard.slice(0, maxRows).forEach((entry, i) => {
+          const row = document.createElement("div");
+          row.className = "board-row" + (myName && entry.name.toLowerCase() === myName ? " current" : "");
+          const left = document.createElement("span");
+          const medal = ["🥇", "🥈", "🥉"][i] || `${i + 1}.`;
+          left.textContent = `${medal} ${entry.name} — ${entry.score}`;
+          const right = document.createElement("span");
+          right.textContent = `волна ${entry.wave}`;
+          row.appendChild(left);
+          row.appendChild(right);
+          el.appendChild(row);
+        });
+      }
+
+      function renderGlobalBoards() {
+        renderGlobalBoard(startGlobalBoard, 5);
+        renderGlobalBoard(overGlobalBoard, GLOBAL_LIMIT);
+      }
+
       function renderBoard(el, current) {
         if (!el) return;
         el.textContent = "";
@@ -629,7 +719,9 @@
         el.classList.remove("hidden");
         const title = document.createElement("div");
         title.className = "leaderboard-title";
-        title.textContent = "Лучшие результаты · это устройство";
+        title.textContent = (globalBoardState === "error" && !globalBoard.length)
+          ? "Это устройство · общая таблица недоступна"
+          : "Лучшие результаты · это устройство";
         el.appendChild(title);
         board.forEach((entry, i) => {
           const row = document.createElement("div");
@@ -645,12 +737,75 @@
         });
       }
 
-      function renderBoards(currentTs) {
-        renderBoard(startBoard, currentTs);
-        renderBoard(overBoard, currentTs);
+      function renderBoards() {
+        renderBoard(startBoard, localCurrentTs);
+        renderBoard(overBoard, localCurrentTs);
+        renderGlobalBoards();
+      }
+
+      async function loadGlobalBoard() {
+        if (typeof fetch !== "function") {
+          globalBoardState = "error";
+          renderBoards();
+          return;
+        }
+        const seq = ++fetchSeq;
+        globalBoardState = "loading";
+        renderBoards();
+        try {
+          const res = await fetchWithTimeout(`${GLOBAL_API}/leaderboard?limit=${GLOBAL_LIMIT}`, {
+            method: "GET",
+            headers: { Accept: "application/json" },
+            cache: "no-store"
+          });
+          if (!res || !res.ok) throw new Error("http");
+          const data = await res.json();
+          if (seq !== fetchSeq) return;
+          globalBoard = sanitizeGlobalEntries(data && data.entries);
+          globalBoardState = "ready";
+        } catch (e) {
+          if (seq !== fetchSeq) return;
+          globalBoardState = "error";
+        }
+        renderBoards();
+      }
+
+      async function submitGlobalScore(name, score, wave, caught) {
+        if (typeof fetch !== "function" || !(score > 0)) return;
+        const seq = ++fetchSeq;
+        try {
+          const res = await fetchWithTimeout(`${GLOBAL_API}/score`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              name: cleanName(name) || "Кот",
+              score: Math.max(1, Math.min(999999, Math.floor(Number(score) || 0))),
+              wave: Math.max(1, Math.min(999, Math.floor(Number(wave) || 1))),
+              caught: Math.max(0, Math.min(99999, Math.floor(Number(caught) || 0)))
+            })
+          });
+          if (!res || !res.ok) throw new Error("http");
+          const data = await res.json();
+          if (seq !== fetchSeq) return;
+          const entries = sanitizeGlobalEntries(data && data.entries);
+          if (entries.length) {
+            globalBoard = entries;
+            globalBoardState = "ready";
+            renderGlobalBoards();
+          } else {
+            await loadGlobalBoard();
+          }
+        } catch (e) {
+          if (seq !== fetchSeq) return;
+          if (!globalBoard.length) {
+            globalBoardState = "error";
+            renderBoards();
+          }
+        }
       }
       renderBoards();
       renderPlayerStats();
+      loadGlobalBoard();
 
       function updateThemeLabel() {
         themeBtn.textContent = themeOn ? "🎄 НГ: вкл" : "🎄 НГ: выкл";
@@ -733,8 +888,12 @@
           const t0 = audioCtx.currentTime;
           osc.type = "triangle";
           osc.frequency.value = freq;
+          // слышимая, но не резкая громкость: быстрый вход, небольшой спад и плавное затухание
+          const peak = 0.09;
+          const sustain = 0.045;
           gain.gain.setValueAtTime(0.0001, t0);
-          gain.gain.exponentialRampToValueAtTime(0.02, t0 + 0.025);
+          gain.gain.exponentialRampToValueAtTime(peak, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(sustain, t0 + Math.min(dur * 0.5, 0.12));
           gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
@@ -883,8 +1042,10 @@
         updatePlayerStatsEntry(playerName, game.score, game.wave, game.caught);
         const currentTs = addBoardEntry(game.score, game.wave, playerName);
         const bestTs = currentTs >= 0 && board[currentTs] ? board[currentTs].ts : null;
-        renderBoards(bestTs);
+        localCurrentTs = bestTs;
+        renderBoards();
         renderPlayerStats();
+        submitGlobalScore(playerName, game.score, game.wave, game.caught);
         overTitle.textContent = isRecord ? "🏆 Новый рекорд!" : "Кот устал…";
         overText.textContent = `${playerName} · очки: ${game.score} · волна ${game.wave} · поймано ${game.caught} · лучшая серия x${Math.max(1, game.bestCombo)}`;
         overOverlay.classList.remove("hidden");
@@ -1196,6 +1357,7 @@
           try { localStorage.setItem(STORAGE_NAME, n); } catch (e) {}
         }
         renderPlayerStats();
+        renderGlobalBoards();
       });
       shareBtn.addEventListener("click", () => {
         const text = `🐈‍⬛ Я набрал ${game.score} очков в «Бункерных котах»! Попробуй побить рекорд:`;
