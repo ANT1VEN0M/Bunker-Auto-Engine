@@ -17,6 +17,7 @@ import logging
 import time
 import concurrent.futures
 from .source_monitor import build_source_record, build_source_report, classify_source_status
+from .drive_urls import sanitize_google_drive_url as _sanitize_google_drive_url
 from .fetch_utils import (
     fetch_unique_http_urls,
     is_public_http_url,
@@ -64,11 +65,16 @@ def _fetch_error_label(error: Exception) -> str:
     return type(error).__name__
 
 
+def sanitize_google_drive_url(url: str, api_key: str | None = None) -> str:
+    """Sanitize a Drive URL using the configured scraper API key."""
+    key = _GOOGLE_DRIVE_API_KEY if api_key is None else api_key
+    return _sanitize_google_drive_url(url, key)
+
+
 def _google_drive_media_url(file_id: str) -> str:
-    url = f"https://www.googleapis.com/drive/v3/files/{file_id}?alt=media"
-    if _GOOGLE_DRIVE_API_KEY:
-        url += "&key=" + urllib.parse.quote(_GOOGLE_DRIVE_API_KEY, safe="")
-    return url
+    return sanitize_google_drive_url(
+        f"https://www.googleapis.com/drive/v3/files/{file_id}?alt=media"
+    )
 
 
 _ZERO_WIDTH = "\u200b\u200c\u200d\u2060\ufeff"
@@ -285,7 +291,7 @@ if COMMUNITY_SOURCES_FILE.exists():
     try:
         with open(COMMUNITY_SOURCES_FILE, "r", encoding="utf-8") as f:
             for line in f:
-                c_url = clean_source_url(line)
+                c_url = sanitize_google_drive_url(clean_source_url(line))
                 if c_url and not c_url.startswith("#") and c_url not in SOURCES:
                     SOURCES.append(c_url)
     except Exception as e:
@@ -702,6 +708,7 @@ def fetch_single_source(url: str, diagnostics: list[dict] | None = None) -> list
             })
 
     url = clean_source_url(url)
+    url = sanitize_google_drive_url(url)
     url = fix_github_raw_url(url)
 
     try:

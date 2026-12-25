@@ -1,5 +1,6 @@
 import base64
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -177,6 +178,45 @@ class FetchHardeningTests(unittest.TestCase):
     def test_fetch_url_content_blocks_private_host(self):
         with self.assertRaises(ValueError):
             scraper.fetch_url_content("http://127.0.0.1/", headers={})
+
+
+class GoogleDriveKeyHardeningTests(unittest.TestCase):
+    DRIVE_URL = (
+        "https://www.googleapis.com/drive/v3/files/demo?alt=media"
+        "&key=LEAKED_VALUE_1234567890#?providerid=x"
+    )
+
+    def test_embedded_key_is_replaced_with_environment_key(self):
+        with patch.object(scraper, "_GOOGLE_DRIVE_API_KEY", "env-key"):
+            result = scraper.sanitize_google_drive_url(self.DRIVE_URL)
+        self.assertNotIn("LEAKED_VALUE", result)
+        self.assertIn("alt=media", result)
+        self.assertIn("key=env-key", result)
+        self.assertTrue(result.endswith("#?providerid=x"))
+
+    def test_embedded_key_is_stripped_without_environment_key(self):
+        with patch.object(scraper, "_GOOGLE_DRIVE_API_KEY", ""):
+            result = scraper.sanitize_google_drive_url(self.DRIVE_URL)
+        self.assertEqual(
+            result,
+            "https://www.googleapis.com/drive/v3/files/demo?alt=media#?providerid=x",
+        )
+        self.assertNotIn("LEAKED_VALUE", result)
+
+    def test_non_drive_urls_are_not_rewritten(self):
+        url = "https://example.com/feed?key=keep"
+        with patch.object(scraper, "_GOOGLE_DRIVE_API_KEY", "env-key"):
+            self.assertEqual(scraper.sanitize_google_drive_url(url), url)
+
+    def test_tracked_source_files_do_not_contain_google_api_keys(self):
+        root = Path(__file__).resolve().parent.parent
+        key_pattern = re.compile(r"AIza[0-9A-Za-z_-]{30,}")
+        for rel in ("engine/community_sources.txt", "sources/sources.txt"):
+            content = (root / rel).read_text(encoding="utf-8", errors="ignore")
+            self.assertIsNone(
+                key_pattern.search(content),
+                f"{rel} contains an embedded Google API key",
+            )
 
 
 class GeoHardeningTests(unittest.TestCase):

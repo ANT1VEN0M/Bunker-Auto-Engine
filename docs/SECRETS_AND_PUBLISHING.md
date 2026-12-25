@@ -13,6 +13,8 @@ For GitHub Actions:
 
 For local Termux runs, set the same variable in the shell environment before running the engine. Do not put the value in a tracked file.
 
+Tracked source lists (`engine/community_sources.txt`, `sources/sources.txt`) must not contain API keys. At runtime `engine/drive_urls.py` strips any embedded `key=` parameter from Google Drive file URLs and injects `GOOGLE_DRIVE_API_KEY` from the environment when it is set. This prevents keys copied from external feeds from being reused or saved back into the repository.
+
 **Important:** API keys previously committed to this public repository must be considered exposed. Revoke/delete those old keys in Google Cloud and issue a replacement. Removing a key from the latest source does not erase it from Git history.
 
 ## Publication safety

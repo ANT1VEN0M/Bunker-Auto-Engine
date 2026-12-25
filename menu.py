@@ -59,6 +59,7 @@ from concurrent.futures import ThreadPoolExecutor
 from collections import defaultdict
 from urllib.parse import urlparse, parse_qs
 from enum import Enum
+from engine.drive_urls import sanitize_google_drive_url
 
 import requests
 import urllib3
@@ -1583,13 +1584,15 @@ async def save_new_urls(file_path: str, new_urls: Set[str], is_config: bool = Tr
                         if is_config:
                             existing.add(normalize_config(url))
                         else:
-                            existing.add(normalize_source(url))
+                            existing.add(normalize_source(sanitize_google_drive_url(url)))
         except:
             pass
     to_add = []
     for url in new_urls:
         if is_config:
             url = ensure_hash_suffix(url)
+        else:
+            url = sanitize_google_drive_url(url)
         norm = normalize_config(url) if is_config else normalize_source(url)
         if norm not in existing:
             to_add.append(url)
@@ -3530,7 +3533,10 @@ def load_http_sources(config):
         return
 
     with open(SOURCES_FILE, 'r', encoding='utf-8') as f:
-        all_sources = [line.strip() for line in f if line.strip() and not line.startswith('#')]
+        all_sources = [
+            sanitize_google_drive_url(line.strip())
+            for line in f if line.strip() and not line.startswith('#')
+        ]
     if verb:
         print(f"  Прочитано строк: {len(all_sources)}")
 
