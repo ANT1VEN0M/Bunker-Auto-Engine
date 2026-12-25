@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Статус системы — Bunker Auto-Engine</title>
+  <meta name="theme-color" content="#05070a">
+  <meta name="description" content="Публичный статус Bunker Auto-Engine: API Titan, фиды подписок, здоровье источников и история обновлений. Без телеметрии.">
+  <style>
+    :root {
+      --bg: #05070a;
+      --panel: #0b0d11;
+      --panel-2: #101319;
+      --line: #20242c;
+      --line-red: rgba(239, 68, 68, 0.38);
+      --text: #f3f4f6;
+      --muted: #969ca8;
+      --red: #ef4444;
+      --red-soft: #f87171;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --blue: #60a5fa;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 420px at 15% -10%, rgba(239, 68, 68, 0.12), transparent 65%),
+        radial-gradient(700px 380px at 95% 0%, rgba(239, 68, 68, 0.06), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    a { color: var(--red-soft); text-decoration: none; }
+    a:hover { color: #fff; }
+    .wrap { width: min(1040px, 100%); margin: 0 auto; padding: 22px 14px 28px; }
+    .top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+    .eyebrow { color: var(--red-soft); font-size: 11px; font-weight: 800; letter-spacing: 0.18em; margin-bottom: 6px; }
+    h1 { margin: 0; font-size: clamp(24px, 6vw, 34px); line-height: 1.12; letter-spacing: -0.02em; }
+    .sub { margin: 7px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; max-width: 590px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; min-height: 34px;
+      padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--panel); color: var(--muted); font-size: 12px; font-weight: 700;
+    }
+    .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .pill.ok { color: #bbf7d0; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.08); }
+    .pill.ok::before { background: var(--green); box-shadow: 0 0 10px rgba(34, 197, 94, 0.6); }
+    .pill.warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.08); }
+    .pill.warn::before { background: var(--amber); }
+    .pill.bad { color: #fecaca; border-color: var(--line-red); background: rgba(239, 68, 68, 0.1); }
+    .pill.bad::before { background: var(--red); box-shadow: 0 0 10px rgba(239, 68, 68, 0.6); }
+    button {
+      min-height: 34px; padding: 7px 12px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
+      font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    button:hover { border-color: var(--line-red); }
+    button:disabled { opacity: 0.55; cursor: default; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .card {
+      background: linear-gradient(180deg, rgba(17, 19, 25, 0.98), rgba(10, 12, 16, 0.98));
+      border: 1px solid var(--line); border-radius: 14px; padding: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    }
+    .stat { min-height: 108px; }
+    .stat .k { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    .stat .v { margin-top: 8px; font-size: clamp(20px, 5vw, 27px); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .stat .n { margin-top: 7px; color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+    .stat.ok .v { color: #d1fae5; }
+    .stat.warn .v { color: #fde68a; }
+    .stat.bad .v { color: #fecaca; }
+    .stack { display: grid; gap: 12px; }
+    .card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; margin-bottom: 12px; }
+    h2 { margin: 0; font-size: 15px; line-height: 1.25; }
+    .meta { color: var(--muted); font-size: 11px; line-height: 1.35; }
+    .feed-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 7px; }
+    .feed {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.025);
+      font-size: 12px;
+    }
+    .feed span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .feed b { font-variant-numeric: tabular-nums; }
+    .bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #151820; border: 1px solid var(--line); }
+    .bar i { display: block; height: 100%; }
+    .bar .ok { background: var(--green); }
+    .bar .empty { background: var(--amber); }
+    .bar .error { background: var(--red); }
+    .source-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 11px 0 12px; }
+    .mini { padding: 8px 9px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.02); }
+    .mini .mk { color: var(--muted); font-size: 10.5px; }
+    .mini .mv { margin-top: 3px; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .mini.ok .mv { color: #86efac; }
+    .mini.empty .mv { color: #fcd34d; }
+    .mini.error .mv { color: #fca5a5; }
+    .mini.total .mv { color: #e5e7eb; }
+    .note { color: var(--muted); font-size: 11.5px; line-height: 1.45; margin: 0; }
+    .problem-title { margin: 12px 0 7px; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; }
+    .problems { display: grid; gap: 5px; }
+    .problem {
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px;
+      padding: 7px 9px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.18); background: rgba(239, 68, 68, 0.045);
+      font-size: 11.5px;
+    }
+    .problem code { color: #fca5a5; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+    .problem span { color: var(--muted); }
+    .chart { display: flex; align-items: flex-end; gap: 4px; height: 104px; padding: 8px 6px 0; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.018); margin-bottom: 10px; }
+    .chart .col { flex: 1; min-width: 5px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; height: 100%; }
+    .chart .bar-fill { width: 100%; max-width: 24px; min-height: 5px; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, var(--red-soft), rgba(239, 68, 68, 0.35)); }
+    .chart .bar-label { color: var(--muted); font-size: 9px; line-height: 1; white-space: nowrap; }
+    .history { display: grid; gap: 5px; }
+    .hist-row {
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 3px 10px;
+      padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.018);
+      font-size: 11.5px;
+    }
+    .hist-row .when { color: #e5e7eb; font-weight: 700; }
+    .hist-row .nums { color: var(--muted); }
+    .error-box { padding: 10px; border-radius: 10px; border: 1px solid var(--line-red); background: rgba(239, 68, 68, 0.06); color: #fecaca; font-size: 12px; line-height: 1.45; }
+    .footer { margin-top: 18px; padding-top: 13px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; line-height: 1.7; text-align: center; }
+    .footer .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin-bottom: 4px; }
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat { min-height: 98px; }
+    }
+    @media (max-width: 430px) {
+      .wrap { padding: 16px 10px 22px; }
+      .controls { width: 100%; }
+      .pill { flex: 1; justify-content: center; }
+      .source-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .card { padding: 12px; border-radius: 12px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .bar-fill { transition: height 0.25s ease; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div>
+        <div class="eyebrow">BUNKER AUTO-ENGINE</div>
+        <h1>Статус системы</h1>
+        <p class="sub">Публичная сводка: API Titan, фиды подписок, здоровье источников и история обновлений. Без телеметрии и внешних библиотек.</p>
+      </div>
+      <div class="controls">
+        <span id="overall" class="pill">Проверка…</span>
+        <button id="refreshBtn" type="button">↻ Обновить</button>
+      </div>
+    </header>
+
+    <section class="grid" aria-label="Ключевые показатели">
+      <article class="card stat" id="statApi">
+        <div class="k">API Titan</div>
+        <div class="v" id="apiValue">—</div>
+        <div class="n" id="apiNote">проверка…</div>
+      </article>
+      <article class="card stat" id="statFeeds">
+        <div class="k">Фиды подписок</div>
+        <div class="v" id="feedsValue">—</div>
+        <div class="n" id="feedsNote">проверка…</div>
+      </article>
+      <article class="card stat" id="statSources">
+        <div class="k">Источники</div>
+        <div class="v" id="sourcesValue">—</div>
+        <div class="n" id="sourcesNote">проверка…</div>
+      </article>
+      <article class="card stat" id="statHistory">
+        <div class="k">История запусков</div>
+        <div class="v" id="historyValue">—</div>
+        <div class="n" id="historyNote">проверка…</div>
+      </article>
+    </section>
+
+    <main class="stack">
+      <section class="card" aria-labelledby="manifestTitle">
+        <div class="card-head">
+          <h2 id="manifestTitle">📦 Манифест фидов</h2>
+          <span class="meta" id="manifestMeta">загрузка…</span>
+        </div>
+        <div id="manifestBody"><p class="note">Получаем данные…</p></div>
+      </section>
+
+      <section class="card" aria-labelledby="sourcesTitle">
+        <div class="card-head">
+          <h2 id="sourcesTitle">🩺 Здоровье источников</h2>
+          <span class="meta" id="sourceMeta">загрузка…</span>
+        </div>
+        <div id="sourcesBody"><p class="note">Получаем данные…</p></div>
+      </section>
+
+      <section class="card" aria-labelledby="historyTitle">
+        <div class="card-head">
+          <h2 id="historyTitle">📈 История обновлений</h2>
+          <span class="meta" id="historyMeta">загрузка…</span>
+        </div>
+        <div id="historyBody"><p class="note">Получаем данные…</p></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="links">
+        <a href="./">← Портал Bunker</a>
+        <span>•</span>
+        <a href="cats.html">🐈‍⬛ Бункерные коты</a>
+        <span>•</span>
+        <a href="https://github.com/ANT1VEN0M/Bunker-Auto-Engine" target="_blank" rel="noopener">GitHub</a>
+        <span>•</span>
+        <a href="https://t.me/BUNKER_KOTA" target="_blank" rel="noopener">@BUNKER_KOTA</a>
+      </div>
+      <div>Автообновление каждые 60 секунд. Главный спонсор по ресурсам — <a href="https://t.me/titandarkness" target="_blank" rel="noopener">@titandarkness</a>.</div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const API_HEALTH = "https://titandarkness.xyz/api/cats/health";
+      const API_BOARD = "https://titandarkness.xyz/api/cats/leaderboard?mode=normal&limit=1";
+      const MANIFEST_URL = "./sub/feed_manifest.json";
+      const SOURCES_URL = "./sub/source_health.json";
+      const HISTORY_URL = "./sub/feed_history.json";
+      const REFRESH_MS = 60000;
+      const FEED_LABELS = {
+        gold: "Золото",
+        mix: "Микс",
+        discord: "Discord",
+        fast: "Турбо",
+        youtube: "YouTube 4K",
+        tg: "Telegram",
+        bs: "Белый список",
+        factory: "Завод",
+        "protocols/hy2": "Hysteria 2",
+        "protocols/vless": "VLESS",
+        "protocols/trojan": "Trojan",
+        "protocols/vmess": "VMess"
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const data = {
+        api: null,
+        manifest: null,
+        sources: null,
+        history: null
+      };
+      const errors = {
+        api: null,
+        manifest: null,
+        sources: null,
+        history: null
+      };
+      let apiLatencyMs = null;
+      let lastLoadedAt = null;
+      let loading = false;
+
+      function el(tag, cls, text) {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function clear(node) {
+        while (node.firstChild) node.removeChild(node.firstChild);
+      }
+
+      function formatMsk(iso) {
+        if (!iso) return "—";
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return "—";
+        try {
+          return d.toLocaleString("ru-RU", {
+            timeZone: "Europe/Moscow",
+            day: "2-digit",
+            month: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit"
+          }) + " МСК";
+        } catch (e) {
+          return d.toISOString().replace("T", " ").slice(0, 16) + " UTC";
+        }
+      }
+
+      function ageText(iso) {
+        if (!iso) return "";
+        const t = new Date(iso).getTime();
+        if (isNaN(t)) return "";
+        const minutes = Math.max(0, Math.round((Date.now() - t) / 60000));
+        if (minutes < 1) return "только что";
+        if (minutes < 60) return minutes + " мин назад";
+        const hours = Math.round(minutes / 60);
+        if (hours < 48) return hours + " ч назад";
+        return Math.round(hours / 48) + " дн назад";
+      }
+
+      function ageMinutes(iso) {
+        if (!iso) return null;
+        const t = new Date(iso).getTime();
+        if (isNaN(t)) return null;
+        return Math.max(0, (Date.now() - t) / 60000);
+      }
+
+      function fmtNum(value) {
+        const n = Number(value);
+        if (!Number.isFinite(n)) return "—";
+        return Math.round(n).toLocaleString("ru-RU");
+      }
+
+      async function getJson(url, timeoutMs) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs || 15000);
+        try {
+          const sep = url.includes("?") ? "&" : "?";
+          const response = await fetch(url + sep + "t=" + Date.now(), {
+            method: "GET",
+            cache: "no-store",
+            signal: controller.signal
+          });
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return await response.json();
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function setOverall(kind, text) {
+        const pill = $("overall");
+        pill.className = "pill " + kind;
+        pill.textContent = text;
+      }
+
+      function setStat(cardId, kind, value, note) {
+        const card = $(cardId);
+        card.className = "card stat" + (kind ? " " + kind : "");
+        const idMap = {
+          statApi: ["apiValue", "apiNote"],
+          statFeeds: ["feedsValue", "feedsNote"],
+          statSources: ["sourcesValue", "sourcesNote"],
+          statHistory: ["historyValue", "historyNote"]
+        };
+        const ids = idMap[cardId];
+        $(ids[0]).textContent = value;
+        $(ids[1]).textContent = note;
+      }
+
+      function renderApi() {
+        if (errors.api && !data.api) {
+          setStat("statApi", "bad", "Недоступен", errors.api);
+          return;
+        }
+        if (errors.api && data.api) {
+          setStat("statApi", "warn", "Устарел", errors.api);
+          return;
+        }
+        const service = data.api && data.api.service ? data.api.service : "bunker-cats";
+        const latency = apiLatencyMs === null ? "" : " · " + Math.round(apiLatencyMs) + " мс";
+        setStat("statApi", "ok", "Онлайн", service + latency);
+      }
+
+      function renderManifest() {
+        const body = $("manifestBody");
+        const meta = $("manifestMeta");
+        clear(body);
+        if (errors.manifest && !data.manifest) {
+          meta.textContent = "ошибка загрузки";
+          body.appendChild(el("div", "error-box", "Не удалось загрузить манифест: " + errors.manifest));
+          setStat("statFeeds", "bad", "—", "манифест недоступен");
+          return;
+        }
+        if (!data.manifest) return;
+        const manifest = data.manifest;
+        const feeds = manifest.feeds && typeof manifest.feeds === "object" ? manifest.feeds : {};
+        const total = Number.isFinite(Number(manifest.total)) ? Number(manifest.total) : 0;
+        const staleMin = ageMinutes(manifest.generated_at);
+        const stale = staleMin !== null && staleMin > 180;
+        meta.textContent = "обновлено " + formatMsk(manifest.generated_at) + " · " + ageText(manifest.generated_at) + (errors.manifest ? " · последние данные" : "");
+        setStat(
+          "statFeeds",
+          stale || errors.manifest ? "warn" : "ok",
+          fmtNum(total),
+          "записей в " + Object.keys(feeds).length + " фидах" + (stale ? " · данные старше 3 ч" : "")
+        );
+        const grid = el("div", "feed-grid");
+        Object.keys(feeds).forEach((key) => {
+          const feed = feeds[key] || {};
+          const item = el("div", "feed");
+          item.appendChild(el("span", "", FEED_LABELS[key] || key));
+          item.appendChild(el("b", "", fmtNum(feed.count)));
+          grid.appendChild(item);
+        });
+        if (!grid.children.length) {
+          body.appendChild(el("p", "note", "В манифесте пока нет фидов."));
+        } else {
+          body.appendChild(grid);
+        }
+        if (errors.manifest) {
+          body.appendChild(el("p", "note", "Обновление не удалось (" + errors.manifest + "), показаны последние полученные данные."));
+        }
+      }
+
+      function renderSources() {
+        const body = $("sourcesBody");
+        const meta = $("sourceMeta");
+        clear(body);
+        if (errors.sources && !data.sources) {
+          meta.textContent = "ошибка загрузки";
+          body.appendChild(el("div", "error-box", "Не удалось загрузить отчёт источников: " + errors.sources));
+          setStat("statSources", "bad", "—", "отчёт недоступен");
+          return;
+        }
+        if (!data.sources) return;
+        const report = data.sources;
+        const s = report.summary || {};
+        const total = Number(s.total) || 0;
+        const ok = Number(s.ok) || 0;
+        const empty = Number(s.empty) || 0;
+        const error = Number(s.error) || 0;
+        const denom = Math.max(1, total);
+        const pct = (n) => Math.max(0, Math.min(100, n / denom * 100));
+        meta.textContent = "обновлено " + formatMsk(report.generated_at) + " · " + ageText(report.generated_at) + (errors.sources ? " · последние данные" : "");
+        const errorShare = error / denom;
+        setStat(
+          "statSources",
+          errorShare > 0.6 ? "warn" : "ok",
+          fmtNum(ok) + " / " + fmtNum(total),
+          "успешных источников · ошибок " + fmtNum(error)
+        );
+
+        const bar = el("div", "bar");
+        bar.setAttribute("role", "img");
+        bar.setAttribute("aria-label", "Успешно " + ok + ", пусто " + empty + ", ошибки " + error);
+        [["ok", ok], ["empty", empty], ["error", error]].forEach(([kind, count]) => {
+          if (!count) return;
+          const part = el("i", kind);
+          part.style.width = pct(count).toFixed(2) + "%";
+          bar.appendChild(part);
+        });
+        body.appendChild(bar);
+
+        const stats = el("div", "source-stats");
+        [["total", "Всего", total], ["ok", "OK", ok], ["empty", "Пусто", empty], ["error", "Ошибки", error]].forEach(([kind, label, count]) => {
+          const box = el("div", "mini " + kind);
+          box.appendChild(el("div", "mk", label));
+          box.appendChild(el("div", "mv", fmtNum(count)));
+          stats.appendChild(box);
+        });
+        body.appendChild(stats);
+
+        if (s.repeated_errors || s.repeated_empty) {
+          body.appendChild(el("p", "note", "Повторяются подряд: ошибки — " + fmtNum(s.repeated_errors || 0) + ", пустые — " + fmtNum(s.repeated_empty || 0) + ". Это наблюдательная статистика, она не отключает источники."));
+        }
+
+        const sources = Array.isArray(report.sources) ? report.sources : [];
+        const bad = sources
+          .filter((item) => item && item.status === "error")
+          .sort((a, b) => {
+            const ca = Number(a.consecutive_error_runs) || 0;
+            const cb = Number(b.consecutive_error_runs) || 0;
+            if (cb !== ca) return cb - ca;
+            return (Number(b.elapsed_seconds) || 0) - (Number(a.elapsed_seconds) || 0);
+          })
+          .slice(0, 8);
+        if (bad.length) {
+          body.appendChild(el("div", "problem-title", "Проблемные источники · топ-8"));
+          const list = el("div", "problems");
+          bad.forEach((item) => {
+            const row = el("div", "problem");
+            const host = el("code", "", String(item.host || item.source_id || "unknown"));
+            row.appendChild(host);
+            const streak = Number(item.consecutive_error_runs) || 0;
+            const parts = [];
+            if (item.error_type) parts.push(String(item.error_type));
+            if (streak > 1) parts.push(streak + " запусков подряд");
+            if (Number.isFinite(Number(item.elapsed_seconds))) parts.push(Math.round(Number(item.elapsed_seconds)) + " с");
+            row.appendChild(el("span", "", parts.join(" · ") || "ошибка"));
+            list.appendChild(row);
+          });
+          body.appendChild(list);
+        }
+      }
+
+      function renderHistory() {
+        const body = $("historyBody");
+        const meta = $("historyMeta");
+        clear(body);
+        if (errors.history && !data.history) {
+          meta.textContent = "ошибка загрузки";
+          body.appendChild(el("div", "error-box", "Не удалось загрузить историю: " + errors.history));
+          setStat("statHistory", "bad", "—", "история недоступна");
+          return;
+        }
+        if (!data.history) return;
+        const entries = Array.isArray(data.history.entries) ? data.history.entries.slice() : [];
+        entries.sort((a, b) => new Date(a.generated_at).getTime() - new Date(b.generated_at).getTime());
+        const last = entries[entries.length - 1];
+        meta.textContent = entries.length + " запусков · последний " + formatMsk(last && last.generated_at) + (errors.history ? " · последние данные" : "");
+        const lastAge = last ? ageMinutes(last.generated_at) : null;
+        const stale = lastAge !== null && lastAge > 180;
+        setStat(
+          "statHistory",
+          stale || errors.history ? "warn" : "ok",
+          fmtNum(entries.length),
+          "запусков в истории" + (last ? " · " + ageText(last.generated_at) : "")
+        );
+
+        const totalOf = (entry) => {
+          const counts = entry && entry.counts && typeof entry.counts === "object" ? entry.counts : {};
+          return Object.keys(counts).reduce((sum, key) => sum + (Number(counts[key]) || 0), 0);
+        };
+        const tail = entries.slice(-12);
+        if (tail.length) {
+          const values = tail.map(totalOf);
+          const max = Math.max(1, ...values);
+          const chart = el("div", "chart");
+          chart.setAttribute("role", "img");
+          chart.setAttribute("aria-label", "График суммарного количества записей по последним " + tail.length + " запускам");
+          tail.forEach((entry, index) => {
+            const value = values[index];
+            const col = el("div", "col");
+            col.title = formatMsk(entry.generated_at) + ": " + fmtNum(value);
+            const fill = el("div", "bar-fill");
+            fill.style.height = Math.max(5, Math.round(value / max * 76)) + "px";
+            col.appendChild(fill);
+            const label = el("div", "bar-label", index === tail.length - 1 || index % 3 === 0 ? formatMsk(entry.generated_at).split(" ")[0] : "");
+            col.appendChild(label);
+            chart.appendChild(col);
+          });
+          body.appendChild(chart);
+        }
+
+        const list = el("div", "history");
+        entries.slice(-6).reverse().forEach((entry) => {
+          const counts = entry.counts && typeof entry.counts === "object" ? entry.counts : {};
+          const row = el("div", "hist-row");
+          row.appendChild(el("span", "when", formatMsk(entry.generated_at)));
+          const summary = [
+            "всего " + fmtNum(totalOf(entry)),
+            "золото " + fmtNum(counts.gold || 0),
+            "микс " + fmtNum(counts.mix || 0),
+            "discord " + fmtNum(counts.discord || 0),
+            "tg " + fmtNum(counts.tg || 0)
+          ].join(" · ");
+          row.appendChild(el("span", "nums", summary));
+          list.appendChild(row);
+        });
+        if (!list.children.length) {
+          body.appendChild(el("p", "note", "История пока пуста."));
+        } else {
+          body.appendChild(list);
+        }
+      }
+
+      function updateOverall() {
+        if (errors.api) {
+          setOverall("bad", "API недоступен");
+          return;
+        }
+        if (!data.api) {
+          setOverall("warn", "Проверка…");
+          return;
+        }
+        const manifestStale = data.manifest && ageMinutes(data.manifest.generated_at) > 180;
+        const historyStale = data.history && Array.isArray(data.history.entries) && data.history.entries.length
+          && ageMinutes(data.history.entries[data.history.entries.length - 1].generated_at) > 180;
+        if (errors.manifest || errors.sources || errors.history) {
+          setOverall("warn", "Часть данных недоступна");
+        } else if (manifestStale || historyStale) {
+          setOverall("warn", "Данные устарели");
+        } else if (data.sources && data.sources.summary && Number(data.sources.summary.total) > 0
+          && (Number(data.sources.summary.error) / Number(data.sources.summary.total)) > 0.6) {
+          setOverall("warn", "Много ошибок источников");
+        } else {
+          setOverall("ok", "Система в норме");
+        }
+      }
+
+      function renderAll() {
+        renderApi();
+        renderManifest();
+        renderSources();
+        renderHistory();
+        updateOverall();
+      }
+
+      async function loadAll() {
+        if (loading) return;
+        loading = true;
+        const button = $("refreshBtn");
+        button.disabled = true;
+        button.textContent = "Обновление…";
+
+        const tasks = {
+          api: (async () => {
+            const started = performance.now();
+            const health = await getJson(API_HEALTH, 10000);
+            if (!health || health.status !== "ok") throw new Error("API вернул ошибку");
+            apiLatencyMs = performance.now() - started;
+            // Проверяем и таблицу рекордов: health и БД должны отвечать вместе.
+            const board = await getJson(API_BOARD, 10000);
+            if (!board || !Array.isArray(board.entries)) throw new Error("лидерборд недоступен");
+            return health;
+          })(),
+          manifest: getJson(MANIFEST_URL, 15000),
+          sources: getJson(SOURCES_URL, 20000),
+          history: getJson(HISTORY_URL, 15000)
+        };
+        const keys = Object.keys(tasks);
+        const settled = await Promise.allSettled(keys.map((key) => tasks[key]));
+        settled.forEach((result, index) => {
+          const key = keys[index];
+          if (result.status === "fulfilled") {
+            data[key] = result.value;
+            errors[key] = null;
+          } else {
+            const reason = result.reason;
+            errors[key] = reason && reason.name === "AbortError"
+              ? "превышено время ожидания"
+              : (reason && reason.message ? reason.message : "сетевая ошибка");
+          }
+        });
+        lastLoadedAt = new Date();
+        renderAll();
+        loading = false;
+        button.disabled = false;
+        button.textContent = "↻ Обновить";
+      }
+
+      $("refreshBtn").addEventListener("click", loadAll);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && lastLoadedAt && Date.now() - lastLoadedAt.getTime() > REFRESH_MS) loadAll();
+      });
+      loadAll();
+      setInterval(() => {
+        if (!document.hidden) loadAll();
+      }, REFRESH_MS);
+    })();
+  </script>
+</body>
+</html>
