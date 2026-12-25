@@ -983,5 +983,38 @@ def scrape_all_sources() -> list[str]:
         except Exception as e:
             logging.warning(f"Failed to read verified_ru_nodes.txt: {e}")
 
+    # Load the optional TitanVPN community dump. This file is intentionally separate
+    # from user_contrib.txt so the original user pool remains untouched.
+    titanvpn_path = Path(__file__).resolve().parent / "titanvpn.txt"
+    if titanvpn_path.exists():
+        try:
+            titan_seen = set()
+            titan_configs = []
+            with open(titanvpn_path, "r", encoding="utf-8", errors="ignore") as f:
+                for raw_line in f:
+                    line = raw_line.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    lowered = line.lower()
+                    # Bunker does not use Shadowsocks; reject it before parsing/checking.
+                    if lowered.startswith(("ss://", "shadowsocks://")):
+                        continue
+                    if not lowered.startswith((
+                        "vless://", "vmess://", "trojan://", "hysteria2://",
+                        "hy2://", "hysteria://", "tuic://", "anytls://",
+                        "http://", "https://", "socks://", "incy://",
+                    )):
+                        continue
+                    if line not in titan_seen:
+                        titan_seen.add(line)
+                        titan_configs.append(line)
+            all_configs.extend(titan_configs)
+            logging.info(
+                "Loaded %s unique non-Shadowsocks configs from titanvpn.txt",
+                len(titan_configs),
+            )
+        except Exception as e:
+            logging.warning("Failed to read titanvpn.txt: %s", _fetch_error_label(e))
+
     logging.info(f"Scraped total {len(all_configs)} raw configs.")
     return all_configs
