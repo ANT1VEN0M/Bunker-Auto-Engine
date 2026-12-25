@@ -332,6 +332,108 @@
     }
     .player-stats.hidden { display: none; }
 
+    .mode-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      max-width: 330px;
+    }
+    .mode-btn {
+      flex: 1 1 auto;
+      min-width: 92px;
+      background: #18181b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .mode-btn:active { transform: scale(0.97); }
+    .mode-btn.active {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--accent);
+      color: #fca5a5;
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25);
+    }
+    .mode-btn.hidden { display: none; }
+    .mode-info {
+      width: 100%;
+      max-width: 330px;
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.45;
+      min-height: 15px;
+    }
+    .btn-compact {
+      padding: 8px 13px;
+      font-size: 11.5px;
+      max-width: 280px;
+    }
+    .ach-panel {
+      width: 100%;
+      max-width: 330px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      text-align: left;
+      font-size: 11px;
+      color: #d4d4d8;
+    }
+    .ach-panel summary {
+      cursor: pointer;
+      font-weight: 700;
+      list-style: none;
+    }
+    .ach-panel summary::-webkit-details-marker { display: none; }
+    .ach-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .ach-chip {
+      font-size: 10px;
+      line-height: 1.35;
+      color: #71717a;
+      padding: 3px 5px;
+      border-radius: 6px;
+    }
+    .ach-chip.unlocked {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .over-ach {
+      font-size: 11px;
+      color: #fca5a5;
+      line-height: 1.45;
+      max-width: 330px;
+    }
+    .over-ach.hidden { display: none; }
+    .ach-toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 120;
+      max-width: min(90vw, 360px);
+      background: #18181b;
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fca5a5;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+    .ach-toast.hidden { display: none; }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -410,6 +512,7 @@
         padding: 10px 8px;
         font-size: 11.5px;
       }
+      .mode-btn { font-size: 10.5px; padding: 8px 6px; min-width: 86px; }
       .hint { font-size: 10.5px; }
       .footer { font-size: 10.5px; }
     }
@@ -467,6 +570,17 @@
             <input id="playerName" type="text" maxlength="16" placeholder="Бункерный кот" autocomplete="off" spellcheck="false">
           </div>
           <div class="player-stats hidden" id="playerStats"></div>
+          <div class="mode-row" role="group" aria-label="Режим игры">
+            <button class="mode-btn" id="dailyBtn" type="button" aria-pressed="false">🎯 День</button>
+            <button class="mode-btn hidden" id="weekendBtn" type="button" aria-pressed="false">🏆 Уикенд</button>
+            <button class="mode-btn" id="hardcoreBtn" type="button" aria-pressed="false">💀 Хардкор</button>
+          </div>
+          <div class="mode-info" id="modeInfo">Обычная игра · общая таблица рекордов</div>
+          <button class="btn btn-ghost btn-compact" id="skinBtn" type="button">🎨 Скин: Чёрный</button>
+          <details class="ach-panel">
+            <summary id="achSummary">🏅 Достижения: 0/8</summary>
+            <div class="ach-list" id="achList"></div>
+          </details>
           <button class="btn btn-primary" id="startBtn" type="button">▶ Играть</button>
           <div class="legend" aria-hidden="true">
             <div class="legend-item"><span class="legend-dot good">V</span> Пакет +10</div>
@@ -481,8 +595,9 @@
             <div class="legend-item"><span class="legend-dot bad">✕</span> Блокировка −жизнь</div>
           </div>
           <p class="event-note">
-            ⚡ <b>Разгон ×2</b> · 🐌 <b>Замедление</b> · 🧱 <b>Фаервол</b> — сверху падает стена с проёмом, успей встать в него!
+            ⚡ <b>Разгон ×2</b> · 🐌 <b>Замедление</b> · 🧱 <b>Фаервол</b> с проёмом · 👾 каждая 3-я волна — <b>босс-атака DDoS/ТСПУ</b>!
           </p>
+          <div class="leaderboard event-board hidden" id="startEventBoard" aria-label="Таблица рекордов режима"></div>
           <div class="leaderboard global-board hidden" id="startGlobalBoard" aria-label="Общая таблица рекордов"></div>
           <div class="leaderboard hidden" id="startBoard" aria-label="Таблица рекордов устройства"></div>
         </div>
@@ -493,8 +608,10 @@
           <div class="overlay-emoji" aria-hidden="true">🐾</div>
           <h2 id="overTitle">Кот устал…</h2>
           <p id="overText">Но бункер держится!</p>
+          <p class="over-ach hidden" id="overAch"></p>
           <button class="btn btn-primary" id="retryBtn" type="button">↻ Ещё раз</button>
           <button class="btn btn-ghost" id="shareBtn" type="button">📤 Похвастаться в Telegram</button>
+          <div class="leaderboard event-board hidden" id="overEventBoard" aria-label="Таблица рекордов режима"></div>
           <div class="leaderboard global-board hidden" id="overGlobalBoard" aria-label="Общая таблица рекордов"></div>
           <div class="leaderboard hidden" id="overBoard" aria-label="Таблица рекордов устройства"></div>
         </div>
@@ -515,12 +632,13 @@
       <button class="btn btn-ghost" id="soundBtn" type="button">🔊 Звук: вкл</button>
       <button class="btn btn-ghost" id="themeBtn" type="button">🎄 НГ: выкл</button>
     </div>
-    <p class="hint">Управление: палец по экрану, мышь или стрелки ← →. Пробел — пауза. События: ⚡ разгон, 🐌 замедление и 🧱 стена-фаервол — успей встать в проём. 🎄 НГ-тема добавляет снег, гирлянду, колпак и мелодию. 🏆 Общая таблица для всех котят: имя, лучший счёт и волна сохраняются в API Bunker без IP и телеметрии. Без сети показываются локальные рекорды и статистика устройства.</p>
+    <p class="hint">Управление: палец по экрану, мышь или стрелки ← →. Пробел — пауза. События: ⚡ разгон, 🐌 замедление и 🧱 стена-фаервол — успей встать в проём; каждая 3-я волна — босс-атака DDoS/ТСПУ. Режимы: 🎯 челлендж дня с особым модификатором, 🏆 турнир выходного дня (сб–вс по МСК) и 💀 хардкор с одной жизнью. В профиле — 8 достижений и 4 скина кота. 🎄 НГ-тема добавляет снег, гирлянду, колпак и мелодию. 🏆 Общая таблица для всех котят: имя, лучший счёт и волна сохраняются в API Bunker без IP и телеметрии. Без сети показываются локальные рекорды и статистика устройства.</p>
 
     <div class="footer">
       🐈‍⬛ Бункерные коты • <a href="./">Bunker VPN</a> • <a href="https://t.me/BUNKER_KOTA" target="_blank" rel="noopener">@BUNKER_KOTA</a>
     </div>
   </div>
+  <div class="ach-toast hidden" id="achToast" role="status"></div>
 
   <script>
     (() => {
@@ -546,13 +664,24 @@
       const pauseBtn = document.getElementById("pauseBtn");
       const soundBtn = document.getElementById("soundBtn");
       const themeBtn = document.getElementById("themeBtn");
+      const dailyBtn = document.getElementById("dailyBtn");
+      const weekendBtn = document.getElementById("weekendBtn");
+      const hardcoreBtn = document.getElementById("hardcoreBtn");
+      const modeInfo = document.getElementById("modeInfo");
+      const skinBtn = document.getElementById("skinBtn");
+      const achSummary = document.getElementById("achSummary");
+      const achList = document.getElementById("achList");
+      const achToast = document.getElementById("achToast");
 
       const overTitle = document.getElementById("overTitle");
       const overText = document.getElementById("overText");
+      const overAch = document.getElementById("overAch");
       const startBoard = document.getElementById("startBoard");
       const overBoard = document.getElementById("overBoard");
       const startGlobalBoard = document.getElementById("startGlobalBoard");
       const overGlobalBoard = document.getElementById("overGlobalBoard");
+      const startEventBoard = document.getElementById("startEventBoard");
+      const overEventBoard = document.getElementById("overEventBoard");
       const playerNameInput = document.getElementById("playerName");
       const playerStats = document.getElementById("playerStats");
 
@@ -562,6 +691,8 @@
       const STORAGE_BOARD = "bunker_cats_board_v1";
       const STORAGE_NAME = "bunker_cats_name_v1";
       const STORAGE_STATS = "bunker_cats_stats_v1";
+      const STORAGE_SKIN = "bunker_cats_skin_v1";
+      const STORAGE_ACH = "bunker_cats_ach_v1";
       const GLOBAL_API = "https://titandarkness.xyz/api/cats";
       const GLOBAL_LIMIT = 10;
       const GLOBAL_TIMEOUT_MS = 6000;
@@ -587,6 +718,70 @@
       try {
         themeOn = localStorage.getItem(STORAGE_THEME) === "on";
       } catch (e) { themeOn = false; }
+
+      const MODE_META = {
+        normal: { short: "Обычная", title: "🏆 Общая таблица · все котята", info: "Обычная игра · общая таблица рекордов" },
+        daily: { short: "Челлендж дня", title: "🎯 Челлендж дня · сегодня", info: "" },
+        weekend: { short: "Турнир выходного дня", title: "🏆 Турнир выходного дня", info: "🏆 Турнир выходного дня: больше блокировок и выше темп. Таблица живёт до конца воскресенья." },
+        hardcore: { short: "Хардкор", title: "💀 Хардкор · отдельная таблица", info: "💀 Хардкор: 1 жизнь, больше блокировок и быстрее темп. Отдельная таблица." }
+      };
+
+      const DAILY_MODIFIERS = [
+        { id: "storm", name: "Шторм блокировок", desc: "блокировок ещё больше" },
+        { id: "turbo", name: "Турбо-сеть", desc: "всё летит на 20% быстрее" },
+        { id: "swarm", name: "Плотный трафик", desc: "предметы появляются чаще" },
+        { id: "fragile", name: "Тонкий канал", desc: "всего 2 жизни" }
+      ];
+
+      function mskNowParts() {
+        const d = new Date(Date.now() + 3 * 3600 * 1000);
+        return { date: d.toISOString().slice(0, 10), weekday: d.getUTCDay() };
+      }
+
+      function isWeekendMsk() {
+        const wd = mskNowParts().weekday;
+        return wd === 0 || wd === 6;
+      }
+
+      function dailyModifier() {
+        const date = mskNowParts().date;
+        let h = 0;
+        for (let i = 0; i < date.length; i++) h = (h * 31 + date.charCodeAt(i)) | 0;
+        return DAILY_MODIFIERS[Math.abs(h) % DAILY_MODIFIERS.length];
+      }
+
+      const CAT_SKINS = [
+        { id: "black", name: "Чёрный", fur: "#1a1a1e", head: "#202024", tail: "#1c1c20", stroke: "rgba(239, 68, 68, 0.35)", ear: "#ef4444", collar: "#ef4444", bell: "#fbbf24", eye: "#fbbf24", nose: "#f87171", inner: "#111113" },
+        { id: "crimson", name: "Алый", fur: "#7f1d1d", head: "#991b1b", tail: "#7f1d1d", stroke: "rgba(248, 113, 113, 0.55)", ear: "#fafafa", collar: "#fafafa", bell: "#fbbf24", eye: "#fbbf24", nose: "#fecaca", inner: "#450a0a" },
+        { id: "steel", name: "Сталь", fur: "#27272a", head: "#3f3f46", tail: "#27272a", stroke: "rgba(250, 250, 250, 0.35)", ear: "#ef4444", collar: "#ef4444", bell: "#fafafa", eye: "#fafafa", nose: "#f87171", inner: "#18181b" },
+        { id: "gold", name: "Золото", fur: "#78350f", head: "#92400e", tail: "#78350f", stroke: "rgba(251, 191, 36, 0.6)", ear: "#fbbf24", collar: "#fbbf24", bell: "#fafafa", eye: "#fafafa", nose: "#fde68a", inner: "#451a03" }
+      ];
+      let skinIdx = 0;
+      try {
+        const rawSkin = parseInt(localStorage.getItem(STORAGE_SKIN) || "0", 10);
+        skinIdx = Number.isFinite(rawSkin) ? ((rawSkin % CAT_SKINS.length) + CAT_SKINS.length) % CAT_SKINS.length : 0;
+      } catch (e) { skinIdx = 0; }
+
+      const ACHIEVEMENTS = [
+        { id: "first", icon: "🐾", name: "Первая охота", desc: "сыграть первую партию", check: () => true },
+        { id: "score100", icon: "💯", name: "Сотка", desc: "набрать 100 очков", check: () => game.score >= 100 },
+        { id: "score250", icon: "🔥", name: "Разогрев", desc: "набрать 250 очков", check: () => game.score >= 250 },
+        { id: "wave5", icon: "🌊", name: "Пятая волна", desc: "дойти до 5-й волны", check: () => game.wave >= 5 },
+        { id: "combo9", icon: "⚡", name: "Серия x4", desc: "собрать серию из 9 пакетов", check: () => game.bestCombo >= 9 },
+        { id: "clean3", icon: "🛡", name: "Без царапин", desc: "дожить до 3-й волны без урона", check: () => game.damaged === 0 && game.wave >= 3 },
+        { id: "caught50", icon: "📦", name: "Кладовщик", desc: "поймать 50 предметов", check: () => game.caught >= 50 },
+        { id: "hardcore100", icon: "💀", name: "Хардкорщик", desc: "набрать 100 очков в хардкоре", check: () => game.mode === "hardcore" && game.score >= 100 }
+      ];
+      let unlockedAch = [];
+      try {
+        const rawAch = JSON.parse(localStorage.getItem(STORAGE_ACH) || "[]");
+        if (Array.isArray(rawAch)) unlockedAch = rawAch.filter((id) => ACHIEVEMENTS.some((a) => a.id === id));
+      } catch (e) { unlockedAch = []; }
+
+      let activeMode = "normal";
+      let weekendActive = isWeekendMsk();
+      let achToastTimer = 0;
+      if (!weekendActive && weekendBtn) weekendBtn.classList.add("hidden");
 
       function cleanName(v) {
         return String(v || "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 16);
@@ -690,6 +885,9 @@
       let fetchSeq = 0;
       let globalBoard = [];
       let globalBoardState = "loading";
+      const eventBoards = { daily: [], weekend: [], hardcore: [] };
+      const eventBoardState = { daily: "idle", weekend: "idle", hardcore: "idle" };
+      const eventFetchSeq = { daily: 0, weekend: 0, hardcore: 0 };
 
       function sanitizeGlobalEntries(raw) {
         if (!Array.isArray(raw)) return [];
@@ -760,6 +958,48 @@
         renderGlobalBoard(overGlobalBoard, GLOBAL_LIMIT);
       }
 
+      function renderEventBoard(el, mode, maxRows) {
+        if (!el) return;
+        el.textContent = "";
+        if (!mode || mode === "normal" || activeMode !== mode) {
+          el.classList.add("hidden");
+          return;
+        }
+        el.classList.remove("hidden");
+        const title = document.createElement("div");
+        title.className = "leaderboard-title";
+        title.textContent = MODE_META[mode].title;
+        el.appendChild(title);
+        const entries = eventBoards[mode] || [];
+        const st = eventBoardState[mode];
+        if (!entries.length) {
+          const status = document.createElement("div");
+          status.className = "board-status";
+          status.textContent = st === "loading" || st === "idle" ? "Загружаю результаты…"
+            : st === "error" ? "Таблица режима временно недоступна" : "Пока нет рекордов — стань первым!";
+          el.appendChild(status);
+          return;
+        }
+        const myName = cleanName(playerNameInput ? playerNameInput.value : playerName).toLowerCase();
+        entries.slice(0, maxRows).forEach((entry, i) => {
+          const row = document.createElement("div");
+          row.className = "board-row" + (myName && entry.name.toLowerCase() === myName ? " current" : "");
+          const left = document.createElement("span");
+          const medal = ["🥇", "🥈", "🥉"][i] || `${i + 1}.`;
+          left.textContent = `${medal} ${entry.name} — ${entry.score}`;
+          const right = document.createElement("span");
+          right.textContent = `волна ${entry.wave}`;
+          row.appendChild(left);
+          row.appendChild(right);
+          el.appendChild(row);
+        });
+      }
+
+      function renderEventBoards() {
+        renderEventBoard(startEventBoard, activeMode, 5);
+        renderEventBoard(overEventBoard, activeMode, GLOBAL_LIMIT);
+      }
+
       function renderBoard(el, current) {
         if (!el) return;
         el.textContent = "";
@@ -789,6 +1029,7 @@
       }
 
       function renderBoards() {
+        renderEventBoards();
         renderBoard(startBoard, localCurrentTs);
         renderBoard(overBoard, localCurrentTs);
         renderGlobalBoards();
@@ -821,9 +1062,42 @@
         renderBoards();
       }
 
-      async function submitGlobalScore(name, score, wave, caught) {
+      async function loadEventBoard(mode) {
+        if (!mode || mode === "normal" || typeof fetch !== "function") return;
+        if (mode === "weekend" && !weekendActive) return;
+        const seq = ++eventFetchSeq[mode];
+        if (!eventBoards[mode].length) eventBoardState[mode] = "loading";
+        renderBoards();
+        try {
+          const res = await fetchWithTimeout(`${GLOBAL_API}/leaderboard?limit=${GLOBAL_LIMIT}&mode=${mode}`, {
+            method: "GET",
+            headers: { Accept: "application/json" },
+            cache: "no-store"
+          });
+          if (!res || !res.ok) throw new Error("http");
+          const data = await res.json();
+          if (seq !== eventFetchSeq[mode]) return;
+          if (mode === "weekend" && data && data.active === false) {
+            weekendActive = false;
+            if (weekendBtn) weekendBtn.classList.add("hidden");
+            if (activeMode === "weekend") activeMode = "normal";
+            updateModeUI();
+            renderBoards();
+            return;
+          }
+          eventBoards[mode] = sanitizeGlobalEntries(data && data.entries);
+          eventBoardState[mode] = "ready";
+        } catch (e) {
+          if (seq !== eventFetchSeq[mode]) return;
+          eventBoardState[mode] = "error";
+        }
+        renderBoards();
+      }
+
+      async function submitGlobalScore(name, score, wave, caught, mode) {
+        mode = mode || "normal";
         if (typeof fetch !== "function" || !(score > 0)) return;
-        const seq = ++fetchSeq;
+        const seq = mode === "normal" ? ++fetchSeq : ++eventFetchSeq[mode];
         try {
           const res = await fetchWithTimeout(`${GLOBAL_API}/score`, {
             method: "POST",
@@ -832,28 +1106,115 @@
               name: cleanName(name) || "Кот",
               score: Math.max(1, Math.min(999999, Math.floor(Number(score) || 0))),
               wave: Math.max(1, Math.min(999, Math.floor(Number(wave) || 1))),
-              caught: Math.max(0, Math.min(99999, Math.floor(Number(caught) || 0)))
+              caught: Math.max(0, Math.min(99999, Math.floor(Number(caught) || 0))),
+              mode
             })
           });
           if (!res || !res.ok) throw new Error("http");
           const data = await res.json();
-          if (seq !== fetchSeq) return;
-          const entries = sanitizeGlobalEntries(data && data.entries);
-          if (entries.length) {
-            globalBoard = entries;
-            globalBoardState = "ready";
-            renderGlobalBoards();
+          if (mode === "normal") {
+            if (seq !== fetchSeq) return;
+            const entries = sanitizeGlobalEntries(data && data.entries);
+            if (entries.length) {
+              globalBoard = entries;
+              globalBoardState = "ready";
+              renderGlobalBoards();
+            } else {
+              await loadGlobalBoard();
+            }
           } else {
-            await loadGlobalBoard();
+            if (seq !== eventFetchSeq[mode]) return;
+            const entries = sanitizeGlobalEntries(data && data.entries);
+            eventBoards[mode] = entries;
+            eventBoardState[mode] = "ready";
+            renderBoards();
           }
         } catch (e) {
-          if (seq !== fetchSeq) return;
-          if (!globalBoard.length) {
-            globalBoardState = "error";
+          if (mode === "normal") {
+            if (seq !== fetchSeq) return;
+            if (!globalBoard.length) {
+              globalBoardState = "error";
+              renderBoards();
+            }
+          } else {
+            if (seq !== eventFetchSeq[mode]) return;
+            if (!eventBoards[mode].length) eventBoardState[mode] = "error";
             renderBoards();
           }
         }
       }
+
+      function renderAchievements() {
+        if (achSummary) achSummary.textContent = `🏅 Достижения: ${unlockedAch.length}/${ACHIEVEMENTS.length}`;
+        if (!achList) return;
+        achList.textContent = "";
+        for (const a of ACHIEVEMENTS) {
+          const chip = document.createElement("div");
+          const unlocked = unlockedAch.includes(a.id);
+          chip.className = "ach-chip" + (unlocked ? " unlocked" : "");
+          chip.textContent = `${a.icon} ${a.name} — ${a.desc}`;
+          achList.appendChild(chip);
+        }
+      }
+
+      function checkAchievements() {
+        const newly = [];
+        for (const a of ACHIEVEMENTS) {
+          if (!unlockedAch.includes(a.id) && a.check()) {
+            unlockedAch.push(a.id);
+            newly.push(a);
+          }
+        }
+        if (newly.length) {
+          try { localStorage.setItem(STORAGE_ACH, JSON.stringify(unlockedAch)); } catch (e) {}
+          renderAchievements();
+        }
+        return newly;
+      }
+
+      function updateSkinLabel() {
+        if (skinBtn) skinBtn.textContent = "🎨 Скин: " + CAT_SKINS[skinIdx].name;
+      }
+
+      function updateModeUI() {
+        const modes = [["daily", dailyBtn], ["weekend", weekendBtn], ["hardcore", hardcoreBtn]];
+        for (const [mode, btn] of modes) {
+          if (!btn) continue;
+          const on = activeMode === mode;
+          btn.classList.toggle("active", on);
+          btn.setAttribute("aria-pressed", on ? "true" : "false");
+        }
+        if (!modeInfo) return;
+        if (activeMode === "daily") {
+          const mod = dailyModifier();
+          const info = `🎯 Челлендж дня: ${mod.name} — ${mod.desc}. Таблица дня обновляется каждый день.`;
+          MODE_META.daily.info = info;
+          modeInfo.textContent = info;
+        } else {
+          modeInfo.textContent = MODE_META[activeMode].info;
+        }
+        if (weekendBtn) weekendBtn.classList.toggle("hidden", !weekendActive);
+      }
+
+      function setMode(mode) {
+        if (mode === "weekend" && !weekendActive) return;
+        activeMode = activeMode === mode ? "normal" : mode;
+        updateModeUI();
+        if (activeMode !== "normal") loadEventBoard(activeMode);
+        renderBoards();
+      }
+
+      if (dailyBtn) dailyBtn.addEventListener("click", () => setMode("daily"));
+      if (weekendBtn) weekendBtn.addEventListener("click", () => setMode("weekend"));
+      if (hardcoreBtn) hardcoreBtn.addEventListener("click", () => setMode("hardcore"));
+      if (skinBtn) skinBtn.addEventListener("click", () => {
+        skinIdx = (skinIdx + 1) % CAT_SKINS.length;
+        try { localStorage.setItem(STORAGE_SKIN, String(skinIdx)); } catch (e) {}
+        updateSkinLabel();
+      });
+      updateSkinLabel();
+      updateModeUI();
+      renderAchievements();
       renderBoards();
       renderPlayerStats();
       loadGlobalBoard();
@@ -983,6 +1344,11 @@
         spawnTimer: 0,
         spawnInterval: 0.85,
         speedMul: 1,
+        mode: "normal",
+        modifier: null,
+        maxLives: MAX_LIVES,
+        bossTime: 0,
+        bossName: "",
         combo: 0,
         bestCombo: 0,
         shieldTime: 0,
@@ -1020,7 +1386,27 @@
 
       function itemWeight(name, t) {
         if (name !== "bad") return t.weight;
-        return Math.min(85, t.weight + (game.wave - 1) * 6);
+        let w = t.weight + (game.wave - 1) * 6;
+        if (game.modifier && game.modifier.id === "storm") w += 15;
+        if (game.mode === "hardcore") w += 20;
+        if (game.mode === "weekend") w += 10;
+        if (game.bossTime > 0) w += 18;
+        return Math.min(95, w);
+      }
+
+      function currentSpawnInterval() {
+        let v = Math.max(0.36, 0.85 - (game.wave - 1) * 0.07);
+        if (game.modifier && game.modifier.id === "swarm") v *= 0.8;
+        if (game.mode === "hardcore") v *= 0.85;
+        return Math.max(0.28, v);
+      }
+
+      function currentSpeedMul() {
+        let v = Math.min(2.3, 1 + (game.wave - 1) * 0.12);
+        if (game.modifier && game.modifier.id === "turbo") v *= 1.2;
+        if (game.mode === "hardcore") v *= 1.1;
+        if (game.mode === "weekend") v *= 1.1;
+        return Math.min(2.6, v);
       }
 
       function pickType() {
@@ -1035,13 +1421,18 @@
       }
 
       function resetGame() {
+        game.mode = activeMode;
+        game.modifier = activeMode === "daily" ? dailyModifier() : null;
         game.score = 0;
-        game.lives = START_LIVES;
+        game.maxLives = activeMode === "hardcore" ? 1 : MAX_LIVES;
+        game.lives = activeMode === "hardcore" ? 1 : (game.modifier && game.modifier.id === "fragile" ? 2 : START_LIVES);
         game.wave = 1;
         game.elapsed = 0;
         game.spawnTimer = 0.4;
-        game.spawnInterval = 0.85;
-        game.speedMul = 1;
+        game.spawnInterval = currentSpawnInterval();
+        game.speedMul = currentSpeedMul();
+        game.bossTime = 0;
+        game.bossName = "";
         game.combo = 0;
         game.bestCombo = 0;
         game.shieldTime = 0;
@@ -1079,6 +1470,11 @@
         savePlayerName();
         resetGame();
         state = "playing";
+        if (achToast) achToast.classList.add("hidden");
+        if (overAch) {
+          overAch.classList.add("hidden");
+          overAch.textContent = "";
+        }
         startOverlay.classList.add("hidden");
         overOverlay.classList.add("hidden");
         pauseOverlay.classList.add("hidden");
@@ -1096,14 +1492,29 @@
         }
         updateHud();
         updatePlayerStatsEntry(playerName, game.score, game.wave, game.caught);
+        const newly = checkAchievements();
         const currentTs = addBoardEntry(game.score, game.wave, playerName);
         const bestTs = currentTs >= 0 && board[currentTs] ? board[currentTs].ts : null;
         localCurrentTs = bestTs;
         renderBoards();
         renderPlayerStats();
-        submitGlobalScore(playerName, game.score, game.wave, game.caught);
+        submitGlobalScore(playerName, game.score, game.wave, game.caught, game.mode);
+        const modeTag = game.mode === "normal" ? "" : ` · ${MODE_META[game.mode].short}`;
         overTitle.textContent = isRecord ? "🏆 Новый рекорд!" : "Кот устал…";
-        overText.textContent = `${playerName} · очки: ${game.score} · волна ${game.wave} · поймано ${game.caught} · лучшая серия x${Math.max(1, game.bestCombo)}`;
+        overText.textContent = `${playerName} · очки: ${game.score} · волна ${game.wave} · поймано ${game.caught} · лучшая серия x${Math.max(1, game.bestCombo)}${modeTag}`;
+        if (newly.length && overAch) {
+          overAch.textContent = "🏅 Новое достижение: " + newly.map((a) => `${a.icon} ${a.name}`).join(" · ");
+          overAch.classList.remove("hidden");
+          if (achToast) {
+            achToast.textContent = "🏅 Достижение: " + newly.map((a) => `${a.icon} ${a.name}`).join(" · ");
+            achToast.classList.remove("hidden");
+            clearTimeout(achToastTimer);
+            achToastTimer = setTimeout(() => achToast.classList.add("hidden"), 4500);
+          }
+        } else if (overAch) {
+          overAch.classList.add("hidden");
+          overAch.textContent = "";
+        }
         overOverlay.classList.remove("hidden");
         beep(220, 0.2, "sawtooth", 0.04);
         beep(160, 0.28, "sawtooth", 0.03);
@@ -1233,7 +1644,7 @@
           return;
         }
         if (item.type === "fish") {
-          if (game.lives < MAX_LIVES) {
+          if (game.lives < game.maxLives) {
             game.lives += 1;
             addFloater(item.x, item.y, "+1 жизнь", "#fbcfe8");
           } else {
@@ -1416,7 +1827,8 @@
         renderGlobalBoards();
       });
       shareBtn.addEventListener("click", () => {
-        const text = `🐈‍⬛ Я набрал ${game.score} очков в «Бункерных котах»! Попробуй побить рекорд:`;
+        const modeShare = game.mode === "hardcore" ? " в хардкоре" : game.mode === "daily" ? " в челлендже дня" : game.mode === "weekend" ? " в турнире выходного дня" : "";
+        const text = `🐈‍⬛ Я набрал ${game.score} очков в «Бункерных котах»${modeShare}! Попробуй побить рекорд:`;
         const url = window.location.href;
         const tgShare = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
         try {
@@ -1536,6 +1948,7 @@
 
       function drawCat(t) {
         const c = game.cat;
+        const sk = CAT_SKINS[skinIdx] || CAT_SKINS[0];
         const x = c.x;
         const y = GROUND_Y - 6;
 
@@ -1587,7 +2000,7 @@
 
         // tail
         const tailWave = Math.sin(t * 6 + x * 0.03) * 6;
-        ctx.strokeStyle = "#1c1c20";
+        ctx.strokeStyle = sk.tail;
         ctx.lineWidth = 9;
         ctx.lineCap = "round";
         ctx.beginPath();
@@ -1596,34 +2009,34 @@
         ctx.stroke();
 
         // body
-        ctx.fillStyle = "#1a1a1e";
+        ctx.fillStyle = sk.fur;
         ctx.beginPath();
         ctx.ellipse(0, -18, 24, 22, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = "rgba(239, 68, 68, 0.35)";
+        ctx.strokeStyle = sk.stroke;
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        // red collar
-        ctx.fillStyle = "#ef4444";
+        // collar
+        ctx.fillStyle = sk.collar;
         roundRect(ctx, -18, -25, 36, 7, 3);
         ctx.fill();
         ctx.beginPath();
         ctx.arc(0, -18, 5, 0, Math.PI * 2);
-        ctx.fillStyle = "#fbbf24";
+        ctx.fillStyle = sk.bell;
         ctx.fill();
 
         // head
-        ctx.fillStyle = "#202024";
+        ctx.fillStyle = sk.head;
         ctx.beginPath();
         ctx.arc(0, -48, 20, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = "rgba(239, 68, 68, 0.35)";
+        ctx.strokeStyle = sk.stroke;
         ctx.lineWidth = 2;
         ctx.stroke();
 
         // ears
-        ctx.fillStyle = "#202024";
+        ctx.fillStyle = sk.head;
         ctx.beginPath();
         ctx.moveTo(-17, -60);
         ctx.lineTo(-21, -80);
@@ -1636,7 +2049,7 @@
         ctx.lineTo(4, -66);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = "#ef4444";
+        ctx.fillStyle = sk.ear;
         ctx.beginPath();
         ctx.moveTo(-15, -63);
         ctx.lineTo(-17, -73);
@@ -1673,7 +2086,7 @@
         // eyes
         const blinking = c.blink > 0;
         if (blinking) {
-          ctx.strokeStyle = "#fbbf24";
+          ctx.strokeStyle = sk.eye;
           ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.moveTo(-11, -49);
@@ -1682,14 +2095,14 @@
           ctx.lineTo(11, -49);
           ctx.stroke();
         } else {
-          ctx.fillStyle = "#fbbf24";
+          ctx.fillStyle = sk.eye;
           ctx.beginPath();
           ctx.ellipse(-8, -49, 4, 5, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.beginPath();
           ctx.ellipse(8, -49, 4, 5, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = "#111113";
+          ctx.fillStyle = sk.inner;
           ctx.beginPath();
           ctx.ellipse(-8, -49, 1.5, 4, 0, 0, Math.PI * 2);
           ctx.fill();
@@ -1699,7 +2112,7 @@
         }
 
         // nose + mouth
-        ctx.fillStyle = "#f87171";
+        ctx.fillStyle = sk.nose;
         ctx.beginPath();
         ctx.moveTo(0, -42);
         ctx.lineTo(-3, -39);
@@ -1714,7 +2127,7 @@
         ctx.stroke();
 
         // paws
-        ctx.fillStyle = "#1a1a1e";
+        ctx.fillStyle = sk.fur;
         ctx.beginPath();
         ctx.ellipse(-15, 0, 8, 5, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -1910,6 +2323,7 @@
         }
         // активные ивент-статусы
         const badges = [];
+        if (game.bossTime > 0) badges.push(["👾 " + (game.bossName || "DDoS") + " " + Math.ceil(game.bossTime), "#f87171"]);
         if (game.catSpeedTime > 0) badges.push(["🚀 " + Math.ceil(game.catSpeedTime), "#fafafa"]);
         if (game.magnetTime > 0) badges.push(["🧲 " + Math.ceil(game.magnetTime), "#f87171"]);
         if (game.scoreBoostTime > 0) badges.push(["⚡x2 " + Math.ceil(game.scoreBoostTime), "#fbbf24"]);
@@ -1955,13 +2369,22 @@
         const nextWave = 1 + Math.floor(game.elapsed / 20);
         if (nextWave !== game.wave) {
           game.wave = nextWave;
-          game.spawnInterval = Math.max(0.36, 0.85 - (game.wave - 1) * 0.07);
-          game.speedMul = Math.min(2.3, 1 + (game.wave - 1) * 0.12);
+          game.spawnInterval = currentSpawnInterval();
+          game.speedMul = currentSpeedMul();
           addFloater(VIEW_W / 2, 120, `ВОЛНА ${game.wave}`, "#f87171");
           beep(600, 0.1, "triangle", 0.03);
+          if (game.wave % 3 === 0) {
+            game.bossTime = 12;
+            game.bossName = game.wave % 6 === 0 ? "ТСПУ" : "DDoS";
+            game.spawnTimer = Math.min(game.spawnTimer, 0.3);
+            addFloater(VIEW_W / 2, 154, `👾 ${game.bossName}-АТАКА`, "#f87171");
+            beep(160, 0.22, "sawtooth", 0.04);
+            beep(120, 0.25, "sawtooth", 0.03);
+          }
           updateHud();
         }
 
+        if (game.bossTime > 0) game.bossTime = Math.max(0, game.bossTime - dt);
         if (game.shieldTime > 0) game.shieldTime = Math.max(0, game.shieldTime - dt);
         if (game.catSpeedTime > 0) game.catSpeedTime = Math.max(0, game.catSpeedTime - dt);
         if (game.magnetTime > 0) game.magnetTime = Math.max(0, game.magnetTime - dt);
@@ -1982,7 +2405,7 @@
         game.spawnTimer -= dt;
         if (game.spawnTimer <= 0) {
           spawnItem();
-          game.spawnTimer = game.spawnInterval * (0.75 + Math.random() * 0.5);
+          game.spawnTimer = game.spawnInterval * (game.bossTime > 0 ? 0.78 : 1) * (0.75 + Math.random() * 0.5);
         }
 
         // items
