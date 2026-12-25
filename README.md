@@ -19,7 +19,7 @@
 👉 **[https://ant1ven0m.github.io/Bunker-Auto-Engine/](https://ant1ven0m.github.io/Bunker-Auto-Engine/)**
 
 * 🍏 **iOS (iPhone/iPad):** автоматическое добавление в приложение **Karing** в 1 клик.
-* 💻 **Windows (ПК):** фирменный клиент **[BunkerVPN для Windows v1.0.21](https://github.com/ANT1VEN0M/BunkerVPN-Windows)** (Game Booster, Full-Cone UDP, Discord Voice & Brawl Stars Fix, TUN, Виджет сервисов ТСПУ, URL Test, Автосортировка по пингу, 1-Click Автообновление).
+* 💻 **Windows (ПК):** фирменный клиент **[BunkerVPN для Windows v1.0.25](https://github.com/ANT1VEN0M/BunkerVPN-Windows)** (TUN, Game Booster, Full-Cone UDP, Discord Voice, автосортировка по пингу, восстановление системного прокси и защита пользовательских настроек).
 * 🎮 **BunkerPing v0.5.2:** [Android и Desktop](https://github.com/ANT1VEN0M/BunkerPing/releases/tag/v0.5.2) — подбор маршрута WARP / AmneziaWG / WireGuard / MASQUE под игровые профили и текущую сеть.
 * 🤖 **Android:** фирменный клиент **[BunkerVPN v1.4.16](https://github.com/ANT1VEN0M/BunkerVPN/releases/tag/v1.4.16)** (Мульти-зеркальный In-App загрузчик без зависания на 0%, 1-Click запуск туннеля, фикс Firefox в Root-режиме, стелс bkr0, каталог YouTube 4K).
 * 📡 **Мониторинг сети:** утилита **[Bunker URL Test v1.1.10 Universal](https://github.com/ANT1VEN0M/Bunker-Url-Test)** (Live Network Monitor доступности сервисов и цензуры ТСПУ для Android: Edge-to-Edge UI, параллельные проверки 7 встроенных сервисов (включая Cloudflare, Gstatic и Firefox), постоянная цифровая подпись до 2054 г.).
