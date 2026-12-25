@@ -251,7 +251,8 @@ class TaskManager:
         self._process: subprocess.Popen | None = None
         self._starting = False
         self._start_complete = threading.Event()
-        self._start_complete.set()        self._stop_requested = False
+        self._start_complete.set()
+        self._stop_requested = False
         self._status = "idle"
         self._kind: str | None = None
         self._returncode: int | None = None
