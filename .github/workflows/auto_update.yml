@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 # Never let scheduled and manual runs race while publishing subscription files.
 concurrency:
@@ -20,12 +20,13 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -46,7 +47,7 @@ jobs:
 
       - name: Save privacy-safe diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: bunker-engine-diagnostics-${{ github.run_id }}
           path: |
@@ -57,6 +58,39 @@ jobs:
 
       - name: Block unsafe subscription publication
         run: python -m engine.publication_guard validate --baseline /tmp/bunker-feed-baseline.json
+
+      - name: Stage generated feeds for publication
+        run: |
+          rm -rf /tmp/bunker-publish
+          mkdir -p /tmp/bunker-publish
+          cp -a sub README.md /tmp/bunker-publish/
+
+      - name: Upload generated feeds
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bunker-generated-feeds
+          path: /tmp/bunker-publish
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-subscriptions:
+    needs: update-subscriptions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Download generated feeds
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: bunker-generated-feeds
+          path: .
 
       - name: Commit and Push Changes
         env:
@@ -72,7 +106,8 @@ jobs:
             TAG="v1.2.${TIMESTAMP}"
             git commit -m "🚀 Auto-update Bunker subscriptions [$(date -u +'%Y-%m-%d %H:%M:%S UTC')] [skip ci]"
             git tag "$TAG"
-            git push origin main --tags
+            AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+            git -c http.https://github.com/.extraheader="AUTHORIZATION: basic ${AUTH_HEADER}" push origin main --tags
             gh release create "$TAG" --title "Bunker Subscriptions $TAG" --notes "Automated anti-censorship update" || echo "Release creation skipped"
           fi
 
