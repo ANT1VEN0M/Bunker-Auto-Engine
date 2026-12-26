@@ -89,6 +89,26 @@ def build_source_report(records: list[dict], previous_report: dict | None = None
         sources.append(item)
 
     sources.sort(key=lambda item: (item.get("host", ""), item.get("source_id", "")))
+
+    # Aggregate by hostname for diagnosis only. Individual URLs remain distinct:
+    # several feeds may legitimately share one host and must not be disabled together.
+    host_groups: dict[str, list[dict]] = {}
+    for item in sources:
+        host = str(item.get("host") or "").lower() or "(unknown)"
+        host_groups.setdefault(host, []).append(item)
+
+    hosts = []
+    for host, items in sorted(host_groups.items()):
+        hosts.append({
+            "host": host,
+            "sources": len(items),
+            "ok": sum(1 for item in items if item.get("status") == "ok"),
+            "empty": sum(1 for item in items if item.get("status") == "empty"),
+            "error": sum(1 for item in items if item.get("status") == "error"),
+            "repeated_empty": sum(1 for item in items if item.get("consecutive_empty_runs", 0) >= 2),
+            "repeated_errors": sum(1 for item in items if item.get("consecutive_error_runs", 0) >= 2),
+        })
+
     return {
         "schema_version": 2,
         "generated_at": generated_at,
@@ -99,7 +119,10 @@ def build_source_report(records: list[dict], previous_report: dict | None = None
             "error": sum(1 for item in sources if item.get("status") == "error"),
             "repeated_empty": sum(1 for item in sources if item.get("consecutive_empty_runs", 0) >= 2),
             "repeated_errors": sum(1 for item in sources if item.get("consecutive_error_runs", 0) >= 2),
+            "unique_hosts": len(host_groups),
+            "hosts_with_repeated_errors": sum(1 for item in hosts if item["repeated_errors"] > 0),
         },
+        "hosts": hosts,
         "sources": sources,
         "notes": [
             "Only source host and a one-way source identifier are stored; URL paths, query strings, credentials, and tokens are omitted.",
