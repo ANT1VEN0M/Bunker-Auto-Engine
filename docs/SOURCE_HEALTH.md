@@ -33,3 +33,8 @@ Per-source fetch durations are stored as `elapsed_seconds` in `sub/source_health
 ## Concurrent DNS lookup deduplication
 
 The precheck resolver shares an in-flight DNS lookup between workers checking the same hostname. Concurrent entries for one domain therefore wait for the same result instead of issuing duplicate DNS requests. Successful and failed results remain cached for the lifetime of the engine process, matching the existing cache policy. This does not change the resolved address selection or node verification criteria.
+
+
+## Host-level diagnostic summary
+
+The JSON report also includes a `hosts` summary grouped by hostname, with counts of healthy, empty, failed, and repeatedly failing source URLs. This is strictly diagnostic: each URL retains its own source identifier and history. Multiple URLs on one host are never merged, disabled, or removed based on the host summary.
