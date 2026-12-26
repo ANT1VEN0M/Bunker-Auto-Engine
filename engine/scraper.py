@@ -647,7 +647,12 @@ def extract_configs_from_content(content: str) -> list[str]:
                         pass
                 elif any(line.startswith(proto) for proto in ["vless://", "vmess://", "trojan://", "ss://", "hy2://", "tuic://", "ovpn://"]):
                     configs.append(line)
-    return configs
+    # Shadowsocks is unsupported by Bunker: discard it here, before any node
+    # precheck or deep verification, regardless of the source encoding/format.
+    return [
+        item for item in configs
+        if not item.lstrip().lower().startswith(("ss://", "shadowsocks://"))
+    ]
 
 def fetch_url_content(
     url: str,
