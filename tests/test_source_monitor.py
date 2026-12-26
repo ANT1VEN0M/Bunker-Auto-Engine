@@ -68,6 +68,22 @@ class SourceMonitorTests(unittest.TestCase):
         self.assertEqual(report["summary"]["empty"], 1)
         self.assertEqual(report["summary"]["error"], 1)
 
+    def test_report_groups_hosts_without_merging_distinct_sources(self):
+        report = build_source_report([
+            {"source_id": "url-a", "host": "shared.example", "status": "error", "configs": 0,
+             "consecutive_error_runs": 3},
+            {"source_id": "url-b", "host": "shared.example", "status": "ok", "configs": 5},
+            {"source_id": "url-c", "host": "other.example", "status": "empty", "configs": 0},
+        ])
+        self.assertEqual(report["summary"]["unique_hosts"], 2)
+        self.assertEqual(report["summary"]["hosts_with_repeated_errors"], 1)
+        shared = next(item for item in report["hosts"] if item["host"] == "shared.example")
+        self.assertEqual(shared["sources"], 2)
+        self.assertEqual(shared["ok"], 1)
+        self.assertEqual(shared["error"], 1)
+        self.assertEqual(len(report["sources"]), 3)
+        self.assertEqual({item["source_id"] for item in report["sources"]}, {"url-a", "url-b", "url-c"})
+
     def test_empty_streak_and_last_success_survive_runs(self):
         previous = build_source_report([
             {"source_id": "feed-a", "host": "a.example", "status": "ok", "configs": 17},
