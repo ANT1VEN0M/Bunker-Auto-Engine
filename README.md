@@ -30,17 +30,17 @@
 ---
 
 ### 📊 Статус системы (Real-Time)
-- 🕒 **Последнее авто-обновление:** `2026-12-26 04:53:11 МСК` (`2026-12-26 01:53:11 UTC`)
-- 🟢 **Всего активных проверенных нод:** `189`
+- 🕒 **Последнее авто-обновление:** `2026-12-26 11:44:16 МСК` (`2026-12-26 08:44:16 UTC`)
+- 🟢 **Всего активных проверенных нод:** `203`
 - 👑 **Золотая выборка (TOP-25 VIP):** `40`
 - ⚡ **WARP-MASQUE (HTTP/3) & WARP+ (880):** Активные профили с client_id и CONNECT-IP в топе фидов
-- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `75`
-- 🌍 **Мировой Микс (YouTube / DPI):** `75`
-- 🤍 **Белый список (RU / BY):** `9`
-- 🏭 **Завод / Проходная (443 & 53 DNS):** `9`
-- ⚡ **Турбо-серверы (Минимальный пинг):** `75`
+- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `81`
+- 🌍 **Мировой Микс (YouTube / DPI):** `81`
+- 🤍 **Белый список (RU / BY):** `4`
+- 🏭 **Завод / Проходная (443 & 53 DNS):** `4`
+- ⚡ **Турбо-серверы (Минимальный пинг):** `81`
 - 📺 **YouTube 4K Ultra (Без буферизации):** `60`
-- 💬 **Пожарный канал для Telegram:** `15`
+- 💬 **Пожарный канал для Telegram:** `24`
 
 ---
 
@@ -152,8 +152,8 @@ https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/tg_b64.t
 
 #### 🚀 Прямые MTProto-прокси (работают внутри самого Telegram без VPN):
 - [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdncoast.com&port=443&secret=eea0802366dd565a104bdfb2f9e390c2d4686f66662e7275)
-- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdncrest.org&port=443&secret=eef552bc71f558e74dcdd4300a950b493c686f66662e7275)
-- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdncove.com&port=443&secret=eea9bf6807ab1fccfb24817bcb05189bf3686f66662e7275)
+- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=cdncove.com&port=443&secret=eea9bf6807ab1fccfb24817bcb05189bf3686f66662e7275)
+- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=67.159.52.118&port=443&secret=eea4fe5aa1555a2a037da9a96bb22f1e847777772e676f6f676c652e636f6d)
 
 
 ---
