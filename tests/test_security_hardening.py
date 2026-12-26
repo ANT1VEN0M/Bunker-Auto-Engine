@@ -132,6 +132,36 @@ class SubAllowlistTests(unittest.TestCase):
             self.assertFalse((dest / "mix.txt").exists())
 
 
+class UnsupportedProtocolFilterTests(unittest.TestCase):
+    def test_shadowsocks_is_removed_from_plain_and_base64_subscriptions(self):
+        raw = "vless://uuid@example.com:443?security=tls#ok\\nss://YWVzLTI1Ni1nY206cGFzcw==@example.com:8388#no\\nshadowsocks://YWVzLTI1Ni1nY206cGFzcw==@example.com:8388#no2"
+        encoded = base64.b64encode(raw.encode()).decode()
+        result = scraper.extract_configs_from_content(encoded)
+        self.assertEqual(len(result), 1)
+        self.assertTrue(result[0].startswith("vless://"))
+        self.assertFalse(any(item.lower().startswith(("ss://", "shadowsocks://")) for item in result))
+
+    def test_shadowsocks_is_removed_from_clash_yaml(self):
+        content = """
+proxies:
+  - name: keep
+    type: vless
+    server: example.com
+    port: 443
+    uuid: 00000000-0000-0000-0000-000000000000
+    tls: true
+  - name: drop
+    type: ss
+    server: example.com
+    port: 8388
+    cipher: aes-128-gcm
+    password: secret
+"""
+        result = scraper.extract_configs_from_content(content)
+        self.assertTrue(result)
+        self.assertFalse(any(item.lower().startswith(("ss://", "shadowsocks://")) for item in result))
+
+
 class FetchHardeningTests(unittest.TestCase):
     def test_private_and_invalid_urls_are_rejected(self):
         for url in (
