@@ -134,7 +134,7 @@ class SubAllowlistTests(unittest.TestCase):
 
 class UnsupportedProtocolFilterTests(unittest.TestCase):
     def test_shadowsocks_is_removed_from_plain_and_base64_subscriptions(self):
-        raw = "\\n".join([
+        raw = "\n".join([
             "vless://uuid@example.com:443?security=tls#ok",
             "ss://YWVzLTI1Ni1nY206cGFzcw==@example.com:8388#no",
             "shadowsocks://YWVzLTI1Ni1nY206cGFzcw==@example.com:8388#no2",
