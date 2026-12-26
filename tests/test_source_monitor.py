@@ -69,12 +69,17 @@ class SourceMonitorTests(unittest.TestCase):
         self.assertEqual(report["summary"]["error"], 1)
 
     def test_report_groups_hosts_without_merging_distinct_sources(self):
+        previous = build_source_report([
+            {"source_id": "url-a", "host": "shared.example", "status": "error", "configs": 0},
+        ])
+        previous = build_source_report([
+            {"source_id": "url-a", "host": "shared.example", "status": "error", "configs": 0},
+        ], previous)
         report = build_source_report([
-            {"source_id": "url-a", "host": "shared.example", "status": "error", "configs": 0,
-             "consecutive_error_runs": 3},
+            {"source_id": "url-a", "host": "shared.example", "status": "error", "configs": 0},
             {"source_id": "url-b", "host": "shared.example", "status": "ok", "configs": 5},
             {"source_id": "url-c", "host": "other.example", "status": "empty", "configs": 0},
-        ])
+        ], previous)
         self.assertEqual(report["summary"]["unique_hosts"], 2)
         self.assertEqual(report["summary"]["hosts_with_repeated_errors"], 1)
         shared = next(item for item in report["hosts"] if item["host"] == "shared.example")
