@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-26T23:10:06.632102+00:00",
-  "total": 471,
+  "generated_at": "2026-12-27T02:39:38.100912+00:00",
+  "total": 467,
   "feeds": {
     "bs": {
       "count": 8
@@ -22,19 +22,19 @@
       "count": 83
     },
     "protocols/hy2": {
-      "count": 38
+      "count": 44
     },
     "protocols/trojan": {
       "count": 0
     },
     "protocols/vless": {
-      "count": 45
+      "count": 39
     },
     "protocols/vmess": {
       "count": 0
     },
     "tg": {
-      "count": 23
+      "count": 19
     },
     "youtube": {
       "count": 60
