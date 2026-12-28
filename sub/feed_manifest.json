@@ -1,40 +1,40 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-28T01:11:17.630082+00:00",
-  "total": 456,
+  "generated_at": "2026-12-28T08:12:21.420736+00:00",
+  "total": 413,
   "feeds": {
     "bs": {
-      "count": 15
+      "count": 7
     },
     "discord": {
-      "count": 77
+      "count": 71
     },
     "factory": {
-      "count": 14
+      "count": 7
     },
     "fast": {
-      "count": 77
+      "count": 71
     },
     "gold": {
       "count": 40
     },
     "mix": {
-      "count": 77
+      "count": 71
     },
     "protocols/hy2": {
-      "count": 45
+      "count": 37
     },
     "protocols/trojan": {
       "count": 0
     },
     "protocols/vless": {
-      "count": 32
+      "count": 34
     },
     "protocols/vmess": {
       "count": 0
     },
     "tg": {
-      "count": 19
+      "count": 15
     },
     "youtube": {
       "count": 60
