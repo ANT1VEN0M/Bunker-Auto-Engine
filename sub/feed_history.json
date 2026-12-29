@@ -734,6 +734,23 @@
         "tg": 22,
         "youtube": 60
       }
+    },
+    {
+      "generated_at": "2026-12-29T23:44:34.782094+00:00",
+      "counts": {
+        "bs": 4,
+        "discord": 74,
+        "factory": 4,
+        "fast": 74,
+        "gold": 40,
+        "mix": 74,
+        "protocols/hy2": 31,
+        "protocols/trojan": 0,
+        "protocols/vless": 43,
+        "protocols/vmess": 0,
+        "tg": 21,
+        "youtube": 60
+      }
     }
   ]
 }
