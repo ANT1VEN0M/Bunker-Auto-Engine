@@ -30,17 +30,17 @@
 ---
 
 ### 📊 Статус системы (Real-Time)
-- 🕒 **Последнее авто-обновление:** `2026-12-29 13:06:31 МСК` (`2026-12-29 10:06:31 UTC`)
-- 🟢 **Всего активных проверенных нод:** `185`
+- 🕒 **Последнее авто-обновление:** `2026-12-29 21:06:58 МСК` (`2026-12-29 18:06:58 UTC`)
+- 🟢 **Всего активных проверенных нод:** `174`
 - 👑 **Золотая выборка (TOP-25 VIP):** `40`
 - ⚡ **WARP-MASQUE (HTTP/3) & WARP+ (880):** Активные профили с client_id и CONNECT-IP в топе фидов
-- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `77`
-- 🌍 **Мировой Микс (YouTube / DPI):** `77`
+- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `78`
+- 🌍 **Мировой Микс (YouTube / DPI):** `78`
 - 🤍 **Белый список (RU / BY):** `3`
 - 🏭 **Завод / Проходная (443 & 53 DNS):** `3`
-- ⚡ **Турбо-серверы (Минимальный пинг):** `77`
+- ⚡ **Турбо-серверы (Минимальный пинг):** `78`
 - 📺 **YouTube 4K Ultra (Без буферизации):** `60`
-- 💬 **Пожарный канал для Telegram:** `25`
+- 💬 **Пожарный канал для Telegram:** `22`
 
 ---
 
@@ -151,9 +151,9 @@ https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/tg_b64.t
 ```
 
 #### 🚀 Прямые MTProto-прокси (работают внутри самого Telegram без VPN):
-- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=www.prxtg.top&port=443&secret=ee4274afdce63c4c3a2b341bad09220a047777772e70727874672e746f70)
-- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=dota2top.shop&port=443&secret=eeec15a78c3842e866c302c8526175a68c7975672d6c696e6b2e7275)
-- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=megaconnect.click&port=443&secret=eeec15a78c3842e866c302c8526175a68c7975672d6c696e6b2e7275)
+- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=top.fastprx.top&port=443&secret=ee2eaa3efe26957df17447871a78aa19b0786170692e6f7a6f6e2e7275)
+- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=ultraproxy.shop&port=443&secret=eeec15a78c3842e866c302c8526175a68c7975672d6c696e6b2e7275)
+- [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=proxtstar.live&port=443&secret=eeec15a78c3842e866c302c8526175a68c7975672d6c696e6b2e7275)
 
 
 ---
