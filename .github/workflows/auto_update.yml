@@ -55,6 +55,52 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Add Russian source intelligence summary
+        if: always() && hashFiles('sub/source_health.json') != ''
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("sub/source_health.json").read_text(encoding="utf-8"))
+          summary = report.get("summary", {})
+          attention = report.get("attention", [])
+          lines = [
+              "## 🐈‍⬛ Аналитика источников Bunker",
+              "",
+              f"- Всего источников: **{summary.get('total', 0)}**",
+              f"- С конфигурациями: **{summary.get('ok', 0)}**",
+              f"- Пустые ответы: **{summary.get('empty', 0)}**",
+              f"- Ошибки: **{summary.get('error', 0)}**",
+              f"- Повторные ошибки: **{summary.get('repeated_errors', 0)}**",
+              f"- Повторные пустые ответы: **{summary.get('repeated_empty', 0)}**",
+              "",
+              "### Источники, требующие внимания",
+              "",
+          ]
+          if attention:
+              lines += [
+                  "| Хост | Причина | Повторы | Рекомендация |",
+                  "|---|---|---:|---|",
+              ]
+              for item in attention[:30]:
+                  host = str(item.get("host") or "неизвестный хост").replace("|", "\\|")
+                  status = "повторяющаяся ошибка" if item.get("status") == "repeated_error" else "повторный пустой ответ"
+                  recommendation = str(item.get("recommendation") or "").replace("|", "\\|")
+                  lines.append(f"| {host} | {status} | {item.get('streak', 0)} | {recommendation} |")
+              if len(attention) > 30:
+                  lines.append(f"")
+                  lines.append(f"Показаны первые 30 из {len(attention)} источников.")
+          else:
+              lines.append("Повторяющихся проблемных источников не обнаружено.")
+          lines += [
+              "",
+              "> Диагностика не отключает и не удаляет источники. Защитный минимум публикации не меняется.",
+          ]
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\\n".join(lines) + "\\n")
+          PY
+
       - name: Block unsafe subscription publication
         run: python -m engine.publication_guard validate --baseline /tmp/bunker-feed-baseline.json
 
