@@ -197,9 +197,9 @@ def run_pipeline() -> bool:
     except ValueError:
         deep_batch_size = 40
     try:
-        deep_max_verified = max(1, int(os.environ.get("BUNKER_MAX_VERIFIED", "350") or 350))
+        deep_max_verified = max(1, int(os.environ.get("BUNKER_MAX_VERIFIED", "700") or 700))
     except ValueError:
-        deep_max_verified = 350
+        deep_max_verified = 700
     real_working = deep_check_nodes(
         alive, batch_size=deep_batch_size, max_verified=deep_max_verified
     )
