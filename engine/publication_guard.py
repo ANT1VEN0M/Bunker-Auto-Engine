@@ -47,12 +47,16 @@ def snapshot(output: Path) -> dict[str, int]:
     return counts
 
 
-def validate(baseline_file: Path, minimum_ratio: float = 0.35, minimum_drop: int = 5) -> tuple[bool, list[str]]:
+def validate(baseline_file: Path, minimum_ratio: float = 0.35, minimum_drop: int = 5,
+             no_regression: bool = False) -> tuple[bool, list[str]]:
     baseline = json.loads(baseline_file.read_text(encoding="utf-8"))
     problems: list[str] = []
     for name in CORE_FEEDS:
         previous = int(baseline.get(name, 0))
         current = count_configs(ROOT / "sub" / name)
+        if no_regression and current < previous:
+            problems.append(f"{name}: {current} configs now, {previous} previously (regression forbidden)")
+            continue
         if previous < minimum_drop:
             continue
         required = max(1, math.ceil(previous * minimum_ratio))
@@ -68,6 +72,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("snapshot", "validate"))
     parser.add_argument("--baseline", type=Path, default=Path("/tmp/bunker-feed-baseline.json"))
+    parser.add_argument("--no-regression", action="store_true",
+                        help="Reject any core feed count decrease; preserve the entire previous publication.")
     args = parser.parse_args()
 
     if args.mode == "snapshot":
@@ -75,7 +81,7 @@ def main() -> int:
         print("Previous core feed counts: " + json.dumps(counts, sort_keys=True))
         return 0
 
-    ok, problems = validate(args.baseline)
+    ok, problems = validate(args.baseline, no_regression=args.no_regression)
     if not ok:
         print("PUBLICATION BLOCKED: unexpected core subscription feed shrinkage.")
         for problem in problems:

@@ -208,6 +208,8 @@ def generate_subscriptions(alive_nodes: list[dict]):
 
     # Filter out nodes that cannot bypass Russian TSPU
     safe_nodes = [n for n in alive_nodes if is_russia_safe(n)]
+    from .stage_report import record_stage
+    record_stage(os.path.join(SUB_DIR, "protocol_funnel.json"), "russia_safe", safe_nodes)
     rejected_count = len(alive_nodes) - len(safe_nodes)
     logging.info(
         f"Subscription Generator: Russia-Safe filter kept {len(safe_nodes)} "

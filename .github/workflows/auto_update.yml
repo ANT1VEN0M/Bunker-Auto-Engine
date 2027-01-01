@@ -105,7 +105,7 @@ jobs:
           PY
 
       - name: Block unsafe subscription publication
-        run: python -m engine.publication_guard validate --baseline /tmp/bunker-feed-baseline.json
+        run: python -m engine.publication_guard validate --no-regression --baseline /tmp/bunker-feed-baseline.json
 
       - name: Commit and Push Changes
         id: publish
@@ -199,6 +199,7 @@ jobs:
             sub/pipeline_timings.json
             sub/source_health.json
             sub/quality_report.json
+            sub/protocol_funnel.json
             /tmp/bunker-feed-baseline.json
             /tmp/bunker-run-report.json
           if-no-files-found: warn

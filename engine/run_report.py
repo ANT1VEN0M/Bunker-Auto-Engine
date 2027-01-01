@@ -41,7 +41,7 @@ def main() -> None:
 
     baseline = Path("/tmp/bunker-feed-baseline.json")
     report = build_report(ROOT / "sub", baseline, os.environ.get("PIPELINE_OUTCOME", "unknown"))
-    ok, problems = validate(baseline)
+    ok, problems = validate(baseline, no_regression=True)
     report["publication_guard"] = {"passed": ok, "problems": problems}
     Path("/tmp/bunker-run-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 

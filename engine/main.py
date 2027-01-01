@@ -82,6 +82,11 @@ def run_pipeline() -> bool:
     except ValueError:
         max_candidates = DEFAULT_MAX_CANDIDATES
     nodes_to_check = select_balanced_nodes(unique, max_total=max_candidates)
+    from .stage_report import record_stage
+    funnel_path = os.path.join(os.path.dirname(__file__), "..", "sub", "protocol_funnel.json")
+    from pathlib import Path
+    Path(funnel_path).unlink(missing_ok=True)
+    record_stage(funnel_path, "selected", nodes_to_check)
     metrics.stage("candidate_selection", time.perf_counter() - selection_started, len(unique))
     logging.info(f"Selected {len(nodes_to_check)} balanced nodes for health check.")
     selection_counts = collections.Counter()
@@ -130,6 +135,7 @@ def run_pipeline() -> bool:
         metrics=metrics,
     )
     precheck_elapsed = time.perf_counter() - stage_started
+    record_stage(funnel_path, "precheck", alive)
     metrics.stage("precheck_wall", precheck_elapsed, len(nodes_to_check))
     logging.info(f"Stage timing: precheck completed in {precheck_elapsed:.2f}s.")
 
@@ -204,6 +210,7 @@ def run_pipeline() -> bool:
         alive, batch_size=deep_batch_size, max_verified=deep_max_verified
     )
     deep_elapsed = time.perf_counter() - stage_started
+    record_stage(funnel_path, "deep_verified", real_working)
     metrics.stage("deep_check_wall", deep_elapsed, len(alive))
     logging.info(f"Stage timing: deep verification completed in {deep_elapsed:.2f}s.")
 

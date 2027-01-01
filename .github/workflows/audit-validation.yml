@@ -39,7 +39,7 @@ jobs:
           GOOGLE_DRIVE_API_KEY: ${{ secrets.GOOGLE_DRIVE_API_KEY }}
         run: python -m engine.main
       - name: Check publication guard without publishing
-        run: python -m engine.publication_guard validate --baseline /tmp/bunker-feed-baseline.json
+        run: python -m engine.publication_guard validate --no-regression --baseline /tmp/bunker-feed-baseline.json
       - name: Aggregate diagnostics
         if: always()
         env:
@@ -54,6 +54,7 @@ jobs:
             sub/pipeline_timings.json
             sub/source_health.json
             sub/quality_report.json
+            sub/protocol_funnel.json
             sub/feed_manifest.json
             /tmp/bunker-feed-baseline.json
             /tmp/bunker-run-report.json

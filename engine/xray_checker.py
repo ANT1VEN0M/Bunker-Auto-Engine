@@ -749,12 +749,14 @@ def _deep_concurrency(total_batches: int) -> int:
 
 
 def deep_check_nodes(candidate_nodes: list[dict], batch_size: int = 40, max_verified: int = 350) -> list[dict]:
+    from .deep_order import fair_xray_order
     candidate_nodes = [
         n for n in candidate_nodes
         if str(n.get("proto", "")).lower() not in ("ss", "shadowsocks")
     ]
     hy2_candidates = [n for n in candidate_nodes if n.get("proto") in ("hy2", "hysteria2")]
     other_candidates = [n for n in candidate_nodes if n.get("proto") not in ("hy2", "hysteria2")]
+    other_candidates = fair_xray_order(other_candidates)
 
     # Avoid downloading or initializing a core when this run has no candidates for it.
     xray_ready = ensure_xray() if other_candidates else False
