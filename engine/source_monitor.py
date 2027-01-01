@@ -109,19 +109,54 @@ def build_source_report(records: list[dict], previous_report: dict | None = None
             "repeated_errors": sum(1 for item in items if item.get("consecutive_error_runs", 0) >= 2),
         })
 
+    repeated_error_sources = [
+        item for item in sources
+        if item.get("status") == "error" and item.get("consecutive_error_runs", 0) >= 2
+    ]
+    repeated_empty_sources = [
+        item for item in sources
+        if item.get("status") == "empty" and item.get("consecutive_empty_runs", 0) >= 2
+    ]
+    attention = []
+    for item in repeated_error_sources:
+        attention.append({
+            "source_id": item.get("source_id"),
+            "host": item.get("host"),
+            "status": "repeated_error",
+            "streak": item.get("consecutive_error_runs", 0),
+            "last_success_at": item.get("last_success_at"),
+            "recommendation": "Проверить доступность и HTTP-ошибки; источник не отключать автоматически.",
+        })
+    for item in repeated_empty_sources:
+        attention.append({
+            "source_id": item.get("source_id"),
+            "host": item.get("host"),
+            "status": "repeated_empty",
+            "streak": item.get("consecutive_empty_runs", 0),
+            "last_success_at": item.get("last_success_at"),
+            "recommendation": "Проверить формат и содержимое ответа; пустой ответ не считать сетевой ошибкой.",
+        })
+    attention.sort(key=lambda item: (
+        0 if item["status"] == "repeated_error" else 1,
+        -item["streak"],
+        item.get("host") or "",
+    ))
+
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "generated_at": generated_at,
         "summary": {
             "total": len(sources),
             "ok": sum(1 for item in sources if item.get("status") == "ok"),
             "empty": sum(1 for item in sources if item.get("status") == "empty"),
             "error": sum(1 for item in sources if item.get("status") == "error"),
-            "repeated_empty": sum(1 for item in sources if item.get("consecutive_empty_runs", 0) >= 2),
-            "repeated_errors": sum(1 for item in sources if item.get("consecutive_error_runs", 0) >= 2),
+            "repeated_empty": len(repeated_empty_sources),
+            "repeated_errors": len(repeated_error_sources),
+            "attention_sources": len(attention),
             "unique_hosts": len(host_groups),
             "hosts_with_repeated_errors": sum(1 for item in hosts if item["repeated_errors"] > 0),
         },
+        "attention": attention,
         "hosts": hosts,
         "sources": sources,
         "notes": [
