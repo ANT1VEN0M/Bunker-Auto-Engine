@@ -121,7 +121,7 @@ class SourceMonitorTests(unittest.TestCase):
             {"source_id": "bad-empty", "host": "empty.example", "status": "empty", "configs": 0},
             {"source_id": "good", "host": "good.example", "status": "ok", "configs": 9},
         ], previous)
-        self.assertEqual(report["schema_version"], 3)
+        self.assertEqual(report["schema_version"], 4)
         self.assertEqual(report["summary"]["attention_sources"], 2)
         self.assertEqual([item["status"] for item in report["attention"]], ["repeated_error", "repeated_empty"])
         self.assertTrue(all("не отключать автоматически" in item["recommendation"] or "не считать сетевой ошибкой" in item["recommendation"] for item in report["attention"]))
