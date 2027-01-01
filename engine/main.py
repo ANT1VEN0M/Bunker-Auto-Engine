@@ -52,12 +52,19 @@ def run_pipeline() -> bool:
         return False
 
     # 2. Parse
+    from pathlib import Path
+    from .previous_candidates import load_previous_candidates
+    previous = load_previous_candidates(Path(report_path).parent)
+    previous_set = set(previous)
+    raw_configs = previous + list(raw_configs)
     stage_started = time.perf_counter()
     logging.info(f"Parsing {len(raw_configs)} raw configs...")
     parsed = []
     for r in raw_configs:
         cfg = parse_config(r)
         if cfg and cfg.get("proto", "").lower() not in ("ss", "shadowsocks"):
+            if r in previous_set:
+                cfg["previous_critical_candidate"] = True
             parsed.append(cfg)
     parse_elapsed = time.perf_counter() - stage_started
     metrics.stage("parsing", parse_elapsed, len(raw_configs))
@@ -82,6 +89,11 @@ def run_pipeline() -> bool:
     except ValueError:
         max_candidates = DEFAULT_MAX_CANDIDATES
     nodes_to_check = select_balanced_nodes(unique, max_total=max_candidates)
+    from .stage_report import record_stage
+    funnel_path = os.path.join(os.path.dirname(__file__), "..", "sub", "protocol_funnel.json")
+    from pathlib import Path
+    Path(funnel_path).unlink(missing_ok=True)
+    record_stage(funnel_path, "selected", nodes_to_check)
     metrics.stage("candidate_selection", time.perf_counter() - selection_started, len(unique))
     logging.info(f"Selected {len(nodes_to_check)} balanced nodes for health check.")
     selection_counts = collections.Counter()
@@ -130,6 +142,7 @@ def run_pipeline() -> bool:
         metrics=metrics,
     )
     precheck_elapsed = time.perf_counter() - stage_started
+    record_stage(funnel_path, "precheck", alive)
     metrics.stage("precheck_wall", precheck_elapsed, len(nodes_to_check))
     logging.info(f"Stage timing: precheck completed in {precheck_elapsed:.2f}s.")
 
@@ -140,6 +153,8 @@ def run_pipeline() -> bool:
 
     # Sort alive nodes so that high-potential anti-censorship nodes are tested first
     def deep_candidate_priority(cfg):
+        if cfg.get("previous_critical_candidate"):
+            return -2
         if cfg.get("is_ru_verified"):
             return -1
         is_wl = cfg.get("is_wl_hosting", False)
@@ -204,6 +219,7 @@ def run_pipeline() -> bool:
         alive, batch_size=deep_batch_size, max_verified=deep_max_verified
     )
     deep_elapsed = time.perf_counter() - stage_started
+    record_stage(funnel_path, "deep_verified", real_working)
     metrics.stage("deep_check_wall", deep_elapsed, len(alive))
     logging.info(f"Stage timing: deep verification completed in {deep_elapsed:.2f}s.")
 

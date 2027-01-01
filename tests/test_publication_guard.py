@@ -8,6 +8,22 @@ from engine import publication_guard
 
 
 class PublicationGuardTests(unittest.TestCase):
+    def test_strict_mode_blocks_even_small_feeds_and_single_node_loss(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "sub").mkdir()
+            baseline = root / "baseline.json"
+            baseline.write_text(json.dumps(dict.fromkeys(publication_guard.CORE_FEEDS, 2)))
+            for name in publication_guard.CORE_FEEDS:
+                (root / "sub" / name).write_text("vless://one\nvless://two\n")
+            with patch.object(publication_guard, "ROOT", root):
+                self.assertEqual(publication_guard.validate(baseline, no_regression=True), (True, []))
+                (root / "sub" / "tg.txt").write_text("vless://one\n")
+                ok, problems = publication_guard.validate(baseline, no_regression=True)
+                self.assertFalse(ok)
+                self.assertEqual(len(problems), 1)
+                self.assertIn("tg.txt", problems[0])
+
     def test_snapshot_counts_only_proxy_uris(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -208,6 +208,8 @@ def generate_subscriptions(alive_nodes: list[dict]):
 
     # Filter out nodes that cannot bypass Russian TSPU
     safe_nodes = [n for n in alive_nodes if is_russia_safe(n)]
+    from .stage_report import record_stage
+    record_stage(os.path.join(SUB_DIR, "protocol_funnel.json"), "russia_safe", safe_nodes)
     rejected_count = len(alive_nodes) - len(safe_nodes)
     logging.info(
         f"Subscription Generator: Russia-Safe filter kept {len(safe_nodes)} "
@@ -219,6 +221,7 @@ def generate_subscriptions(alive_nodes: list[dict]):
         logging.warning("No nodes passed the Russia-Safe filter. VPN subscription feeds will remain empty.");
 
     # Partition
+    from .deep_order import telegram_candidate
     bs_nodes = []
     factory_nodes = []
     mix_nodes = []
@@ -257,7 +260,7 @@ def generate_subscriptions(alive_nodes: list[dict]):
             mix_nodes.append(node)
             
         # Telegram SOS (closest to Telegram DCs in Europe: NL, DE, FI, SE, GB, PL, or RU/BY on 443/53)
-        if (is_wl_host or (c in ["NL", "DE", "FI", "SE", "GB", "PL", "RU", "BY"] and (is_reality or is_wl_host))) and port in [443, 80, 53]:
+        if telegram_candidate(node):
             tg_nodes.append(node)
 
         # Discord Voice & Gaming (Full-Cone UDP, Hysteria 2, Low Latency Reality on 443/UDP)

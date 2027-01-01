@@ -24,9 +24,12 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
-          # Keep history available so the generated commit can be rebased safely
-          # if a documentation or maintenance commit lands during the pipeline.
+          # Queued push events may refer to an already superseded commit.
+          ref: main
           fetch-depth: 0
+
+      - name: Record generation base
+        run: echo "BUNKER_GENERATION_BASE=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -43,21 +46,11 @@ jobs:
         run: python -m engine.publication_guard snapshot --baseline /tmp/bunker-feed-baseline.json
 
       - name: Run Bunker Auto-Engine Pipeline
+        id: pipeline
         env:
           GOOGLE_DRIVE_API_KEY: ${{ secrets.GOOGLE_DRIVE_API_KEY }}
         run: |
           python -m engine.main
-
-      - name: Save privacy-safe diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: bunker-engine-diagnostics-${{ github.run_id }}
-          path: |
-            sub/pipeline_timings.json
-            sub/source_health.json
-          if-no-files-found: ignore
-          retention-days: 7
 
       - name: Add Russian source intelligence summary
         if: always() && hashFiles('sub/source_health.json') != ''
@@ -112,9 +105,10 @@ jobs:
           PY
 
       - name: Block unsafe subscription publication
-        run: python -m engine.publication_guard validate --baseline /tmp/bunker-feed-baseline.json
+        run: python -m engine.publication_guard validate --no-regression --baseline /tmp/bunker-feed-baseline.json
 
       - name: Commit and Push Changes
+        id: publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -135,6 +129,9 @@ jobs:
             for attempt in 1 2 3; do
               echo "Publication push attempt $attempt/3"
               git fetch origin main
+              # Never replay an old generated snapshot over a newer publication.
+              # Safe unrelated changes may still be rebased normally.
+              python -m engine.publication "$BUNKER_GENERATION_BASE"
               if ! git rebase origin/main; then
                 echo "::error::Could not rebase generated subscriptions onto origin/main; refusing to overwrite newer changes."
                 git rebase --abort || true
@@ -155,15 +152,18 @@ jobs:
               exit 1
             fi
 
+            echo "published=true" >> "$GITHUB_OUTPUT"
+
             # Create and publish the release tag only after main is updated,
             # so a rejected branch push cannot leave an orphaned release tag.
+            TAG="${TAG}.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
             git tag "$TAG"
             git push origin "$TAG"
             gh release create "$TAG" --title "Bunker Subscriptions $TAG" --notes "Automated anti-censorship update" || echo "Release creation skipped"
           fi
 
       - name: Purge jsDelivr CDN Cache
-        if: always()
+        if: success() && steps.publish.outputs.published == 'true'
         run: |
           python -c "
           import urllib.request
@@ -182,4 +182,25 @@ jobs:
                       print(f'Purged {v}/{f}')
                   except Exception as e:
                       print(f'Error purging {v}/{f}: {e}')
-          "
+           "
+
+      - name: Aggregate run diagnostics
+        if: always()
+        env:
+          PIPELINE_OUTCOME: ${{ steps.pipeline.outcome }}
+        run: python -m engine.run_report
+
+      - name: Save privacy-safe diagnostics including failed runs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bunker-engine-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            sub/pipeline_timings.json
+            sub/source_health.json
+            sub/quality_report.json
+            sub/protocol_funnel.json
+            /tmp/bunker-feed-baseline.json
+            /tmp/bunker-run-report.json
+          if-no-files-found: warn
+          retention-days: 14

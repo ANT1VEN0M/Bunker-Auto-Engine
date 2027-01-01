@@ -176,11 +176,16 @@ def _probe_local_proxy(port_and_cfg: tuple[int, dict], timeout: float | None = N
         timeout = _probe_timeout()
     proxy_handler = urllib.request.ProxyHandler({"http": f"http://127.0.0.1:{local_port}"})
     opener = urllib.request.build_opener(proxy_handler)
-    for test_url in _PROBE_URLS:
+    attempts = [(url, timeout) for url in _PROBE_URLS]
+    # A transient slow response must not permanently evict a previously
+    # published critical candidate. Retry through the same core, never TCP-only.
+    if c.get("previous_critical_candidate"):
+        attempts.extend((url, max(timeout, 4.5)) for url in _PROBE_URLS)
+    for test_url, attempt_timeout in attempts:
         try:
             t0 = time.perf_counter()
             req = urllib.request.Request(test_url, headers={"User-Agent": "curl/7.88.1"})
-            if is_http_204(opener, req, timeout=timeout):
+            if is_http_204(opener, req, timeout=attempt_timeout):
                 real_ping = max(1, int((time.perf_counter() - t0) * 1000))
                 verified = dict(c)
                 verified["ping_ms"] = real_ping
@@ -749,12 +754,14 @@ def _deep_concurrency(total_batches: int) -> int:
 
 
 def deep_check_nodes(candidate_nodes: list[dict], batch_size: int = 40, max_verified: int = 350) -> list[dict]:
+    from .deep_order import fair_xray_order
     candidate_nodes = [
         n for n in candidate_nodes
         if str(n.get("proto", "")).lower() not in ("ss", "shadowsocks")
     ]
     hy2_candidates = [n for n in candidate_nodes if n.get("proto") in ("hy2", "hysteria2")]
     other_candidates = [n for n in candidate_nodes if n.get("proto") not in ("hy2", "hysteria2")]
+    other_candidates = fair_xray_order(other_candidates)
 
     # Avoid downloading or initializing a core when this run has no candidates for it.
     xray_ready = ensure_xray() if other_candidates else False
