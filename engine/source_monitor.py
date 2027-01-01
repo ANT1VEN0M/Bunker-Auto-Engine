@@ -32,6 +32,11 @@ def classify_failure_category(status: str, attempts=None) -> str:
         return "no_usable_configs"
     codes = [item.get("error_code") for item in items if isinstance(item.get("error_code"), int)]
     types = {str(item.get("error_type") or "") for item in items}
+    validation_reasons = {str(item.get("failure_reason") or "") for item in items}
+    if validation_reasons & {"dns_resolution_failed", "dns_no_addresses"}:
+        return "dns_resolution_failed"
+    if validation_reasons & {"non_public_ip", "blocked_hostname"}:
+        return "blocked_non_public_address"
     if 429 in codes:
         return "rate_limited"
     if 403 in codes:
@@ -73,6 +78,12 @@ def build_source_record(url: str, status: str, config_count: int = 0, error=None
                 "configs": max(0, int(item.get("configs", 0) or 0)),
                 "error_type": str(item.get("error_type"))[:80] if item.get("error_type") else None,
                 "error_code": item.get("error_code") if isinstance(item.get("error_code"), int) else None,
+                "failure_reason": item.get("failure_reason") if item.get("failure_reason") in {
+                    "invalid_url_type", "empty_or_whitespace_url", "unsupported_scheme",
+                    "embedded_credentials", "missing_hostname", "malformed_url",
+                    "blocked_hostname", "dns_resolution_failed", "dns_no_addresses",
+                    "malformed_dns_result", "non_public_ip",
+                } else None,
             }
             for item in (attempts or []) if isinstance(item, dict)
         ],
@@ -174,7 +185,7 @@ def build_source_report(records: list[dict], previous_report: dict | None = None
     ))
 
     return {
-        "schema_version": 4,
+        "schema_version": 5,
         "generated_at": generated_at,
         "summary": {
             "total": len(sources),
