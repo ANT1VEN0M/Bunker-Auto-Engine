@@ -703,7 +703,7 @@ def fetch_mehdirzfx_aggregator() -> list[str]:
     return configs
 
 def fetch_single_source(url: str, diagnostics: list[dict] | None = None) -> list[str]:
-    def record_attempt(stage: str, status: str, configs: int = 0, error=None):
+    def record_attempt(stage: str, status: str, configs: int = 0, error=None, failure_reason=None):
         if diagnostics is not None:
             diagnostics.append({
                 "stage": stage,
@@ -711,6 +711,7 @@ def fetch_single_source(url: str, diagnostics: list[dict] | None = None) -> list
                 "configs": max(0, int(configs or 0)),
                 "error_type": type(error).__name__ if error is not None else None,
                 "error_code": getattr(error, "code", None) if isinstance(getattr(error, "code", None), int) else None,
+                "failure_reason": failure_reason,
             })
 
     url = clean_source_url(url)
@@ -732,10 +733,11 @@ def fetch_single_source(url: str, diagnostics: list[dict] | None = None) -> list
             record_attempt("aggregator", "error", error=e)
             raise
 
-    if not is_public_http_url(url):
+    validation_reason = public_http_url_rejection_reason(url)
+    if validation_reason is not None:
         error = ValueError("Refusing to fetch non-public or invalid URL")
-        record_attempt("validate", "error", error=error)
-        logging.warning("Skipping unsafe source URL (%s)", _source_label(url))
+        record_attempt("validate", "error", error=error, failure_reason=validation_reason)
+        logging.warning("Skipping unsafe source URL (%s; reason=%s)", _source_label(url), validation_reason)
         return []
 
     standard_headers = {
