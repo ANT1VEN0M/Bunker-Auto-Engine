@@ -21,6 +21,7 @@ from .drive_urls import sanitize_google_drive_url as _sanitize_google_drive_url
 from .fetch_utils import (
     fetch_unique_http_urls,
     is_public_http_url,
+    public_http_url_rejection_reason,
     read_limited_response,
     safe_urlopen,
     source_fetch_order,
