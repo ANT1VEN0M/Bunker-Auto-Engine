@@ -149,6 +149,10 @@ def build_source_report(records: list[dict], previous_report: dict | None = None
             "error": sum(1 for item in items if item.get("status") == "error"),
             "repeated_empty": sum(1 for item in items if item.get("consecutive_empty_runs", 0) >= 2),
             "repeated_errors": sum(1 for item in items if item.get("consecutive_error_runs", 0) >= 2),
+            "failure_categories": {
+                category: sum(1 for item in items if item.get("failure_category") == category)
+                for category in sorted({str(item.get("failure_category") or "unknown") for item in items})
+            },
         })
 
     repeated_error_sources = [
@@ -165,6 +169,7 @@ def build_source_report(records: list[dict], previous_report: dict | None = None
             "source_id": item.get("source_id"),
             "host": item.get("host"),
             "status": "repeated_error",
+            "failure_category": item.get("failure_category", "unknown"),
             "streak": item.get("consecutive_error_runs", 0),
             "last_success_at": item.get("last_success_at"),
             "recommendation": "Проверить доступность и HTTP-ошибки; источник не отключать автоматически.",
@@ -174,6 +179,7 @@ def build_source_report(records: list[dict], previous_report: dict | None = None
             "source_id": item.get("source_id"),
             "host": item.get("host"),
             "status": "repeated_empty",
+            "failure_category": item.get("failure_category", "unknown"),
             "streak": item.get("consecutive_empty_runs", 0),
             "last_success_at": item.get("last_success_at"),
             "recommendation": "Проверить формат и содержимое ответа; пустой ответ не считать сетевой ошибкой.",
@@ -185,7 +191,7 @@ def build_source_report(records: list[dict], previous_report: dict | None = None
     ))
 
     return {
-        "schema_version": 5,
+        "schema_version": 6,
         "generated_at": generated_at,
         "summary": {
             "total": len(sources),
