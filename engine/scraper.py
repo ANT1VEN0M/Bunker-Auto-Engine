@@ -821,8 +821,10 @@ def scrape_telegram_public_channels(health_records: list[dict] | None = None) ->
     except Exception:
         return []
 
-    selected = channels[:45]
-    logging.info(f"Telegram Public Scraper: Scraping {len(selected)} channels in parallel...")
+    # Scan a wider part of the curated list. The previous 45-channel cap
+    # made the TG feed depend too heavily on a small, fixed subset.
+    selected = channels[:90]
+    logging.info(f"Telegram Public Scraper: Scraping {len(selected)} of {len(channels)} configured channels in parallel...")
     collected = []
     nested_urls = []
 
@@ -831,26 +833,42 @@ def scrape_telegram_public_channels(health_records: list[dict] | None = None) ->
         discovered_urls = []
         url = f"https://t.me/s/{ch}"
         error = None
-        try:
-            req = urllib.request.Request(
-                url,
-                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
-            )
-            with safe_urlopen(req, timeout=8) as resp:
-                page_html = read_limited_response(resp, MAX_TELEGRAM_BYTES).decode("utf-8", errors="ignore")
-                uris = re.findall(r'(vless://[^\s\"<>]+|trojan://[^\s\"<>]+|ss://[^\s\"<>]+|hy2://[^\s\"<>]+|hysteria2://[^\s\"<>]+|happ://[^\s\"<>]+|v2raytun://[^\s\"<>]+|incy://[^\s\"<>]+)', page_html)
-                for uri in uris:
-                    custom = extract_all_custom_protocols(uri)
-                    if custom:
-                        for item in custom:
-                            if item.startswith(("http://", "https://")):
-                                discovered_urls.append(item)
-                            else:
-                                found.append(item)
-                    else:
-                        found.append(uri)
-        except Exception as e:
-            error = e
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+        )
+        # Retry transient transport failures and rate limits. Do not retry
+        # permanent HTTP errors (403/404), and never turn a failed page into
+        # a successful empty result.
+        for attempt in range(3):
+            try:
+                with safe_urlopen(req, timeout=10) as resp:
+                    page_html = read_limited_response(resp, MAX_TELEGRAM_BYTES).decode("utf-8", errors="ignore")
+                error = None
+                break
+            except Exception as e:
+                error = e
+                code = getattr(e, "code", None)
+                retryable = (
+                    code == 429 or (isinstance(code, int) and 500 <= code <= 599)
+                    or isinstance(e, (TimeoutError, ConnectionError))
+                    or isinstance(getattr(e, "reason", None), (TimeoutError, ConnectionError))
+                )
+                if not retryable or attempt == 2:
+                    break
+                time.sleep(0.5 * (attempt + 1))
+        if error is None:
+            uris = re.findall(r'(vless://[^\s\"<>]+|trojan://[^\s\"<>]+|ss://[^\s\"<>]+|hy2://[^\s\"<>]+|hysteria2://[^\s\"<>]+|happ://[^\s\"<>]+|v2raytun://[^\s\"<>]+|incy://[^\s\"<>]+)', page_html)
+            for uri in uris:
+                custom = extract_all_custom_protocols(uri)
+                if custom:
+                    for item in custom:
+                        if item.startswith(("http://", "https://")):
+                            discovered_urls.append(item)
+                        else:
+                            found.append(item)
+                else:
+                    found.append(uri)
         record = build_source_record(
             url,
             "error" if error is not None else ("ok" if found or discovered_urls else "empty"),
