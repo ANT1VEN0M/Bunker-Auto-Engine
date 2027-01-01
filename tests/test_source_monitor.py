@@ -77,8 +77,8 @@ class SourceMonitorTests(unittest.TestCase):
             {"source_id": "url-a", "host": "shared.example", "status": "error", "configs": 0},
         ], previous)
         report = build_source_report([
-            {"source_id": "url-a", "host": "shared.example", "status": "error", "configs": 0},
-            {"source_id": "url-b", "host": "shared.example", "status": "ok", "configs": 5},
+            {"source_id": "url-a", "host": "shared.example", "status": "error", "configs": 0, "failure_category": "http_404"},
+            {"source_id": "url-b", "host": "shared.example", "status": "ok", "configs": 5, "failure_category": "healthy"},
             {"source_id": "url-c", "host": "other.example", "status": "empty", "configs": 0},
         ], previous)
         self.assertEqual(report["summary"]["unique_hosts"], 2)
@@ -87,7 +87,7 @@ class SourceMonitorTests(unittest.TestCase):
         self.assertEqual(shared["sources"], 2)
         self.assertEqual(shared["ok"], 1)
         self.assertEqual(shared["error"], 1)
-        self.assertEqual(shared["failure_categories"], {"healthy": 1, "request_or_parser_error": 1})
+        self.assertEqual(shared["failure_categories"], {"healthy": 1, "http_404": 1})
         self.assertEqual(len(report["sources"]), 3)
         self.assertEqual({item["source_id"] for item in report["sources"]}, {"url-a", "url-b", "url-c"})
 
@@ -119,14 +119,14 @@ class SourceMonitorTests(unittest.TestCase):
             {"source_id": "bad-empty", "host": "empty.example", "status": "empty", "configs": 0},
         ], previous)
         report = build_source_report([
-            {"source_id": "bad-error", "host": "error.example", "status": "error", "configs": 0},
-            {"source_id": "bad-empty", "host": "empty.example", "status": "empty", "configs": 0},
-            {"source_id": "good", "host": "good.example", "status": "ok", "configs": 9},
+            {"source_id": "bad-error", "host": "error.example", "status": "error", "configs": 0, "failure_category": "http_404"},
+            {"source_id": "bad-empty", "host": "empty.example", "status": "empty", "configs": 0, "failure_category": "no_usable_configs"},
+            {"source_id": "good", "host": "good.example", "status": "ok", "configs": 9, "failure_category": "healthy"},
         ], previous)
         self.assertEqual(report["schema_version"], 5)
         self.assertEqual(report["summary"]["attention_sources"], 2)
         self.assertEqual([item["status"] for item in report["attention"]], ["repeated_error", "repeated_empty"])
-        self.assertEqual(report["attention"][0]["failure_category"], "request_or_parser_error")
+        self.assertEqual(report["attention"][0]["failure_category"], "http_404")
         self.assertEqual(report["attention"][1]["failure_category"], "no_usable_configs")
         self.assertTrue(all("не отключать автоматически" in item["recommendation"] or "не считать сетевой ошибкой" in item["recommendation"] for item in report["attention"]))
         self.assertEqual(len(report["sources"]), 3)
