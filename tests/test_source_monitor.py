@@ -143,6 +143,22 @@ class SourceMonitorTests(unittest.TestCase):
             "timeout",
         )
         self.assertEqual(classify_failure_category("empty", []), "no_usable_configs")
+        # A failed first method followed by an empty fallback is still a
+        # concrete HTTP failure, not merely an empty subscription.
+        self.assertEqual(
+            classify_failure_category("empty", [
+                {"status": "error", "error_type": "HTTPError", "error_code": 403},
+                {"status": "empty"},
+            ]),
+            "http_403",
+        )
+        self.assertEqual(
+            classify_failure_category("empty", [
+                {"status": "error", "error_type": "TimeoutError"},
+                {"status": "empty"},
+            ]),
+            "timeout",
+        )
         record = build_source_record(
             "https://feed.example/private/TOKEN?key=SECRET",
             "error",
