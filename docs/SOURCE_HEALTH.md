@@ -20,6 +20,8 @@ Public static feeds hosted on GitHub Raw, Gist Raw, and jsDelivr now try the sta
 
 An `empty` result means at least one configured fetch attempt completed without usable configs, but the source returned no configs overall. An `error` result is used when every attempted fetch method failed at the transport/request stage. If one method fails and a fallback completes with no configs, the overall result remains `empty`; attempt-level diagnostics preserve both outcomes. Telegram channels are tracked individually. Telegram posts can contain nested subscription URLs. Those URLs are now collected during channel scraping, deduplicated across channels, and fetched concurrently (up to eight at a time) after channel pages finish. A failed nested feed is isolated and does not discard other results. Nested URL details are not written to the health report.
 
+The Telegram public-channel collector scans up to 90 configured channels per run (previously 45). Each channel page uses a 10-second timeout and retries transient network failures, HTTP 429, and HTTP 5xx responses up to two additional times with a short backoff. Permanent HTTP errors are not retried. A channel that fails all attempts remains an error in the privacy-safe report; it is never counted as a successful empty fetch.
+
 This is observational only. It does not disable sources, change their priority, gate publication, or affect subscription generation. Streaks count pipeline runs in which the source was included.
 
 
