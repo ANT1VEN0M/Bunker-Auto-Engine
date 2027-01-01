@@ -90,6 +90,32 @@ def build_source_record(url: str, status: str, config_count: int = 0, error=None
     }
 
 
+def recommend_host_action(failure_categories: dict[str, int]) -> str:
+    """Return a conservative, diagnostic-only next step for a host."""
+    failures = {
+        str(category): int(count)
+        for category, count in (failure_categories or {}).items()
+        if category != "healthy" and isinstance(count, int) and count > 0
+    }
+    if not failures:
+        return "Проблем не выявлено."
+    category = max(failures, key=lambda name: (failures[name], name))
+    recommendations = {
+        "dns_resolution_failed": "Проверить DNS и доступность домена; не менять адреса и не отключать источники автоматически.",
+        "http_404": "Проверить конкретные URL и пути: ресурс не найден. Остальные источники этого хоста не отключать.",
+        "http_5xx": "Проверить состояние сервера-источника и повторить проверку позже; не менять конфигурации автоматически.",
+        "http_403": "Проверить доступ и ограничения сервера; не обходить защиту автоматически.",
+        "rate_limited": "Снизить частоту повторных запросов и проверить позже; не отключать источник.",
+        "timeout": "Проверить задержку и доступность сервера; повторить в следующем цикле.",
+        "network_or_dns": "Проверить сетевую доступность и DNS; сохранить источник до повторной проверки.",
+        "no_usable_configs": "Проверить содержимое и формат ответа: запрос завершился, но полезные конфигурации не найдены.",
+        "invalid_or_unsupported_source": "Проверить формат и поддерживаемый тип источника.",
+        "blocked_non_public_address": "Адрес отклонён политикой безопасности; не ослаблять SSRF-защиту и не обходить проверку.",
+        "request_or_parser_error": "Проверить формат ответа и детали ошибки запроса; не отключать источник автоматически.",
+    }
+    return recommendations.get(category, "Проверить отдельные источники этого хоста; автоматическое отключение запрещено.")
+
+
 def build_source_report(records: list[dict], previous_report: dict | None = None) -> dict:
     generated_at = datetime.now(timezone.utc).isoformat()
     previous_sources = {
@@ -141,6 +167,10 @@ def build_source_report(records: list[dict], previous_report: dict | None = None
 
     hosts = []
     for host, items in sorted(host_groups.items()):
+        failure_categories = {
+            category: sum(1 for item in items if item.get("failure_category") == category)
+            for category in sorted({str(item.get("failure_category") or "unknown") for item in items})
+        }
         hosts.append({
             "host": host,
             "sources": len(items),
@@ -149,10 +179,8 @@ def build_source_report(records: list[dict], previous_report: dict | None = None
             "error": sum(1 for item in items if item.get("status") == "error"),
             "repeated_empty": sum(1 for item in items if item.get("consecutive_empty_runs", 0) >= 2),
             "repeated_errors": sum(1 for item in items if item.get("consecutive_error_runs", 0) >= 2),
-            "failure_categories": {
-                category: sum(1 for item in items if item.get("failure_category") == category)
-                for category in sorted({str(item.get("failure_category") or "unknown") for item in items})
-            },
+            "failure_categories": failure_categories,
+            "recommended_action": recommend_host_action(failure_categories),
         })
 
     repeated_error_sources = [
@@ -191,7 +219,7 @@ def build_source_report(records: list[dict], previous_report: dict | None = None
     ))
 
     return {
-        "schema_version": 6,
+        "schema_version": 7,
         "generated_at": generated_at,
         "summary": {
             "total": len(sources),
