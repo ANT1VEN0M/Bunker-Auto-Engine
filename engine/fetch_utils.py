@@ -70,51 +70,57 @@ def _is_public_ip(address: str) -> bool:
     return ip.is_global
 
 
-def is_public_http_url(url: str) -> bool:
-    """Validate that *url* is HTTP(S) and resolves only to public addresses.
+def public_http_url_rejection_reason(url: str) -> str | None:
+    """Return a safe reason code when an HTTP(S) URL fails public-address validation.
 
-    This blocks loopback, private, link-local and metadata endpoints (SSRF).
-    DNS resolution failures are treated as unsafe: the fetch would fail anyway.
+    This is diagnostic only. Every rejection remains a rejection; no URL is
+    fetched unless all resolved addresses are public.
     """
     if not isinstance(url, str):
-        return False
+        return "invalid_url_type"
     value = url.strip()
     if not value or any(ch.isspace() for ch in value):
-        return False
+        return "empty_or_whitespace_url"
     try:
         parsed = urlsplit(value)
         if parsed.scheme not in ("http", "https"):
-            return False
+            return "unsupported_scheme"
         if parsed.username is not None or parsed.password is not None:
-            return False
+            return "embedded_credentials"
         host = parsed.hostname
         if not host:
-            return False
+            return "missing_hostname"
         port = parsed.port
     except ValueError:
-        return False
+        return "malformed_url"
     host = host.rstrip(".").lower()
     if not host or host in {"localhost", "localhost.localdomain"}:
-        return False
+        return "blocked_hostname"
     if host.endswith(_BLOCKED_HOST_SUFFIXES):
-        return False
+        return "blocked_hostname"
     try:
         infos = socket.getaddrinfo(host, port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
     except OSError:
-        return False
+        return "dns_resolution_failed"
     if not infos:
-        return False
+        return "dns_no_addresses"
     addresses = set()
     for info in infos:
         try:
             address = info[4][0]
         except (IndexError, TypeError):
-            return False
+            return "malformed_dns_result"
         addresses.add(address)
     if not addresses:
-        return False
-    return all(_is_public_ip(address) for address in addresses)
+        return "dns_no_addresses"
+    if not all(_is_public_ip(address) for address in addresses):
+        return "non_public_ip"
+    return None
 
+
+def is_public_http_url(url: str) -> bool:
+    """Validate HTTP(S) URLs and reject every non-public or unresolved target."""
+    return public_http_url_rejection_reason(url) is None
 
 class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
