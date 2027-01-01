@@ -126,7 +126,7 @@ class SourceMonitorTests(unittest.TestCase):
         ], previous)
         self.assertEqual(report["schema_version"], 6)
         self.assertEqual(report["summary"]["attention_sources"], 2)
-        self.assertIn("DNS", next(item for item in report["hosts"] if item["host"] == "error.example")["recommended_action"])
+        self.assertIn("конкретные URL", next(item for item in report["hosts"] if item["host"] == "error.example")["recommended_action"])
         self.assertEqual([item["status"] for item in report["attention"]], ["repeated_error", "repeated_empty"])
         self.assertEqual(report["attention"][0]["failure_category"], "http_404")
         self.assertEqual(report["attention"][1]["failure_category"], "no_usable_configs")
