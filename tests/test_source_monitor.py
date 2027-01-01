@@ -64,7 +64,7 @@ class SourceMonitorTests(unittest.TestCase):
             {"source_id": "c", "host": "c.example", "status": "error", "configs": 0},
         ])
         self.assertEqual(report["summary"]["total"], 3)
-        self.assertEqual(report["schema_version"], 6)
+        self.assertEqual(report["schema_version"], 7)
         self.assertEqual(report["summary"]["ok"], 1)
         self.assertEqual(report["summary"]["empty"], 1)
         self.assertEqual(report["summary"]["error"], 1)
@@ -88,6 +88,7 @@ class SourceMonitorTests(unittest.TestCase):
         self.assertEqual(shared["ok"], 1)
         self.assertEqual(shared["error"], 1)
         self.assertEqual(shared["failure_categories"], {"healthy": 1, "http_404": 1})
+        self.assertIn("конкретные URL", shared["recommended_action"])
         self.assertEqual(len(report["sources"]), 3)
         self.assertEqual({item["source_id"] for item in report["sources"]}, {"url-a", "url-b", "url-c"})
 
@@ -125,6 +126,7 @@ class SourceMonitorTests(unittest.TestCase):
         ], previous)
         self.assertEqual(report["schema_version"], 6)
         self.assertEqual(report["summary"]["attention_sources"], 2)
+        self.assertIn("DNS", next(item for item in report["hosts"] if item["host"] == "error.example")["recommended_action"])
         self.assertEqual([item["status"] for item in report["attention"]], ["repeated_error", "repeated_empty"])
         self.assertEqual(report["attention"][0]["failure_category"], "http_404")
         self.assertEqual(report["attention"][1]["failure_category"], "no_usable_configs")
