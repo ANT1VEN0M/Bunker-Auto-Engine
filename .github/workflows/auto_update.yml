@@ -24,7 +24,9 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          # Keep history available so the generated commit can be rebased safely
+          # if a documentation or maintenance commit lands during the pipeline.
+          fetch-depth: 0
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -125,8 +127,38 @@ jobs:
             TIMESTAMP=$(date -u +'%Y%m%d%H%M')
             TAG="v1.2.${TIMESTAMP}"
             git commit -m "🚀 Auto-update Bunker subscriptions [$(date -u +'%Y-%m-%d %H:%M:%S UTC')] [skip ci]"
+
+            # A direct maintenance/docs commit can advance main while this job
+            # is running. Rebase the generated snapshot onto the newest main
+            # and retry a rejected push instead of losing the publication.
+            PUSHED=false
+            for attempt in 1 2 3; do
+              echo "Publication push attempt $attempt/3"
+              git fetch origin main
+              if ! git rebase origin/main; then
+                echo "::error::Could not rebase generated subscriptions onto origin/main; refusing to overwrite newer changes."
+                git rebase --abort || true
+                exit 1
+              fi
+
+              if git push origin HEAD:main; then
+                PUSHED=true
+                break
+              fi
+
+              echo "main moved during push; retrying after a fresh fetch."
+              sleep $((attempt * 3))
+            done
+
+            if [ "$PUSHED" != "true" ]; then
+              echo "::error::Could not publish after 3 safe push attempts."
+              exit 1
+            fi
+
+            # Create and publish the release tag only after main is updated,
+            # so a rejected branch push cannot leave an orphaned release tag.
             git tag "$TAG"
-            git push origin main --tags
+            git push origin "$TAG"
             gh release create "$TAG" --title "Bunker Subscriptions $TAG" --notes "Automated anti-censorship update" || echo "Release creation skipped"
           fi
 
