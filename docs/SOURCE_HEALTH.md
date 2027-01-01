@@ -37,6 +37,10 @@ Per-source fetch durations are stored as `elapsed_seconds` in `sub/source_health
 The precheck resolver shares an in-flight DNS lookup between workers checking the same hostname. Concurrent entries for one domain therefore wait for the same result instead of issuing duplicate DNS requests. Successful and failed results remain cached for the lifetime of the engine process, matching the existing cache policy. This does not change the resolved address selection or node verification criteria.
 
 
+## Source intelligence
+
+Schema version 3 adds an `attention` list for individual sources with at least two consecutive failed or empty pipeline runs. Repeated transport/request failures are listed separately from successful requests that returned no usable configurations. Each entry contains only the privacy-safe source identifier, hostname, streak length, last successful timestamp, and a Russian diagnostic recommendation. This is observational only: the engine does not disable, remove, or reprioritize sources, and publication safeguards remain unchanged.
+
 ## Host-level diagnostic summary
 
 The JSON report also includes a `hosts` summary grouped by hostname, with counts of healthy, empty, failed, and repeatedly failing source URLs. This is strictly diagnostic: each URL retains its own source identifier and history. Multiple URLs on one host are never merged, disabled, or removed based on the host summary.
