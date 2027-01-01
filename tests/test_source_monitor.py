@@ -123,7 +123,7 @@ class SourceMonitorTests(unittest.TestCase):
             {"source_id": "bad-empty", "host": "empty.example", "status": "empty", "configs": 0, "failure_category": "no_usable_configs"},
             {"source_id": "good", "host": "good.example", "status": "ok", "configs": 9, "failure_category": "healthy"},
         ], previous)
-        self.assertEqual(report["schema_version"], 5)
+        self.assertEqual(report["schema_version"], 6)
         self.assertEqual(report["summary"]["attention_sources"], 2)
         self.assertEqual([item["status"] for item in report["attention"]], ["repeated_error", "repeated_empty"])
         self.assertEqual(report["attention"][0]["failure_category"], "http_404")
