@@ -171,7 +171,7 @@ def build_source_report(records: list[dict], previous_report: dict | None = None
     ))
 
     return {
-        "schema_version": 3,
+        "schema_version": 4,
         "generated_at": generated_at,
         "summary": {
             "total": len(sources),
