@@ -11,3 +11,7 @@ The pipeline writes a diagnostic ranking to `sub/quality_report.json` after deep
 Only nodes with `deep_verified=true` appear in the report. The JSON includes host, port, protocol, country, measured latency, and score components. Raw subscription URIs and credentials are deliberately excluded.
 
 **Important:** this is a diagnostic ranking only. It does not alter feed membership, filtering, or ordering. The current pipeline does not collect reliable throughput measurements or repeat-check history, so neither speed nor long-term stability is claimed by this score.
+
+## Deep-verification priority
+
+The deep-check candidate queue prioritizes explicitly verified RU nodes first, then Russian whitelist-hosting endpoints (standard feed ports before other ports), followed by the global Reality and Hysteria 2 pools. This prevents the global candidate pool from consuming the success limit before Russian whitelist candidates are tested. A node is still published only after passing the real proxy-through-core HTTP 204 check and the existing Russia-Safe feed filters; priority alone never marks a node as verified or publishable.
