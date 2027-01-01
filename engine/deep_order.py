@@ -14,6 +14,20 @@ def telegram_candidate(node: dict) -> bool:
 
 
 def fair_xray_order(nodes: list[dict]) -> list[dict]:
+    # Spend the bounded verification budget on distinct output endpoints first.
+    # Keep alternate credentials/transports as fallback candidates, never drop them.
+    distinct = []
+    alternatives = []
+    seen = set()
+    for node in nodes:
+        host = str(node.get("ip") or node.get("host") or "").lower()
+        key = (str(node.get("proto", "unknown")).lower(), host, node.get("port"))
+        if not host or key not in seen or node.get("previous_critical_candidate"):
+            distinct.append(node)
+            seen.add(key)
+        else:
+            alternatives.append(node)
+    nodes = distinct + alternatives
     priority = []
     whitelist = []
     telegram = []

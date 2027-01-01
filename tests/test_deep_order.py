@@ -28,6 +28,18 @@ class DeepOrderTests(unittest.TestCase):
     def test_empty(self):
         self.assertEqual(fair_xray_order([]), [])
 
+    def test_distinct_endpoints_precede_alternate_credentials(self):
+        first = dict(proto="vmess", host="example.org", port=443, variant=1)
+        alternate = dict(first, variant=2)
+        other = dict(proto="vmess", host="other.example.org", port=443)
+        result = fair_xray_order([first, alternate, other])
+        self.assertEqual(result, [first, other, alternate])
+
+    def test_previous_critical_alternate_keeps_priority(self):
+        first = dict(proto="vless", host="example.org", port=443)
+        previous = dict(first, previous_critical_candidate=True)
+        self.assertEqual(fair_xray_order([first, previous]), [previous, first])
+
     def test_telegram_priority_is_bounded_to_preserve_protocol_fairness(self):
         telegram = [dict(proto="vless", country="DE", port=443, is_reality=True) for _ in range(300)]
         trojan = dict(proto="trojan")
