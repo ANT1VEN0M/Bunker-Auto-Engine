@@ -58,4 +58,4 @@ Schema version 5 adds an allow-listed `failure_reason` to validation attempts. I
 
 ## Host-level failure categories
 
-Schema version 6 adds per-host counts of failure categories and includes each source's current failure category in the attention list. This makes recurring DNS, HTTP, timeout, and empty-response problems easier to distinguish without exposing full source URLs or merging individual source histories. The data remains diagnostic only and does not disable sources or alter publication.
+Schema version 6 adds per-host counts of failure categories and includes each source's current failure category in the attention list. Schema version 7 adds a conservative Russian `recommended_action` to each host summary, based on its dominant failure category (for example, DNS, HTTP 404/5xx, rate limiting, or no usable configs). Recommendations are diagnostic hints only: they never remove, disable, reprioritize, or rewrite individual sources. A host with mixed results is not treated as wholly broken; each source keeps its own history. Full source URLs, paths, query strings, credentials, and tokens remain excluded.
