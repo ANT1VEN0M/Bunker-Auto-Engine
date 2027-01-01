@@ -107,6 +107,26 @@ class SourceMonitorTests(unittest.TestCase):
         self.assertEqual(third["summary"]["repeated_empty"], 1)
         self.assertEqual(item["last_success_configs"], 17)
 
+    def test_attention_flags_repeated_failures_without_disabling_sources(self):
+        previous = build_source_report([
+            {"source_id": "bad-error", "host": "error.example", "status": "error", "configs": 0},
+            {"source_id": "bad-empty", "host": "empty.example", "status": "empty", "configs": 0},
+        ])
+        previous = build_source_report([
+            {"source_id": "bad-error", "host": "error.example", "status": "error", "configs": 0},
+            {"source_id": "bad-empty", "host": "empty.example", "status": "empty", "configs": 0},
+        ], previous)
+        report = build_source_report([
+            {"source_id": "bad-error", "host": "error.example", "status": "error", "configs": 0},
+            {"source_id": "bad-empty", "host": "empty.example", "status": "empty", "configs": 0},
+            {"source_id": "good", "host": "good.example", "status": "ok", "configs": 9},
+        ], previous)
+        self.assertEqual(report["schema_version"], 3)
+        self.assertEqual(report["summary"]["attention_sources"], 2)
+        self.assertEqual([item["status"] for item in report["attention"]], ["repeated_error", "repeated_empty"])
+        self.assertTrue(all("не отключать автоматически" in item["recommendation"] or "не считать сетевой ошибкой" in item["recommendation"] for item in report["attention"]))
+        self.assertEqual(len(report["sources"]), 3)
+
     def test_success_resets_failure_streak(self):
         previous = {
             "generated_at": "2026-01-01T00:00:00+00:00",
