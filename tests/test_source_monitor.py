@@ -1,6 +1,6 @@
 import unittest
 
-from engine.source_monitor import build_source_record, build_source_report
+from engine.source_monitor import build_source_record, build_source_report, classify_failure_category
 
 
 class SourceMonitorTests(unittest.TestCase):
@@ -126,6 +126,31 @@ class SourceMonitorTests(unittest.TestCase):
         self.assertEqual([item["status"] for item in report["attention"]], ["repeated_error", "repeated_empty"])
         self.assertTrue(all("не отключать автоматически" in item["recommendation"] or "не считать сетевой ошибкой" in item["recommendation"] for item in report["attention"]))
         self.assertEqual(len(report["sources"]), 3)
+
+
+    def test_failure_categories_use_safe_http_and_exception_metadata(self):
+        self.assertEqual(
+            classify_failure_category("error", [
+                {"status": "error", "error_type": "HTTPError", "error_code": 403},
+                {"status": "error", "error_type": "HTTPError", "error_code": 403},
+            ]),
+            "http_403",
+        )
+        self.assertEqual(
+            classify_failure_category("error", [
+                {"status": "error", "error_type": "TimeoutError"},
+            ]),
+            "timeout",
+        )
+        self.assertEqual(classify_failure_category("empty", []), "no_usable_configs")
+        record = build_source_record(
+            "https://feed.example/private/TOKEN?key=SECRET",
+            "error",
+            attempts=[{"stage": "standard", "status": "error", "error_type": "HTTPError", "error_code": 429}],
+        )
+        self.assertEqual(record["failure_category"], "rate_limited")
+        self.assertNotIn("TOKEN", str(record))
+        self.assertNotIn("SECRET", str(record))
 
     def test_success_resets_failure_streak(self):
         previous = {
