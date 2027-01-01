@@ -104,7 +104,7 @@ jobs:
               "> Диагностика не отключает и не удаляет источники. Защитный минимум публикации не меняется.",
           ]
           with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-              f.write("\\n".join(lines) + "\\n")
+              f.write("\n".join(lines) + "\n")
           PY
 
       - name: Block unsafe subscription publication
