@@ -54,3 +54,8 @@ Schema version 4 introduced a privacy-safe `failure_category` on each source and
 ## URL validation diagnostics
 
 Schema version 5 adds an allow-listed `failure_reason` to validation attempts. It distinguishes DNS resolution failures from hostnames or resolved IP addresses rejected by the public-address policy. The corresponding categories are `dns_resolution_failed` and `blocked_non_public_address`. Other safe reason codes describe malformed URLs, unsupported schemes, and embedded credentials. No raw URL, path, query, DNS answer, or credential is stored. The public-address and redirect checks remain deny-by-default; diagnostics do not relax SSRF protection or change source fetching.
+
+
+## Host-level failure categories
+
+Schema version 6 adds per-host counts of failure categories and includes each source's current failure category in the attention list. This makes recurring DNS, HTTP, timeout, and empty-response problems easier to distinguish without exposing full source URLs or merging individual source histories. The data remains diagnostic only and does not disable sources or alter publication.
