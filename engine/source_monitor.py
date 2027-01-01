@@ -24,9 +24,12 @@ def classify_failure_category(status: str, attempts=None) -> str:
     """Classify failures using safe exception classes and HTTP status codes only."""
     if status == "ok":
         return "healthy"
-    if status == "empty":
-        return "no_usable_configs"
     items = [item for item in (attempts or []) if isinstance(item, dict) and item.get("status") == "error"]
+    # Preserve transport/HTTP diagnostics when one fetch method fails and
+    # another returns an empty response. A fallback empty result must not
+    # erase a concrete failure from the same source.
+    if not items and status == "empty":
+        return "no_usable_configs"
     codes = [item.get("error_code") for item in items if isinstance(item.get("error_code"), int)]
     types = {str(item.get("error_type") or "") for item in items}
     if 429 in codes:
