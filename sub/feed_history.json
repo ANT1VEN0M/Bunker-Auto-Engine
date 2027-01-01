@@ -2,23 +2,6 @@
   "schema_version": 1,
   "entries": [
     {
-      "generated_at": "2026-12-19T11:17:00.343742+00:00",
-      "counts": {
-        "bs": 5,
-        "discord": 85,
-        "factory": 5,
-        "fast": 86,
-        "gold": 40,
-        "mix": 86,
-        "protocols/hy2": 40,
-        "protocols/trojan": 0,
-        "protocols/vless": 46,
-        "protocols/vmess": 0,
-        "tg": 18,
-        "youtube": 60
-      }
-    },
-    {
       "generated_at": "2026-12-19T16:10:02.113767+00:00",
       "counts": {
         "bs": 6,
@@ -815,6 +798,23 @@
         "protocols/vmess": 0,
         "tg": 20,
         "youtube": 60
+      }
+    },
+    {
+      "generated_at": "2027-01-01T09:42:06.912433+00:00",
+      "counts": {
+        "bs": 1,
+        "discord": 52,
+        "factory": 1,
+        "fast": 52,
+        "gold": 40,
+        "mix": 52,
+        "protocols/hy2": 29,
+        "protocols/trojan": 0,
+        "protocols/vless": 23,
+        "protocols/vmess": 0,
+        "tg": 7,
+        "youtube": 51
       }
     }
   ]

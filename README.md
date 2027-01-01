@@ -30,17 +30,17 @@
 ---
 
 ### 📊 Статус системы (Real-Time)
-- 🕒 **Последнее авто-обновление:** `2027-01-01 00:57:25 МСК` (`2026-12-31 21:57:25 UTC`)
-- 🟢 **Всего активных проверенных нод:** `185`
+- 🕒 **Последнее авто-обновление:** `2027-01-01 12:42:06 МСК` (`2027-01-01 09:42:06 UTC`)
+- 🟢 **Всего активных проверенных нод:** `242`
 - 👑 **Золотая выборка (TOP-25 VIP):** `40`
 - ⚡ **WARP-MASQUE (HTTP/3) & WARP+ (880):** Активные профили с client_id и CONNECT-IP в топе фидов
-- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `77`
-- 🌍 **Мировой Микс (YouTube / DPI):** `77`
+- 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `52`
+- 🌍 **Мировой Микс (YouTube / DPI):** `52`
 - 🤍 **Белый список (RU / BY):** `1`
 - 🏭 **Завод / Проходная (443 & 53 DNS):** `1`
-- ⚡ **Турбо-серверы (Минимальный пинг):** `77`
-- 📺 **YouTube 4K Ultra (Без буферизации):** `60`
-- 💬 **Пожарный канал для Telegram:** `20`
+- ⚡ **Турбо-серверы (Минимальный пинг):** `52`
+- 📺 **YouTube 4K Ultra (Без буферизации):** `51`
+- 💬 **Пожарный канал для Telegram:** `7`
 
 ---
 
@@ -151,7 +151,7 @@ https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/tg_b64.t
 ```
 
 #### 🚀 Прямые MTProto-прокси (работают внутри самого Telegram без VPN):
-- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=Speed-speed.co.uk&port=443&secret=eef0eeb0bd9adc4fd4a93994ee3b2a216b63646e2e79656b74616e65742e636f6d)
+- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=185.19.33.63&port=443&secret=eed685c28dc6aa2cd989f8c90344159be47777772e6d6963726f736f66742e636f6d)
 - [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=xxxxxxxxxxxxxx.top&port=443&secret=ee7878787878787878b66e57cc03438ef678787878787878787878787878782e746f70)
 - [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=zzzzzzzzzzzzzzzz.top&port=443&secret=ee7a7a7a7a7a7a7a7a32dee75c442b80cb7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a2e746f70)
 
