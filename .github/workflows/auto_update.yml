@@ -1,6 +1,8 @@
 name: Bunker Auto-Engine Subscriptions
 
 on:
+  push:
+    branches: [main]
   schedule:
     # Run twice per hour, away from the top of the hour; GitHub may delay scheduled events.
     - cron: '15,45 * * * *'
