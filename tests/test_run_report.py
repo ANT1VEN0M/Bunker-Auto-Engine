@@ -8,6 +8,17 @@ from engine.run_report import build_report
 
 
 class RunReportTests(unittest.TestCase):
+    def test_missing_or_invalid_baseline_still_allows_failure_diagnostics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            baseline = root / "missing.json"
+            for contents in (None, "broken json", "[]", '{"bs.txt": "invalid"}'):
+                if contents is not None:
+                    baseline.write_text(contents)
+                report = build_report(root, baseline, "skipped")
+                self.assertFalse(report["baseline_available"])
+                self.assertIsNone(report["feeds"]["bs.txt"]["delta"])
+
     def test_failed_run_and_missing_reports_are_explicit(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

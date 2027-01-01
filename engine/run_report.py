@@ -8,13 +8,21 @@ from .publication_guard import CORE_FEEDS, count_configs, validate
 
 
 def build_report(sub: Path, baseline: Path, pipeline_outcome: str) -> dict:
-    previous = json.loads(baseline.read_text(encoding="utf-8"))
+    try:
+        previous = json.loads(baseline.read_text(encoding="utf-8"))
+        if not isinstance(previous, dict):
+            previous = {}
+    except (OSError, ValueError):
+        previous = {}
     # Guard uses the repository sub/ tree; this module's CLI uses that same tree.
     feeds = {}
     for name in CORE_FEEDS:
         current = count_configs(sub / name)
-        old = int(previous[name])
-        feeds[name] = {"previous": old, "current": current, "delta": current - old}
+        old = previous.get(name)
+        if not isinstance(old, int) or isinstance(old, bool) or old < 0:
+            old = None
+        feeds[name] = {"previous": old, "current": current,
+                       "delta": current - old if old is not None else None}
     reports = {}
     for name in ("pipeline_timings", "source_health", "quality_report"):
         path = sub / f"{name}.json"
@@ -29,6 +37,7 @@ def build_report(sub: Path, baseline: Path, pipeline_outcome: str) -> dict:
     return {
         "schema_version": 1,
         "pipeline_outcome": pipeline_outcome,
+        "baseline_available": all(feeds[name]["previous"] is not None for name in CORE_FEEDS),
         "feeds": feeds,
         "reports": reports,
         "note": "Counts are candidate outputs, not proof of publication. Previous counts are the checkout baseline.",
@@ -41,7 +50,10 @@ def main() -> None:
 
     baseline = Path("/tmp/bunker-feed-baseline.json")
     report = build_report(ROOT / "sub", baseline, os.environ.get("PIPELINE_OUTCOME", "unknown"))
-    ok, problems = validate(baseline, no_regression=True)
+    if report["baseline_available"]:
+        ok, problems = validate(baseline, no_regression=True)
+    else:
+        ok, problems = False, ["Published baseline unavailable or invalid; publication must remain blocked"]
     report["publication_guard"] = {"passed": ok, "problems": problems}
     Path("/tmp/bunker-run-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 

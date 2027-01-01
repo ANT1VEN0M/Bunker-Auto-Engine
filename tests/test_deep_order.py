@@ -1,9 +1,19 @@
 import unittest
 
-from engine.deep_order import fair_xray_order
+from engine.deep_order import fair_xray_order, telegram_candidate
 
 
 class DeepOrderTests(unittest.TestCase):
+    def test_telegram_eligible_after_whitelist_before_general_candidates(self):
+        general = {"proto": "trojan"}
+        tg = {"proto": "vless", "country": "DE", "port": 443, "is_reality": True}
+        wl = {"proto": "vless", "is_wl_hosting": True}
+        self.assertEqual(fair_xray_order([general, tg, wl]), [wl, tg, general])
+        self.assertTrue(telegram_candidate(tg))
+        self.assertFalse(telegram_candidate(dict(tg, port=8443)))
+        self.assertFalse(telegram_candidate(dict(tg, country="US")))
+        self.assertFalse(telegram_candidate(dict(tg, is_reality=False)))
+
     def test_whitelist_first_then_protocols_interleaved_without_loss(self):
         nodes = [dict(proto="vless", number=i) for i in range(100)]
         nodes += [dict(proto="trojan"), dict(proto="vmess")]
@@ -17,3 +27,10 @@ class DeepOrderTests(unittest.TestCase):
 
     def test_empty(self):
         self.assertEqual(fair_xray_order([]), [])
+
+    def test_telegram_priority_is_bounded_to_preserve_protocol_fairness(self):
+        telegram = [dict(proto="vless", country="DE", port=443, is_reality=True) for _ in range(300)]
+        trojan = dict(proto="trojan")
+        result = fair_xray_order(telegram + [trojan])
+        self.assertLess(result.index(trojan), 163)
+        self.assertEqual(len(result), 301)
