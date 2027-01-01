@@ -12,7 +12,9 @@ def load_previous_candidates(sub: Path) -> list[str]:
         if not path.is_file():
             continue
         # Bound ingestion independently of repository contents.
-        for line in path.read_text(encoding="utf-8", errors="ignore")[:2_000_000].splitlines():
+        with path.open("rb") as stream:
+            content = stream.read(2_000_000).decode("utf-8", errors="ignore")
+        for line in content.splitlines():
             line = line.strip()
             if line.lower().startswith(SUPPORTED_PREFIXES) and line not in seen:
                 candidates.append(line)
