@@ -75,9 +75,18 @@ jobs:
               f"- Повторные ошибки: **{summary.get('repeated_errors', 0)}**",
               f"- Повторные пустые ответы: **{summary.get('repeated_empty', 0)}**",
               "",
+              "### Причины сбоев и пустых ответов",
+              "",
+              "",
               "### Источники, требующие внимания",
               "",
           ]
+          categories = summary.get("failure_categories", {})
+          if categories:
+              lines += [f"- `{category}`: **{count}**" for category, count in sorted(categories.items())]
+          else:
+              lines.append("Категории появятся после следующего запуска обновлённого движка.")
+          lines += ["", "### Источники, требующие внимания", ""]
           if attention:
               lines += [
                   "| Хост | Причина | Повторы | Рекомендация |",
