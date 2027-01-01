@@ -30,17 +30,17 @@
 ---
 
 ### 📊 Статус системы (Real-Time)
-- 🕒 **Последнее авто-обновление:** `2027-01-01 14:56:45 МСК` (`2027-01-01 11:56:45 UTC`)
-- 🟢 **Всего активных проверенных нод:** `388`
+- 🕒 **Последнее авто-обновление:** `2027-01-01 21:57:04 МСК` (`2027-01-01 18:57:04 UTC`)
+- 🟢 **Всего активных проверенных нод:** `361`
 - 👑 **Золотая выборка (TOP-25 VIP):** `40`
 - ⚡ **WARP-MASQUE (HTTP/3) & WARP+ (880):** Активные профили с client_id и CONNECT-IP в топе фидов
 - 🎮 **Discord Voice & Gaming (Full-Cone UDP):** `100`
-- 🌍 **Мировой Микс (YouTube / DPI):** `142`
-- 🤍 **Белый список (RU / BY):** `19`
-- 🏭 **Завод / Проходная (443 & 53 DNS):** `19`
-- ⚡ **Турбо-серверы (Минимальный пинг):** `142`
+- 🌍 **Мировой Микс (YouTube / DPI):** `139`
+- 🤍 **Белый список (RU / BY):** `14`
+- 🏭 **Завод / Проходная (443 & 53 DNS):** `14`
+- ⚡ **Турбо-серверы (Минимальный пинг):** `139`
 - 📺 **YouTube 4K Ultra (Без буферизации):** `60`
-- 💬 **Пожарный канал для Telegram:** `52`
+- 💬 **Пожарный канал для Telegram:** `26`
 
 ---
 
@@ -151,8 +151,8 @@ https://raw.githubusercontent.com/ANT1VEN0M/Bunker-Auto-Engine/main/sub/tg_b64.t
 ```
 
 #### 🚀 Прямые MTProto-прокси (работают внутри самого Telegram без VPN):
-- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=185.19.33.63&port=443&secret=eed685c28dc6aa2cd989f8c90344159be47777772e6d6963726f736f66742e636f6d)
-- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=xxxxxxxxxxxxxx.top&port=443&secret=ee7878787878787878b66e57cc03438ef678787878787878787878787878782e746f70)
+- [🔗 Подключить MTProto Прокси #1 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=13.140.197.208&port=443&secret=eed0c08e903aff365dfac93a8f3ad6ca987777772e676f6f676c652e636f6d)
+- [🔗 Подключить MTProto Прокси #2 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=185.19.33.63&port=443&secret=eed685c28dc6aa2cd989f8c90344159be47777772e6d6963726f736f66742e636f6d)
 - [🔗 Подключить MTProto Прокси #3 (в 1 клик прямо в Telegram)](https://t.me/proxy?server=zzzzzzzzzzzzzzzz.top&port=443&secret=ee7a7a7a7a7a7a7a7a32dee75c442b80cb7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a2e746f70)
 
 
