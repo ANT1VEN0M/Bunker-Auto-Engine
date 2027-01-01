@@ -15,16 +15,20 @@ def telegram_candidate(node: dict) -> bool:
 
 def fair_xray_order(nodes: list[dict]) -> list[dict]:
     priority = []
+    whitelist = []
     telegram = []
     buckets = {}
     for node in nodes:
-        if node.get("previous_critical_candidate") or node.get("is_ru_verified") or node.get("is_wl_hosting"):
+        if node.get("previous_critical_candidate") or node.get("is_ru_verified"):
             priority.append(node)
+        elif node.get("is_wl_hosting") and len(whitelist) < 160:
+            whitelist.append(node)
         elif telegram_candidate(node) and len(telegram) < 160:
             telegram.append(node)
         else:
             proto = str(node.get("proto", "unknown")).lower()
             buckets.setdefault(proto, deque()).append(node)
+    priority.extend(whitelist)
     priority.extend(telegram)
     while any(buckets.values()):
         for bucket in buckets.values():

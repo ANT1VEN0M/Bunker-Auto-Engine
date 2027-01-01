@@ -21,7 +21,7 @@ class DeepOrderTests(unittest.TestCase):
         ru = dict(proto="trojan", is_ru_verified=True)
         nodes += [wl, ru]
         result = fair_xray_order(nodes)
-        self.assertEqual(result[:2], [wl, ru])
+        self.assertEqual(result[:2], [ru, wl])
         self.assertEqual([n["proto"] for n in result[2:5]], ["vless", "trojan", "vmess"])
         self.assertEqual(sorted(map(id, nodes)), sorted(map(id, result)))
 
@@ -34,3 +34,15 @@ class DeepOrderTests(unittest.TestCase):
         result = fair_xray_order(telegram + [trojan])
         self.assertLess(result.index(trojan), 163)
         self.assertEqual(len(result), 301)
+
+    def test_large_whitelist_does_not_starve_telegram_or_other_protocols(self):
+        wl = [dict(proto="vless", is_wl_hosting=True) for _ in range(3000)]
+        tg = dict(proto="vless", country="DE", port=443, is_reality=True)
+        trojan = dict(proto="trojan")
+        previous = dict(proto="vless", previous_critical_candidate=True)
+        nodes = wl + [tg, trojan, previous]
+        result = fair_xray_order(nodes)
+        self.assertIs(result[0], previous)
+        self.assertEqual(result.index(tg), 161)
+        self.assertLess(result.index(trojan), 165)
+        self.assertEqual(sorted(map(id, nodes)), sorted(map(id, result)))
