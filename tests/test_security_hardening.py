@@ -184,6 +184,20 @@ class FetchHardeningTests(unittest.TestCase):
             with self.subTest(url=url):
                 self.assertFalse(fetch_utils.is_public_http_url(url))
 
+    def test_validation_reason_distinguishes_dns_and_private_ip(self):
+        with patch("engine.fetch_utils.socket.getaddrinfo", side_effect=socket.gaierror("no name")):
+            self.assertEqual(
+                fetch_utils.public_http_url_rejection_reason("https://p.kfwl.lol/feed"),
+                "dns_resolution_failed",
+            )
+        private = [(2, 1, 6, "", ("10.0.0.8", 443))]
+        with patch("engine.fetch_utils.socket.getaddrinfo", return_value=private):
+            self.assertEqual(
+                fetch_utils.public_http_url_rejection_reason("https://example.com/feed"),
+                "non_public_ip",
+            )
+            self.assertFalse(fetch_utils.is_public_http_url("https://example.com/feed"))
+
     def test_public_url_is_accepted(self):
         fake = [(2, 1, 6, "", ("93.184.216.34", 443))]
         with patch("engine.fetch_utils.socket.getaddrinfo", return_value=fake):
