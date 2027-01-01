@@ -151,20 +151,23 @@ def run_pipeline() -> bool:
         is_reality = (proto == "vless" and "security=reality" in raw_l and "pbk=" in raw_l)
         is_xhttp = ("type=xhttp" in raw_l or "mode=packet-up" in raw_l)
 
-        # Priority 0: Clean VLESS Reality on 443 (pure TCP/Vision anti-censorship)
-        if is_reality and not is_xhttp and p == 443:
-            return 0
-        # Priority 1: Hysteria 2 (native UDP anti-censorship)
-        if proto in ("hy2", "hysteria2"):
-            return 1
-        # Priority 2: Russian Whitelist Hostings on 443/53
+        # Prioritize Russian whitelist endpoints before the broad global pools.
+        # Deep verification stops after max_verified successes; leaving WL nodes
+        # behind tens of thousands of Reality/Hy2 candidates starves BS/Factory.
+        # Priority 0: Russian whitelist hostings on the feed's standard ports.
         if is_wl and p in (443, 53):
-            return 2
-        # Priority 3: Other clean VLESS Reality
-        if is_reality and not is_xhttp:
-            return 3
-        # Priority 4: Russian Whitelist Hostings on other ports
+            return 0
+        # Priority 1: Other Russian whitelist hostings.
         if is_wl:
+            return 1
+        # Priority 2: Clean VLESS Reality on 443.
+        if is_reality and not is_xhttp and p == 443:
+            return 2
+        # Priority 3: Hysteria 2 (native UDP anti-censorship).
+        if proto in ("hy2", "hysteria2"):
+            return 3
+        # Priority 4: Other clean VLESS Reality.
+        if is_reality and not is_xhttp:
             return 4
         # Priority 5: Fresh feeds (CloudFront doroguuuuu, NPVS decrypted, etc.)
         if "cloudfront" in raw or "doroguuuuu" in raw or "wergmb" in raw:
