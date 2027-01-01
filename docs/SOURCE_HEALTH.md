@@ -49,3 +49,8 @@ The JSON report also includes a `hosts` summary grouped by hostname, with counts
 ## Failure cause classification
 
 Schema version 4 adds a privacy-safe `failure_category` to each source and a `failure_categories` counter map to the summary. Categories distinguish HTTP 403/404/429/5xx, timeouts, network/DNS failures, invalid sources, generic request/parser failures, and completed requests with no usable configs. Only exception class names and numeric HTTP status codes are stored; response bodies, full URLs, credentials, and tokens are never recorded. The classification is diagnostic only and does not change retry, source selection, verification, or publication behavior.
+
+
+## URL validation diagnostics
+
+Schema version 5 adds an allow-listed `failure_reason` to validation attempts. It distinguishes DNS resolution failures from hostnames or resolved IP addresses rejected by the public-address policy. The corresponding categories are `dns_resolution_failed` and `blocked_non_public_address`. Other safe reason codes describe malformed URLs, unsupported schemes, and embedded credentials. No raw URL, path, query, DNS answer, or credential is stored. The public-address and redirect checks remain deny-by-default; diagnostics do not relax SSRF protection or change source fetching.
