@@ -20,6 +20,32 @@ def classify_source_status(config_count: int, attempts=None) -> str:
     return "empty"
 
 
+def classify_failure_category(status: str, attempts=None) -> str:
+    """Classify failures using safe exception classes and HTTP status codes only."""
+    if status == "ok":
+        return "healthy"
+    if status == "empty":
+        return "no_usable_configs"
+    items = [item for item in (attempts or []) if isinstance(item, dict) and item.get("status") == "error"]
+    codes = [item.get("error_code") for item in items if isinstance(item.get("error_code"), int)]
+    types = {str(item.get("error_type") or "") for item in items}
+    if 429 in codes:
+        return "rate_limited"
+    if 403 in codes:
+        return "http_403"
+    if 404 in codes:
+        return "http_404"
+    if any(500 <= code <= 599 for code in codes):
+        return "http_5xx"
+    if "TimeoutError" in types or "socket.timeout" in types:
+        return "timeout"
+    if "URLError" in types or "ConnectionError" in types or "gaierror" in types:
+        return "network_or_dns"
+    if "ValueError" in types:
+        return "invalid_or_unsupported_source"
+    return "request_or_parser_error"
+
+
 def build_source_record(url: str, status: str, config_count: int = 0, error=None, attempts=None, elapsed_seconds: float | None = None) -> dict:
     # Never persist source paths, query strings, credentials, or subscription tokens.
     normalized = (url or "").strip()
@@ -36,12 +62,14 @@ def build_source_record(url: str, status: str, config_count: int = 0, error=None
         "configs": max(0, int(config_count or 0)),
         "elapsed_seconds": round(max(0.0, float(elapsed_seconds or 0.0)), 4),
         "error_type": type(error).__name__ if error is not None else None,
+        "failure_category": classify_failure_category(status, attempts),
         "attempts": [
             {
                 "stage": str(item.get("stage", "unknown"))[:32],
                 "status": item.get("status") if item.get("status") in {"ok", "empty", "error"} else "error",
                 "configs": max(0, int(item.get("configs", 0) or 0)),
                 "error_type": str(item.get("error_type"))[:80] if item.get("error_type") else None,
+                "error_code": item.get("error_code") if isinstance(item.get("error_code"), int) else None,
             }
             for item in (attempts or []) if isinstance(item, dict)
         ],
@@ -155,6 +183,7 @@ def build_source_report(records: list[dict], previous_report: dict | None = None
             "attention_sources": len(attention),
             "unique_hosts": len(host_groups),
             "hosts_with_repeated_errors": sum(1 for item in hosts if item["repeated_errors"] > 0),
+            "failure_categories": {category: sum(1 for item in sources if item.get("failure_category") == category) for category in sorted({item.get("failure_category", "unknown") for item in sources})},
         },
         "attention": attention,
         "hosts": hosts,
