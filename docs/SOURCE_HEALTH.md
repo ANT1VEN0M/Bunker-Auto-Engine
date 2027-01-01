@@ -39,7 +39,7 @@ The precheck resolver shares an in-flight DNS lookup between workers checking th
 
 ## Source intelligence
 
-Schema version 3 adds an `attention` list for individual sources with at least two consecutive failed or empty pipeline runs. Repeated transport/request failures are listed separately from successful requests that returned no usable configurations. Each entry contains only the privacy-safe source identifier, hostname, streak length, last successful timestamp, and a Russian diagnostic recommendation. This is observational only: the engine does not disable, remove, or reprioritize sources, and publication safeguards remain unchanged.
+Schema version 3 introduced an `attention` list for individual sources with at least two consecutive failed or empty pipeline runs. Repeated transport/request failures are listed separately from successful requests that returned no usable configurations. Each entry contains only the privacy-safe source identifier, hostname, streak length, last successful timestamp, and a Russian diagnostic recommendation. This is observational only: the engine does not disable, remove, or reprioritize sources, and publication safeguards remain unchanged.
 
 ## Host-level diagnostic summary
 
