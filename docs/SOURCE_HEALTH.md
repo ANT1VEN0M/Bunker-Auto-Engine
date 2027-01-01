@@ -44,3 +44,8 @@ Schema version 3 adds an `attention` list for individual sources with at least t
 ## Host-level diagnostic summary
 
 The JSON report also includes a `hosts` summary grouped by hostname, with counts of healthy, empty, failed, and repeatedly failing source URLs. This is strictly diagnostic: each URL retains its own source identifier and history. Multiple URLs on one host are never merged, disabled, or removed based on the host summary.
+
+
+## Failure cause classification
+
+Schema version 4 adds a privacy-safe `failure_category` to each source and a `failure_categories` counter map to the summary. Categories distinguish HTTP 403/404/429/5xx, timeouts, network/DNS failures, invalid sources, generic request/parser failures, and completed requests with no usable configs. Only exception class names and numeric HTTP status codes are stored; response bodies, full URLs, credentials, and tokens are never recorded. The classification is diagnostic only and does not change retry, source selection, verification, or publication behavior.
