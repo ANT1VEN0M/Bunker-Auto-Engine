@@ -710,6 +710,7 @@ def fetch_single_source(url: str, diagnostics: list[dict] | None = None) -> list
                 "status": status,
                 "configs": max(0, int(configs or 0)),
                 "error_type": type(error).__name__ if error is not None else None,
+                "error_code": getattr(error, "code", None) if isinstance(getattr(error, "code", None), int) else None,
             })
 
     url = clean_source_url(url)
