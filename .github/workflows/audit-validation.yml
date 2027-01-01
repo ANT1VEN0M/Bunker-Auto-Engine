@@ -5,6 +5,7 @@ on:
     branches: [audit/publication-safety]
     paths:
       - .github/workflows/audit-validation.yml
+      - engine/**
   workflow_dispatch:
 
 permissions:

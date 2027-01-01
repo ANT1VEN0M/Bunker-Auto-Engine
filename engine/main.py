@@ -52,12 +52,19 @@ def run_pipeline() -> bool:
         return False
 
     # 2. Parse
+    from pathlib import Path
+    from .previous_candidates import load_previous_candidates
+    previous = load_previous_candidates(Path(report_path).parent)
+    previous_set = set(previous)
+    raw_configs = previous + list(raw_configs)
     stage_started = time.perf_counter()
     logging.info(f"Parsing {len(raw_configs)} raw configs...")
     parsed = []
     for r in raw_configs:
         cfg = parse_config(r)
         if cfg and cfg.get("proto", "").lower() not in ("ss", "shadowsocks"):
+            if r in previous_set:
+                cfg["previous_critical_candidate"] = True
             parsed.append(cfg)
     parse_elapsed = time.perf_counter() - stage_started
     metrics.stage("parsing", parse_elapsed, len(raw_configs))
@@ -146,6 +153,8 @@ def run_pipeline() -> bool:
 
     # Sort alive nodes so that high-potential anti-censorship nodes are tested first
     def deep_candidate_priority(cfg):
+        if cfg.get("previous_critical_candidate"):
+            return -2
         if cfg.get("is_ru_verified"):
             return -1
         is_wl = cfg.get("is_wl_hosting", False)

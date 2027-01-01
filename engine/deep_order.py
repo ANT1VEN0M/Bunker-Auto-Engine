@@ -6,7 +6,7 @@ def fair_xray_order(nodes: list[dict]) -> list[dict]:
     priority = []
     buckets = {}
     for node in nodes:
-        if node.get("is_ru_verified") or node.get("is_wl_hosting"):
+        if node.get("previous_critical_candidate") or node.get("is_ru_verified") or node.get("is_wl_hosting"):
             priority.append(node)
         else:
             proto = str(node.get("proto", "unknown")).lower()
