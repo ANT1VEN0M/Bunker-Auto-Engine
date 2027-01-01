@@ -77,9 +77,6 @@ jobs:
               "",
               "### Причины сбоев и пустых ответов",
               "",
-              "",
-              "### Источники, требующие внимания",
-              "",
           ]
           categories = summary.get("failure_categories", {})
           if categories:
