@@ -1,1 +1,1 @@
-trojan://790c6741-ea40-4af2-99e5-8eaf193d8acc@80.90.182.102:443?security=tls&sni=wEb-50b051-Fd1a77.KInGneT7dMN.Biz.id&alpn=http%2F1.1&fp=firefox&type=ws&path=%2Ftr%2FxgIpW572ghv1vWk0aW9&ed=2560#%F0%9F%87%B0%F0%9F%87%BF%20%5BKZ%5D%20%D0%91%D1%83%D0%BD%D0%BA%D0%B5%D1%80%20TROJAN%20%2301%20%7C%20%E2%9A%A11149ms
+

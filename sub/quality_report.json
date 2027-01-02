@@ -1,42 +1,14 @@
 {
   "schema_version": 1,
-  "generated_at": "2027-01-02T00:49:07.311431+00:00",
+  "generated_at": "2027-01-02T07:19:53.290232+00:00",
   "scoring": {
     "latency": "0-70 points; measured end-to-end HTTP 204 proxy probe, linear decay to 0 at 300 ms",
     "ru_verified": "20-point bonus when is_ru_verified is true",
     "whitelist_hosting": "10-point bonus when is_wl_hosting is true",
     "note": "Diagnostic ranking only. It does not affect subscription inclusion or ordering. No throughput or repeat-stability measurement is currently collected."
   },
-  "verified_node_count": 705,
+  "verified_node_count": 711,
   "nodes": [
-    {
-      "host": "51.15.16.68",
-      "port": 8446,
-      "protocol": "hy2",
-      "country": "NL",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": false,
-      "score": 48,
-      "latency_score": 48,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 0,
-      "ping_ms": 93
-    },
-    {
-      "host": "138.124.66.21",
-      "port": 1935,
-      "protocol": "hy2",
-      "country": "CH",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": false,
-      "score": 48,
-      "latency_score": 48,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 0,
-      "ping_ms": 96
-    },
     {
       "host": "31.76.27.151",
       "port": 48295,
@@ -49,49 +21,77 @@
       "latency_score": 46,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 0,
-      "ping_ms": 103
+      "ping_ms": 105
     },
     {
-      "host": "trd1.h.fastlanehosting.ru",
-      "port": 1935,
-      "protocol": "hy2",
-      "country": "GB",
+      "host": "82.41.162.208",
+      "port": 443,
+      "protocol": "vless",
+      "country": "NL",
       "deep_verified": true,
       "is_ru_verified": false,
       "is_wl_hosting": false,
-      "score": 32,
-      "latency_score": 32,
+      "score": 24,
+      "latency_score": 24,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 0,
-      "ping_ms": 163
+      "ping_ms": 198
     },
     {
-      "host": "47.251.108.158",
+      "host": "104.223.52.48",
       "port": 443,
       "protocol": "vless",
       "country": "US",
       "deep_verified": true,
       "is_ru_verified": false,
       "is_wl_hosting": false,
-      "score": 23,
-      "latency_score": 23,
+      "score": 24,
+      "latency_score": 24,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 0,
-      "ping_ms": 200
+      "ping_ms": 199
     },
     {
-      "host": "185.112.59.226",
-      "port": 443,
-      "protocol": "vless",
-      "country": "NL",
+      "host": "198.247.124.187",
+      "port": 23456,
+      "protocol": "hy2",
+      "country": "US",
       "deep_verified": true,
       "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 12,
-      "latency_score": 2,
+      "is_wl_hosting": false,
+      "score": 22,
+      "latency_score": 22,
       "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 291
+      "whitelist_hosting_bonus": 0,
+      "ping_ms": 206
+    },
+    {
+      "host": "24.233.8.109",
+      "port": 443,
+      "protocol": "hy2",
+      "country": "US",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": false,
+      "score": 19,
+      "latency_score": 19,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 0,
+      "ping_ms": 219
+    },
+    {
+      "host": "192.253.229.199",
+      "port": 443,
+      "protocol": "hy2",
+      "country": "US",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": false,
+      "score": 13,
+      "latency_score": 13,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 0,
+      "ping_ms": 243
     },
     {
       "host": "185.112.59.226",
@@ -105,7 +105,7 @@
       "latency_score": 1,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 297
+      "ping_ms": 295
     },
     {
       "host": "185.112.59.226",
@@ -119,13 +119,13 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 302
+      "ping_ms": 298
     },
     {
-      "host": "176.124.221.194",
+      "host": "185.112.59.226",
       "port": 443,
       "protocol": "vless",
-      "country": "DE",
+      "country": "NL",
       "deep_verified": true,
       "is_ru_verified": false,
       "is_wl_hosting": true,
@@ -133,7 +133,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 307
+      "ping_ms": 301
     },
     {
       "host": "185.112.59.226",
@@ -161,7 +161,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 311
+      "ping_ms": 310
     },
     {
       "host": "185.112.59.226",
@@ -175,13 +175,13 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 327
+      "ping_ms": 312
     },
     {
-      "host": "46.226.166.62",
+      "host": "176.124.221.194",
       "port": 443,
       "protocol": "vless",
-      "country": "FR",
+      "country": "DE",
       "deep_verified": true,
       "is_ru_verified": false,
       "is_wl_hosting": true,
@@ -189,21 +189,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 335
-    },
-    {
-      "host": "89.208.113.223",
-      "port": 443,
-      "protocol": "vless",
-      "country": "FR",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 343
+      "ping_ms": 314
     },
     {
       "host": "81.177.219.32",
@@ -217,21 +203,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 359
-    },
-    {
-      "host": "81.177.219.31",
-      "port": 443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 362
+      "ping_ms": 368
     },
     {
       "host": "81.177.219.32",
@@ -245,7 +217,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 366
+      "ping_ms": 369
     },
     {
       "host": "81.177.219.31",
@@ -262,7 +234,7 @@
       "ping_ms": 370
     },
     {
-      "host": "81.177.219.32",
+      "host": "81.177.219.31",
       "port": 443,
       "protocol": "vless",
       "country": "RU",
@@ -273,7 +245,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 378
+      "ping_ms": 371
     },
     {
       "host": "81.177.219.31",
@@ -287,21 +259,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 394
-    },
-    {
-      "host": "81.177.219.32",
-      "port": 443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 394
+      "ping_ms": 379
     },
     {
       "host": "81.177.219.31",
@@ -315,10 +273,38 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 395
+      "ping_ms": 381
     },
     {
-      "host": "168.113.187.116",
+      "host": "81.177.219.38",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 384
+    },
+    {
+      "host": "83.166.236.29",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 410
+    },
+    {
+      "host": "81.177.219.32",
       "port": 443,
       "protocol": "vless",
       "country": "RU",
@@ -344,6 +330,20 @@
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
       "ping_ms": 442
+    },
+    {
+      "host": "168.113.187.116",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 443
     },
     {
       "host": "168.113.187.116",
@@ -371,7 +371,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 445
+      "ping_ms": 444
     },
     {
       "host": "168.113.187.116",
@@ -399,7 +399,21 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 451
+      "ping_ms": 452
+    },
+    {
+      "host": "81.177.219.32",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 463
     },
     {
       "host": "168.113.187.116",
@@ -413,7 +427,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 452
+      "ping_ms": 469
     },
     {
       "host": "62.113.98.113",
@@ -427,21 +441,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 469
-    },
-    {
-      "host": "russia-tcp.h1.vpnprime.ru",
-      "port": 443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 484
+      "ping_ms": 476
     },
     {
       "host": "94.228.173.228",
@@ -455,21 +455,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 485
-    },
-    {
-      "host": "83.166.236.29",
-      "port": 443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 494
+      "ping_ms": 477
     },
     {
       "host": "62.113.98.113",
@@ -483,10 +469,24 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 494
+      "ping_ms": 495
     },
     {
-      "host": "e3bf4e19.barboskin.shop",
+      "host": "5.59.205.106",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 498
+    },
+    {
+      "host": "62.113.98.113",
       "port": 8443,
       "protocol": "vless",
       "country": "RU",
@@ -497,7 +497,49 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 514
+      "ping_ms": 501
+    },
+    {
+      "host": "94.228.173.228",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 519
+    },
+    {
+      "host": "185.86.145.50",
+      "port": 10488,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 526
+    },
+    {
+      "host": "starling.antiviruses.cc",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 529
     },
     {
       "host": "178.20.46.61",
@@ -514,8 +556,8 @@
       "ping_ms": 530
     },
     {
-      "host": "157.22.192.234",
-      "port": 443,
+      "host": "185.86.145.50",
+      "port": 10488,
       "protocol": "vless",
       "country": "RU",
       "deep_verified": true,
@@ -539,35 +581,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 533
-    },
-    {
-      "host": "45.8.146.172",
-      "port": 443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 536
-    },
-    {
-      "host": "157.22.192.234",
-      "port": 443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 537
+      "ping_ms": 538
     },
     {
       "host": "178.20.46.61",
@@ -581,7 +595,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 540
+      "ping_ms": 539
     },
     {
       "host": "sub-edge-08-1g.xrent.cloud",
@@ -595,38 +609,10 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 543
+      "ping_ms": 542
     },
     {
-      "host": "sub-edge-07-1g.whitenw.net",
-      "port": 20004,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 545
-    },
-    {
-      "host": "cdn-84.antiviruses.cc",
-      "port": 443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 547
-    },
-    {
-      "host": "sub-edge-08-1g.xrent.cloud",
+      "host": "185.86.145.50",
       "port": 10488,
       "protocol": "vless",
       "country": "RU",
@@ -637,25 +623,11 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 547
+      "ping_ms": 549
     },
     {
-      "host": "sub-edge-07-1g.whitenw.net",
-      "port": 20004,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 547
-    },
-    {
-      "host": "cdn-84.antiviruses.cc",
-      "port": 443,
+      "host": "sub-edge-08-1g.xrent.cloud",
+      "port": 10488,
       "protocol": "vless",
       "country": "RU",
       "deep_verified": true,
@@ -666,6 +638,34 @@
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
       "ping_ms": 550
+    },
+    {
+      "host": "185.86.145.50",
+      "port": 10488,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 553
+    },
+    {
+      "host": "russia-tcp.h1.vpnprime.ru",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 557
     },
     {
       "host": "176.98.176.60",
@@ -679,21 +679,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 555
-    },
-    {
-      "host": "sub-edge-08-1g.xrent.cloud",
-      "port": 10488,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 555
+      "ping_ms": 558
     },
     {
       "host": "45.8.146.172",
@@ -707,63 +693,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 558
-    },
-    {
-      "host": "185.86.145.50",
-      "port": 10488,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 558
-    },
-    {
-      "host": "sub-edge-08-1g.xrent.cloud",
-      "port": 10488,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 558
-    },
-    {
-      "host": "185.86.145.50",
-      "port": 10488,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 561
-    },
-    {
-      "host": "185.86.145.174",
-      "port": 20004,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 564
+      "ping_ms": 565
     },
     {
       "host": "91.132.190.191",
@@ -780,34 +710,6 @@
       "ping_ms": 566
     },
     {
-      "host": "45.8.146.172",
-      "port": 443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 567
-    },
-    {
-      "host": "185.178.208.167",
-      "port": 443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 567
-    },
-    {
       "host": "185.86.145.50",
       "port": 10488,
       "protocol": "vless",
@@ -822,7 +724,7 @@
       "ping_ms": 567
     },
     {
-      "host": "185.86.145.174",
+      "host": "sub-edge-07-1g.whitenw.net",
       "port": 20004,
       "protocol": "vless",
       "country": "RU",
@@ -833,7 +735,105 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 569
+      "ping_ms": 567
+    },
+    {
+      "host": "sub-edge-07-1g.whitenw.net",
+      "port": 20004,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 568
+    },
+    {
+      "host": "cdn-84.antiviruses.cc",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 570
+    },
+    {
+      "host": "sub-edge-08-1g.xrent.cloud",
+      "port": 10488,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 572
+    },
+    {
+      "host": "sub-edge-08-1g.xrent.cloud",
+      "port": 10488,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 575
+    },
+    {
+      "host": "cdn-84.antiviruses.cc",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 576
+    },
+    {
+      "host": "sub-edge-08-1g.xrent.cloud",
+      "port": 10488,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 577
+    },
+    {
+      "host": "91.132.190.191",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 578
     },
     {
       "host": "45.8.146.172",
@@ -847,7 +847,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 573
+      "ping_ms": 582
     },
     {
       "host": "sub-edge-08-1g.xrent.cloud",
@@ -864,7 +864,21 @@
       "ping_ms": 583
     },
     {
-      "host": "starling.antiviruses.cc",
+      "host": "sub-edge-08-1g.xrent.cloud",
+      "port": 10488,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 585
+    },
+    {
+      "host": "45.8.147.155",
       "port": 443,
       "protocol": "vless",
       "country": "RU",
@@ -875,10 +889,10 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 590
+      "ping_ms": 591
     },
     {
-      "host": "starling.antiviruses.cc",
+      "host": "45.8.146.172",
       "port": 443,
       "protocol": "vless",
       "country": "RU",
@@ -889,10 +903,10 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 593
+      "ping_ms": 591
     },
     {
-      "host": "91.132.190.191",
+      "host": "45.8.147.155",
       "port": 443,
       "protocol": "vless",
       "country": "RU",
@@ -903,21 +917,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 594
-    },
-    {
-      "host": "201.24.113.15",
-      "port": 7443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 594
+      "ping_ms": 592
     },
     {
       "host": "sub-edge-08-1g.xrent.cloud",
@@ -931,13 +931,55 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 595
+      "ping_ms": 594
     },
     {
-      "host": "185.230.143.204",
-      "port": 8443,
+      "host": "104.171.135.229",
+      "port": 443,
       "protocol": "vless",
-      "country": "SE",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 601
+    },
+    {
+      "host": "sub-edge-08-1g.xrent.cloud",
+      "port": 10488,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 602
+    },
+    {
+      "host": "201.51.11.65",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 604
+    },
+    {
+      "host": "sub-edge-08-1g.xrent.cloud",
+      "port": 10488,
+      "protocol": "vless",
+      "country": "RU",
       "deep_verified": true,
       "is_ru_verified": false,
       "is_wl_hosting": true,
@@ -962,36 +1004,8 @@
       "ping_ms": 606
     },
     {
-      "host": "104.171.135.229",
-      "port": 443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 607
-    },
-    {
-      "host": "201.51.11.65",
-      "port": 443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 607
-    },
-    {
-      "host": "45.8.147.155",
-      "port": 443,
+      "host": "sub-edge-08-1g.xrent.cloud",
+      "port": 10488,
       "protocol": "vless",
       "country": "RU",
       "deep_verified": true,
@@ -1004,7 +1018,7 @@
       "ping_ms": 608
     },
     {
-      "host": "104.171.135.229",
+      "host": "45.8.146.172",
       "port": 443,
       "protocol": "vless",
       "country": "RU",
@@ -1029,48 +1043,6 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 609
-    },
-    {
-      "host": "201.51.11.65",
-      "port": 443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 610
-    },
-    {
-      "host": "94.103.90.148",
-      "port": 8111,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 610
-    },
-    {
-      "host": "sub-edge-11-1g.xrent.cloud",
-      "port": 10451,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
       "ping_ms": 610
     },
     {
@@ -1099,10 +1071,10 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 611
+      "ping_ms": 612
     },
     {
-      "host": "104.171.135.229",
+      "host": "157.22.192.233",
       "port": 443,
       "protocol": "vless",
       "country": "RU",
@@ -1113,7 +1085,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 611
+      "ping_ms": 613
     },
     {
       "host": "201.51.11.65",
@@ -1130,8 +1102,22 @@
       "ping_ms": 613
     },
     {
-      "host": "201.51.11.65",
+      "host": "104.171.135.229",
       "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 613
+    },
+    {
+      "host": "201.24.113.15",
+      "port": 7443,
       "protocol": "vless",
       "country": "RU",
       "deep_verified": true,
@@ -1158,10 +1144,10 @@
       "ping_ms": 614
     },
     {
-      "host": "77.221.138.243",
+      "host": "104.171.135.229",
       "port": 443,
       "protocol": "vless",
-      "country": "SE",
+      "country": "RU",
       "deep_verified": true,
       "is_ru_verified": false,
       "is_wl_hosting": true,
@@ -1169,7 +1155,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 616
+      "ping_ms": 615
     },
     {
       "host": "201.51.11.65",
@@ -1183,11 +1169,11 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 616
+      "ping_ms": 617
     },
     {
-      "host": "201.24.113.15",
-      "port": 7443,
+      "host": "201.51.11.65",
+      "port": 443,
       "protocol": "vless",
       "country": "RU",
       "deep_verified": true,
@@ -1197,10 +1183,38 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 616
+      "ping_ms": 618
+    },
+    {
+      "host": "201.51.11.65",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 618
     },
     {
       "host": "157.22.192.233",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 619
+    },
+    {
+      "host": "201.51.11.65",
       "port": 443,
       "protocol": "vless",
       "country": "RU",
@@ -1225,10 +1239,10 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 620
+      "ping_ms": 621
     },
     {
-      "host": "157.22.192.233",
+      "host": "cdn.dobrotogether.fun",
       "port": 443,
       "protocol": "vless",
       "country": "RU",
@@ -1239,7 +1253,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 621
+      "ping_ms": 622
     },
     {
       "host": "201.51.11.65",
@@ -1253,7 +1267,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 621
+      "ping_ms": 622
     },
     {
       "host": "201.51.11.65",
@@ -1267,7 +1281,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 621
+      "ping_ms": 622
     },
     {
       "host": "201.51.11.65",
@@ -1281,10 +1295,10 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 621
+      "ping_ms": 622
     },
     {
-      "host": "201.51.11.65",
+      "host": "72.56.38.83",
       "port": 443,
       "protocol": "vless",
       "country": "RU",
@@ -1298,7 +1312,7 @@
       "ping_ms": 623
     },
     {
-      "host": "201.51.11.65",
+      "host": "72.56.38.83",
       "port": 443,
       "protocol": "vless",
       "country": "RU",
@@ -1309,66 +1323,10 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 625
+      "ping_ms": 624
     },
     {
-      "host": "5.42.106.78",
-      "port": 10443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 626
-    },
-    {
-      "host": "201.51.11.65",
-      "port": 443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 627
-    },
-    {
-      "host": "201.51.11.65",
-      "port": 443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 628
-    },
-    {
-      "host": "201.24.113.15",
-      "port": 7443,
-      "protocol": "vless",
-      "country": "RU",
-      "deep_verified": true,
-      "is_ru_verified": false,
-      "is_wl_hosting": true,
-      "score": 10,
-      "latency_score": 0,
-      "ru_verified_bonus": 0,
-      "whitelist_hosting_bonus": 10,
-      "ping_ms": 628
-    },
-    {
-      "host": "72.56.4.84",
+      "host": "72.56.38.83",
       "port": 443,
       "protocol": "vless",
       "country": "RU",
@@ -1382,8 +1340,8 @@
       "ping_ms": 629
     },
     {
-      "host": "anycast-download.msemse.ru",
-      "port": 9443,
+      "host": "201.24.113.15",
+      "port": 7443,
       "protocol": "vless",
       "country": "RU",
       "deep_verified": true,
@@ -1393,7 +1351,7 @@
       "latency_score": 0,
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
-      "ping_ms": 634
+      "ping_ms": 633
     },
     {
       "host": "72.56.38.83",
@@ -1408,6 +1366,48 @@
       "ru_verified_bonus": 0,
       "whitelist_hosting_bonus": 10,
       "ping_ms": 635
+    },
+    {
+      "host": "147.45.76.226",
+      "port": 8443,
+      "protocol": "vless",
+      "country": "SE",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 635
+    },
+    {
+      "host": "147.45.108.45",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 638
+    },
+    {
+      "host": "72.56.38.83",
+      "port": 443,
+      "protocol": "vless",
+      "country": "RU",
+      "deep_verified": true,
+      "is_ru_verified": false,
+      "is_wl_hosting": true,
+      "score": 10,
+      "latency_score": 0,
+      "ru_verified_bonus": 0,
+      "whitelist_hosting_bonus": 10,
+      "ping_ms": 639
     }
   ]
 }
